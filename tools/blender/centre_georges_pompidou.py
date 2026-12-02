@@ -86,7 +86,7 @@ def frame(p, xo, xc, s):
         for f in range(1, NF + 1):
             z = f * FL
             extrude(p, M, [(-1.5, z - 0.45), (0, z - 1.05), (L, z - 0.22), (L, z + 0.26), (0, z + 0.95), (-1.5, z + 0.45)], -0.28, 0.28, "white")
-            ball(p, xc, y, z, 0.9, "white", 8, 4)
+            ball(p, xc, y, z, 0.9, "white", 6, 3)
         rod(p, (xo, y, 0), (xo, y, H + 0.4), 0.2, "white", n=6)
         ball(p, xo, y, H + 0.5, 0.36, "white", 6, 3)
     for f in range(0, NF + 1):
@@ -98,7 +98,6 @@ def frame(p, xo, xc, s):
             z0, z1 = max(0.25, f * FL), (f + 1) * FL
             rod(p, (xo, ya, z0), (xo, yb, z1), 0.13, "white", n=4)
             rod(p, (xo, ya, z1), (xo, yb, z0), 0.13, "white", n=4)
-            ball(p, xo, (ya + yb) / 2, (z0 + z1) / 2, 0.3, "white", 6, 3)
 
 
 def ends(p):
@@ -205,22 +204,22 @@ def escalator(p):
 
 
 def collar(p, x, y, z, r, col):
-    prism(p, x, y, z - 0.28, z + 0.28, r + 0.22, col, 10, bev=0.08)
+    prism(p, x, y, z - 0.28, z + 0.28, r + 0.22, col, 8)
 
 
-def vpipe(p, x, y, r, col, z0=0.0, z1=H + 2.5, over=True, n=10):
+def vpipe(p, x, y, r, col, z0=0.0, z1=H + 2.5, over=True, n=8):
     """세로 배관: 층마다 이음 테, 위에서 지붕으로 꺾임."""
     prism(p, x, y, z0, z1, r, col, n)
     for f in range(1, NF + 1):
-        if z0 < f * FL - 2.2 < z1:
+        if z0 < f * FL - 2.2 < z1 and (r > 0.8 or f % 2 == 0):
             collar(p, x, y, f * FL - 2.2, r, col)
     if over:
         ball(p, x, y, z1, r * 1.04, col, n, 4)
         rod(p, (x, y, z1), (GE + 3.5, y, z1), r, col, n=n)
         prism(p, GE + 3.5, y, H, z1, r * 1.0, col, n)
-        ball(p, GE + 3.5, y, z1, r * 1.04, col, n, 4)
+        ball(p, GE + 3.5, y, z1, r * 1.04, col, n, 3)
     else:
-        prism(p, x, y, z1, z1 + 0.4, r * 1.25, col, n, bev=0.08)
+        prism(p, x, y, z1, z1 + 0.4, r * 1.25, col, n)
 
 
 def funnel(p, x, y, z0, h, r, ang, col="white", inner="blue"):
