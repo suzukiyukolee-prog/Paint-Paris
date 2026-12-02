@@ -25,3 +25,4 @@ data/facades.json
 *.rbxlx.lock
 *.rbxl
 assets/landmarks/palette.png
+__pycache__/
