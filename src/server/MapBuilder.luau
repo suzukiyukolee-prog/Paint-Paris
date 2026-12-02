@@ -410,17 +410,40 @@ end
 
 -------------------------------------------------------------------------- 랜드마크·다리 슬롯 (Tripo 에셋)
 -- 에셋 모델을 슬롯 바닥 넓이에 맞춰 크기·방향을 정하고, 바닥(또는 baseY)에 놓음
-local function fitToSlot(src: Model, s, baseY: number, parent: Instance)
+local function fitToSlot(src: Model, s, baseY: number, parent: Instance, fit: any?)
 	local model = src:Clone()
+	local yawOffset = model:GetAttribute("YawOffset")
+	local yOff = model:GetAttribute("YOffset")
+	if fit then
+		-- 코드로 지은 랜드마크(tools/blender): 슬롯 좌표계로 만들어져 있어 크기·방향·위치를 그대로 맞춤.
+		-- fit.sizeX = 모델 테두리 상자의 X 크기(스터드), fit.ox/oz = 슬롯 가운데에서 본 상자 중심
+		local _, size0 = model:GetBoundingBox()
+		model:ScaleTo(model:GetScale() * fit.sizeX / size0.X)
+		local bcf0, bsize0 = model:GetBoundingBox()
+		local delta0 = model:GetPivot():ToObjectSpace(bcf0)
+		local target0 = CFrame.new(s.x, 0, s.z)
+			* CFrame.Angles(0, s.yaw, 0)
+			* CFrame.new(fit.ox, baseY + bsize0.Y / 2 + (if typeof(yOff) == "number" then yOff else 0), fit.oz)
+			* CFrame.Angles(0, if typeof(yawOffset) == "number" then math.rad(yawOffset) else 0, 0)
+		model:PivotTo(target0 * delta0:Inverse())
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+			elseif d:IsA("Script") or d:IsA("LocalScript") then
+				d:Destroy()
+			end
+		end
+		model.Parent = parent
+		return model
+	end
 	-- 에셋의 가장 긴 수평 변을 슬롯의 긴 변에 맞춰 크기 조절
 	local _, size = model:GetBoundingBox()
-	local fit = math.min(math.max(s.sx, s.sz) / math.max(size.X, size.Z), math.min(s.sx, s.sz) / math.min(size.X, size.Z))
+	local fitScale = math.min(math.max(s.sx, s.sz) / math.max(size.X, size.Z), math.min(s.sx, s.sz) / math.min(size.X, size.Z))
 	local scaleMul = model:GetAttribute("ScaleMultiplier")
 	if typeof(scaleMul) == "number" then
-		fit *= scaleMul
+		fitScale *= scaleMul
 	end
-	model:ScaleTo(model:GetScale() * fit)
-	local yawOffset = model:GetAttribute("YawOffset")
+	model:ScaleTo(model:GetScale() * fitScale)
 	local yaw = s.yaw + (if typeof(yawOffset) == "number" then math.rad(yawOffset) else 0)
 	-- 슬롯 긴 변 방향과 에셋 긴 변 방향 맞추기
 	local _, size2 = model:GetBoundingBox()
@@ -495,7 +518,7 @@ local function placeAssets(ctx: Ctx, data, assets: Instance?): { [string]: boole
 
 		local src = assets and assets:FindFirstChild(s.id)
 		if src and src:IsA("Model") then
-			fitToSlot(src, s, 0, group(ctx, "Landmarks"))
+			fitToSlot(src, s, 0, group(ctx, "Landmarks"), data.fit and data.fit[s.id])
 			replaced[s.id] = true
 		end
 	end
