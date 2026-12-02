@@ -33,18 +33,18 @@
    "part0": "UpperTorso",
    "part1": "LeftUpperArm",
    "pos": [
-    -0.306,
+    -0.2992,
     0.0,
-    0.935
+    0.918
    ]
   },
   "RightShoulder": {
    "part0": "UpperTorso",
    "part1": "RightUpperArm",
    "pos": [
-    0.306,
+    0.2992,
     0.0,
-    0.935
+    0.918
    ]
   },
   "LeftElbow": {
@@ -253,14 +253,14 @@
    "slot": "top",
    "tris": 4200,
    "center": [
-    3e-05,
+    -0.00013,
     -0.0,
-    0.84015
+    0.84017
    ],
    "size": [
-    0.77542,
+    0.79692,
     0.36089,
-    0.44876
+    0.44879
    ]
   },
   {
@@ -321,14 +321,14 @@
    "slot": "top",
    "tris": 540,
    "center": [
-    -0.3128,
+    -0.3094,
     0.0,
-    0.86875
+    0.86025
    ],
    "size": [
-    0.1734,
+    0.1802,
     0.15737,
-    0.29711
+    0.28011
    ]
   },
   {
@@ -355,14 +355,14 @@
    "slot": "top",
    "tris": 360,
    "center": [
-    -0.31535,
+    -0.3128,
     0.0,
-    0.93588
+    0.92651
    ],
    "size": [
-    0.1921,
+    0.1972,
     0.18081,
-    0.17686
+    0.15811
    ]
   },
   {
@@ -372,14 +372,14 @@
    "slot": "skin",
    "tris": 540,
    "center": [
-    -0.3128,
+    -0.3094,
     0.0,
-    0.86025
+    0.85175
    ],
    "size": [
-    0.1666,
+    0.1734,
     0.15068,
-    0.27311
+    0.25611
    ]
   },
   {
@@ -423,14 +423,14 @@
    "slot": "top",
    "tris": 540,
    "center": [
-    0.3128,
+    0.3094,
     0.0,
-    0.86875
+    0.86025
    ],
    "size": [
-    0.1734,
+    0.1802,
     0.15737,
-    0.29711
+    0.28011
    ]
   },
   {
@@ -457,14 +457,14 @@
    "slot": "top",
    "tris": 360,
    "center": [
-    0.31535,
+    0.3128,
     0.0,
-    0.93588
+    0.92651
    ],
    "size": [
-    0.1921,
+    0.1972,
     0.18081,
-    0.17686
+    0.15811
    ]
   },
   {
@@ -474,14 +474,14 @@
    "slot": "skin",
    "tris": 540,
    "center": [
-    0.3128,
+    0.3094,
     0.0,
-    0.86025
+    0.85175
    ],
    "size": [
-    0.1666,
+    0.1734,
     0.15068,
-    0.27311
+    0.25611
    ]
   },
   {
@@ -1018,14 +1018,14 @@
    "slot": "top",
    "tris": 4800,
    "center": [
-    -6e-05,
+    0.0,
     -0.0098,
-    0.84666
+    0.84649
    ],
    "size": [
-    0.78012,
+    0.80475,
     0.39675,
-    0.46626
+    0.46616
    ]
   },
   {
@@ -1069,14 +1069,14 @@
    "slot": "top",
    "tris": 4800,
    "center": [
-    0.0001,
-    0.02201,
-    0.86227
+    -1e-05,
+    0.022,
+    0.86226
    ],
    "size": [
-    0.77803,
-    0.44798,
-    0.49605
+    0.79972,
+    0.44799,
+    0.49606
    ]
   },
   {
@@ -1171,14 +1171,14 @@
    "slot": "hair",
    "tris": 3199,
    "center": [
-    2e-05,
-    0.02358,
-    1.38318
+    -4e-05,
+    0.03546,
+    1.39249
    ],
    "size": [
-    0.6362,
-    0.52557,
-    0.54089
+    0.60407,
+    0.51946,
+    0.55581
    ]
   },
   {
@@ -1188,14 +1188,14 @@
    "slot": "hair",
    "tris": 3199,
    "center": [
-    2e-05,
-    0.01867,
-    1.38331
+    -0.0,
+    0.03046,
+    1.39249
    ],
    "size": [
-    0.63619,
-    0.5354,
-    0.54116
+    0.60456,
+    0.52947,
+    0.55581
    ]
   },
   {
@@ -1203,16 +1203,16 @@
    "segment": "Head",
    "part": "HairBob",
    "slot": "hair",
-   "tris": 3599,
+   "tris": 3598,
    "center": [
-    -0.00029,
-    0.01916,
-    1.32603
+    -3e-05,
+    0.03086,
+    1.3345
    ],
    "size": [
-    0.63636,
-    0.54218,
-    0.65715
+    0.61844,
+    0.53896,
+    0.67289
    ]
   },
   {
@@ -1220,16 +1220,16 @@
    "segment": "Head",
    "part": "HairLong",
    "slot": "hair",
-   "tris": 4198,
+   "tris": 4199,
    "center": [
-    1e-05,
-    0.03592,
-    1.23585
+    -1e-05,
+    0.04398,
+    1.24437
    ],
    "size": [
-    0.62708,
-    0.5622,
-    0.83569
+    0.61554,
+    0.54609,
+    0.85273
    ]
   },
   {
@@ -1239,14 +1239,14 @@
    "slot": "hair",
    "tris": 4199,
    "center": [
-    0.0,
-    0.03245,
-    1.2358
+    -1e-05,
+    0.0392,
+    1.24437
    ],
    "size": [
-    0.62709,
-    0.56915,
-    0.83614
+    0.61555,
+    0.55564,
+    0.85274
    ]
   },
   {
@@ -1254,16 +1254,16 @@
    "segment": "Head",
    "part": "HairBun",
    "slot": "hair",
-   "tris": 3198,
+   "tris": 3199,
    "center": [
-    2e-05,
-    0.0251,
-    1.44714
+    -4e-05,
+    0.04165,
+    1.4479
    ],
    "size": [
-    0.63619,
-    0.52252,
-    0.66831
+    0.60407,
+    0.50708,
+    0.66663
    ]
   },
   {
@@ -1273,14 +1273,14 @@
    "slot": "hair",
    "tris": 3599,
    "center": [
-    2e-05,
-    0.09235,
-    1.38339
+    -0.0,
+    0.09973,
+    1.39244
    ],
    "size": [
-    0.63619,
-    0.68276,
-    0.54133
+    0.60456,
+    0.66801,
+    0.55592
    ]
   },
   {
@@ -1290,14 +1290,133 @@
    "slot": "hair",
    "tris": 4200,
    "center": [
-    0.00548,
+    0.00546,
     0.01202,
-    1.45238
+    1.45164
    ],
    "size": [
-    0.78871,
+    0.78876,
     0.71008,
-    0.61384
+    0.61533
+   ]
+  },
+  {
+   "name": "Head__HairBuzz__hair",
+   "segment": "Head",
+   "part": "HairBuzz",
+   "slot": "hair",
+   "tris": 1998,
+   "center": [
+    4e-05,
+    0.02985,
+    1.41102
+   ],
+   "size": [
+    0.58397,
+    0.48253,
+    0.48891
+   ]
+  },
+  {
+   "name": "Head__HairSlick__hair",
+   "segment": "Head",
+   "part": "HairSlick",
+   "slot": "hair",
+   "tris": 3199,
+   "center": [
+    0.0,
+    0.04615,
+    1.39213
+   ],
+   "size": [
+    0.60187,
+    0.49544,
+    0.55422
+   ]
+  },
+  {
+   "name": "Head__HairPigtails__hair",
+   "segment": "Head",
+   "part": "HairPigtails",
+   "slot": "hair",
+   "tris": 3799,
+   "center": [
+    0.0,
+    0.03046,
+    1.33541
+   ],
+   "size": [
+    0.88963,
+    0.52947,
+    0.67011
+   ]
+  },
+  {
+   "name": "Head__HairTwinBuns__hair",
+   "segment": "Head",
+   "part": "HairTwinBuns",
+   "slot": "hair",
+   "tris": 3599,
+   "center": [
+    -0.0,
+    0.03046,
+    1.43319
+   ],
+   "size": [
+    0.60456,
+    0.52947,
+    0.63843
+   ]
+  },
+  {
+   "name": "Head__HairWavy__hair",
+   "segment": "Head",
+   "part": "HairWavy",
+   "slot": "hair",
+   "tris": 4599,
+   "center": [
+    -7e-05,
+    0.04743,
+    1.2786
+   ],
+   "size": [
+    0.79821,
+    0.5531,
+    0.78611
+   ]
+  },
+  {
+   "name": "Head__Moustache__hair",
+   "segment": "Head",
+   "part": "Moustache",
+   "slot": "hair",
+   "tris": 700,
+   "center": [
+    1e-05,
+    -0.26284,
+    1.23997
+   ],
+   "size": [
+    0.21314,
+    0.04137,
+    0.04131
+   ]
+  },
+  {
+   "name": "Head__Beard__hair",
+   "segment": "Head",
+   "part": "Beard",
+   "slot": "hair",
+   "tris": 1600,
+   "center": [
+    5e-05,
+    -0.08501,
+    1.18177
+   ],
+   "size": [
+    0.62412,
+    0.37878,
+    0.30295
    ]
   },
   {
@@ -1305,16 +1424,16 @@
    "segment": "Head",
    "part": "HairUnderShort",
    "slot": "hair",
-   "tris": 1598,
+   "tris": 1599,
    "center": [
-    2e-05,
-    0.03877,
-    1.28941
+    0.0001,
+    0.04913,
+    1.28998
    ],
    "size": [
-    0.63619,
-    0.49519,
-    0.352
+    0.60436,
+    0.49213,
+    0.35079
    ]
   },
   {
@@ -1324,14 +1443,14 @@
    "slot": "hair",
    "tris": 2198,
    "center": [
-    -1e-05,
-    0.02972,
-    1.23155
+    -0.0,
+    0.042,
+    1.23171
    ],
    "size": [
-    0.63638,
-    0.52106,
-    0.46786
+    0.61838,
+    0.51668,
+    0.4674
    ]
   },
   {
@@ -1339,16 +1458,16 @@
    "segment": "Head",
    "part": "HairUnderLong",
    "slot": "hair",
-   "tris": 2800,
+   "tris": 2799,
    "center": [
-    0.0,
-    0.04365,
-    1.14156
+    -1e-05,
+    0.05065,
+    1.14173
    ],
    "size": [
-    0.62709,
-    0.54676,
-    0.64766
+    0.61555,
+    0.53275,
+    0.64745
    ]
   },
   {
@@ -1356,16 +1475,16 @@
    "segment": "Head",
    "part": "HairUnderPony",
    "slot": "hair",
-   "tris": 2198,
+   "tris": 2199,
    "center": [
-    2e-05,
-    0.11245,
-    1.28918
+    -0.0,
+    0.1184,
+    1.29002
    ],
    "size": [
-    0.63619,
-    0.64256,
-    0.3525
+    0.60456,
+    0.63067,
+    0.35074
    ]
   },
   {
@@ -1390,16 +1509,16 @@
    "segment": "Head",
    "part": "Cap",
    "slot": "hat",
-   "tris": 2200,
+   "tris": 2068,
    "center": [
-    2e-05,
-    -0.09214,
-    1.5958
+    0.0,
+    -0.08374,
+    1.5554
    ],
    "size": [
-    0.56206,
-    0.70261,
-    0.28098
+    0.59003,
+    0.71031,
+    0.34021
    ]
   },
   {
@@ -1611,16 +1730,33 @@
    "segment": "UpperTorso",
    "part": "Tote",
    "slot": "bag",
-   "tris": 880,
+   "tris": 1248,
    "center": [
-    -0.42047,
-    0.0,
-    0.73148
+    -0.4556,
+    0.017,
+    0.60366
    ],
    "size": [
-    0.08869,
-    0.31154,
-    0.26015
+    0.08091,
+    0.29596,
+    0.29579
+   ]
+  },
+  {
+   "name": "UpperTorso__ToteHem__bag2",
+   "segment": "UpperTorso",
+   "part": "ToteHem",
+   "slot": "bag2",
+   "tris": 864,
+   "center": [
+    -0.4556,
+    0.017,
+    0.7446
+   ],
+   "size": [
+    0.08147,
+    0.29595,
+    0.03513
    ]
   },
   {
@@ -1628,16 +1764,16 @@
    "segment": "UpperTorso",
    "part": "ToteHandles",
    "slot": "bag2",
-   "tris": 600,
+   "tris": 792,
    "center": [
-    -0.33364,
-    0.0,
-    0.95463
+    -0.36129,
+    0.01713,
+    0.90107
    ],
    "size": [
-    0.19663,
-    0.19079,
-    0.21253
+    0.21278,
+    0.17683,
+    0.30955
    ]
   },
   {
@@ -1758,7 +1894,534 @@
     0.15902,
     0.42801
    ]
+  },
+  {
+   "name": "Head__Boater__hat",
+   "segment": "Head",
+   "part": "Boater",
+   "slot": "hat",
+   "tris": 2640,
+   "center": [
+    0.0,
+    0.0,
+    1.51639
+   ],
+   "size": [
+    0.8682,
+    0.81753,
+    0.24541
+   ]
+  },
+  {
+   "name": "Head__BoaterBand__hat2",
+   "segment": "Head",
+   "part": "BoaterBand",
+   "slot": "hat2",
+   "tris": 1008,
+   "center": [
+    0.0,
+    0.0,
+    1.52656
+   ],
+   "size": [
+    0.54298,
+    0.50987,
+    0.07267
+   ]
+  },
+  {
+   "name": "Head__Headband__accent",
+   "segment": "Head",
+   "part": "Headband",
+   "slot": "accent",
+   "tris": 396,
+   "center": [
+    -0.0,
+    0.00315,
+    1.538
+   ],
+   "size": [
+    0.65526,
+    0.0481,
+    0.26959
+   ]
+  },
+  {
+   "name": "Head__Bow__accent",
+   "segment": "Head",
+   "part": "Bow",
+   "slot": "accent",
+   "tris": 900,
+   "center": [
+    0.16989,
+    -0.03475,
+    1.6473
+   ],
+   "size": [
+    0.26241,
+    0.06909,
+    0.10672
+   ]
+  },
+  {
+   "name": "UpperTorso__Turtle__top",
+   "segment": "UpperTorso",
+   "part": "Turtle",
+   "slot": "top",
+   "tris": 880,
+   "center": [
+    0.0,
+    0.0,
+    1.03929
+   ],
+   "size": [
+    0.22656,
+    0.21337,
+    0.1853
+   ]
+  },
+  {
+   "name": "UpperTorso__Vest__vest",
+   "segment": "UpperTorso",
+   "part": "Vest",
+   "slot": "vest",
+   "tris": 3600,
+   "center": [
+    -2e-05,
+    9e-05,
+    0.83975
+   ],
+   "size": [
+    0.52496,
+    0.3788,
+    0.45323
+   ]
+  },
+  {
+   "name": "UpperTorso__Bib__bottom",
+   "segment": "UpperTorso",
+   "part": "Bib",
+   "slot": "bottom",
+   "tris": 2600,
+   "center": [
+    -8e-05,
+    0.00213,
+    0.87096
+   ],
+   "size": [
+    0.35712,
+    0.41576,
+    0.40062
+   ]
+  },
+  {
+   "name": "UpperTorso__BibButtons__metal",
+   "segment": "UpperTorso",
+   "part": "BibButtons",
+   "slot": "metal",
+   "tris": 280,
+   "center": [
+    0.0,
+    -0.2074,
+    0.8874
+   ],
+   "size": [
+    0.25997,
+    0.0204,
+    0.0374
+   ]
+  },
+  {
+   "name": "LowerTorso__Apron__white",
+   "segment": "LowerTorso",
+   "part": "Apron",
+   "slot": "white",
+   "tris": 1800,
+   "center": [
+    2e-05,
+    -0.01928,
+    0.47153
+   ],
+   "size": [
+    0.505,
+    0.39181,
+    0.52003
+   ]
+  },
+  {
+   "name": "UpperTorso__Tie__accent",
+   "segment": "UpperTorso",
+   "part": "Tie",
+   "slot": "accent",
+   "tris": 700,
+   "center": [
+    3e-05,
+    -0.16908,
+    0.89931
+   ],
+   "size": [
+    0.05863,
+    0.06474,
+    0.25332
+   ]
+  },
+  {
+   "name": "UpperTorso__BowTie__accent",
+   "segment": "UpperTorso",
+   "part": "BowTie",
+   "slot": "accent",
+   "tris": 600,
+   "center": [
+    2e-05,
+    -0.16627,
+    1.00285
+   ],
+   "size": [
+    0.1805,
+    0.04622,
+    0.06758
+   ]
+  },
+  {
+   "name": "LowerTorso__LongSkirt__bottom",
+   "segment": "LowerTorso",
+   "part": "LongSkirt",
+   "slot": "bottom",
+   "tris": 2688,
+   "center": [
+    0.0,
+    0.0,
+    0.44512
+   ],
+   "size": [
+    0.67525,
+    0.53345,
+    0.60628
+   ]
+  },
+  {
+   "name": "LeftFoot__HighTop__shoes",
+   "segment": "LeftFoot",
+   "part": "HighTop",
+   "slot": "shoes",
+   "tris": 1000,
+   "center": [
+    -0.12243,
+    -0.05064,
+    0.11088
+   ],
+   "size": [
+    0.21027,
+    0.3305,
+    0.23803
+   ]
+  },
+  {
+   "name": "LeftFoot__HighTopSole__sole",
+   "segment": "LeftFoot",
+   "part": "HighTopSole",
+   "slot": "sole",
+   "tris": 720,
+   "center": [
+    -0.1224,
+    -0.05185,
+    0.0191
+   ],
+   "size": [
+    0.21377,
+    0.34532,
+    0.08956
+   ]
+  },
+  {
+   "name": "LeftFoot__HighTopToe__sole",
+   "segment": "LeftFoot",
+   "part": "HighTopToe",
+   "slot": "sole",
+   "tris": 252,
+   "center": [
+    -0.1224,
+    -0.1785,
+    0.0612
+   ],
+   "size": [
+    0.14916,
+    0.102,
+    0.0884
+   ]
+  },
+  {
+   "name": "RightFoot__HighTop__shoes",
+   "segment": "RightFoot",
+   "part": "HighTop",
+   "slot": "shoes",
+   "tris": 1000,
+   "center": [
+    0.1224,
+    -0.05064,
+    0.11103
+   ],
+   "size": [
+    0.2102,
+    0.3305,
+    0.23833
+   ]
+  },
+  {
+   "name": "RightFoot__HighTopSole__sole",
+   "segment": "RightFoot",
+   "part": "HighTopSole",
+   "slot": "sole",
+   "tris": 720,
+   "center": [
+    0.1224,
+    -0.05185,
+    0.0191
+   ],
+   "size": [
+    0.21377,
+    0.34532,
+    0.08956
+   ]
+  },
+  {
+   "name": "RightFoot__HighTopToe__sole",
+   "segment": "RightFoot",
+   "part": "HighTopToe",
+   "slot": "sole",
+   "tris": 252,
+   "center": [
+    0.1224,
+    -0.1785,
+    0.0612
+   ],
+   "size": [
+    0.14916,
+    0.102,
+    0.0884
+   ]
+  },
+  {
+   "name": "RightHand__BouquetWrap__paper",
+   "segment": "RightHand",
+   "part": "BouquetWrap",
+   "slot": "paper",
+   "tris": 420,
+   "center": [
+    0.3298,
+    -0.16269,
+    0.63373
+   ],
+   "size": [
+    0.16439,
+    0.16686,
+    0.2264
+   ]
+  },
+  {
+   "name": "RightHand__BouquetFlowers__accent",
+   "segment": "RightHand",
+   "part": "BouquetFlowers",
+   "slot": "accent",
+   "tris": 1400,
+   "center": [
+    0.32973,
+    -0.1745,
+    0.74951
+   ],
+   "size": [
+    0.18106,
+    0.16602,
+    0.14329
+   ]
+  },
+  {
+   "name": "RightHand__BouquetLeaves__leaf",
+   "segment": "RightHand",
+   "part": "BouquetLeaves",
+   "slot": "leaf",
+   "tris": 300,
+   "center": [
+    0.3281,
+    -0.14148,
+    0.7093
+   ],
+   "size": [
+    0.20407,
+    0.14548,
+    0.08407
+   ]
+  },
+  {
+   "name": "LeftHand__ShoppingBag__bag",
+   "segment": "LeftHand",
+   "part": "ShoppingBag",
+   "slot": "bag",
+   "tris": 880,
+   "center": [
+    -0.3298,
+    -0.0068,
+    0.38458
+   ],
+   "size": [
+    0.1002,
+    0.24795,
+    0.23518
+   ]
+  },
+  {
+   "name": "LeftHand__ShoppingBagHandles__bag2",
+   "segment": "LeftHand",
+   "part": "ShoppingBagHandles",
+   "slot": "bag2",
+   "tris": 408,
+   "center": [
+    -0.3298,
+    0.0,
+    0.53739
+   ],
+   "size": [
+    0.0153,
+    0.14996,
+    0.08825
+   ]
+  },
+  {
+   "name": "RightHand__CoffeeCup__white",
+   "segment": "RightHand",
+   "part": "CoffeeCup",
+   "slot": "white",
+   "tris": 576,
+   "center": [
+    0.323,
+    -0.1054,
+    0.60823
+   ],
+   "size": [
+    0.07638,
+    0.07638,
+    0.1178
+   ]
+  },
+  {
+   "name": "RightHand__CoffeeSleeve__paper",
+   "segment": "RightHand",
+   "part": "CoffeeSleeve",
+   "slot": "paper",
+   "tris": 576,
+   "center": [
+    0.323,
+    -0.1054,
+    0.6053
+   ],
+   "size": [
+    0.07723,
+    0.07723,
+    0.05137
+   ]
+  },
+  {
+   "name": "RightHand__CoffeeLid__black",
+   "segment": "RightHand",
+   "part": "CoffeeLid",
+   "slot": "black",
+   "tris": 576,
+   "center": [
+    0.323,
+    -0.1054,
+    0.66689
+   ],
+   "size": [
+    0.08698,
+    0.08698,
+    0.04077
+   ]
+  },
+  {
+   "name": "LeftLowerArm__Umbrella__accent",
+   "segment": "LeftLowerArm",
+   "part": "Umbrella",
+   "slot": "accent",
+   "tris": 728,
+   "center": [
+    -0.3817,
+    -0.017,
+    0.45425
+   ],
+   "size": [
+    0.09122,
+    0.07123,
+    0.48154
+   ]
+  },
+  {
+   "name": "LeftLowerArm__UmbrellaHandle__black",
+   "segment": "LeftLowerArm",
+   "part": "UmbrellaHandle",
+   "slot": "black",
+   "tris": 300,
+   "center": [
+    -0.42653,
+    -0.017,
+    0.73766
+   ],
+   "size": [
+    0.10194,
+    0.0238,
+    0.11921
+   ]
+  },
+  {
+   "name": "UpperTorso__GuitarCase__black",
+   "segment": "UpperTorso",
+   "part": "GuitarCase",
+   "slot": "black",
+   "tris": 1800,
+   "center": [
+    0.02877,
+    0.26861,
+    0.96454
+   ],
+   "size": [
+    0.40454,
+    0.11067,
+    0.97294
+   ]
+  },
+  {
+   "name": "UpperTorso__GuitarStrap__bag2",
+   "segment": "UpperTorso",
+   "part": "GuitarStrap",
+   "slot": "bag2",
+   "tris": 492,
+   "center": [
+    0.01936,
+    -0.01162,
+    0.86226
+   ],
+   "size": [
+    0.45359,
+    0.42483,
+    0.4033
+   ]
+  },
+  {
+   "name": "LeftLowerArm__Newspaper__paper",
+   "segment": "LeftLowerArm",
+   "part": "Newspaper",
+   "slot": "paper",
+   "tris": 504,
+   "center": [
+    -0.238,
+    -0.034,
+    0.765
+   ],
+   "size": [
+    0.03949,
+    0.23036,
+    0.17378
+   ]
   }
  ],
- "totalTris": 131224
+ "totalTris": 183008
 }
