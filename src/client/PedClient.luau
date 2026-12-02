@@ -20,7 +20,7 @@ local CELL = 64
 type Ped = {
 	rig: Model,
 	root: BasePart,
-	template: Model,
+	template: Instance,
 	animator: Animator?,
 	tracks: { [string]: AnimationTrack },
 	anim: string?,
@@ -61,10 +61,98 @@ local function yawOf(dx: number, dz: number): number
 	return math.atan2(-dx, -dz)
 end
 
-function PedClient.Start(cfg, paths, PedLooks, MapInfo, ZoneMath, mobile: boolean, remotes)
+function PedClient.Start(cfg, paths, PedLooks, MapInfo, ZoneMath, mobile: boolean, remotes, PedKit, kitData)
+	-- 부품 키트(ReplicatedStorage.ParisPedKit)가 있으면 그것으로 사람을 조립하고, 없으면 서버가 준비한 몸을 씀
+	local kit = nil
 	local rigFolder = ReplicatedStorage:WaitForChild("ParisPedRigs")
 	if not rigFolder:GetAttribute("Ready") then
 		rigFolder:GetAttributeChangedSignal("Ready"):Wait()
+	end
+	local kitRoot = nil
+	local expected = rigFolder:GetAttribute("KitParts")
+	if typeof(expected) == "number" and expected > 0 then
+		-- 서버가 키트를 준비했음: 부품이 다 넘어올 때까지 잠깐 기다림
+		kitRoot = ReplicatedStorage:WaitForChild("ParisPedKit", 30)
+		local waited = 0
+		while kitRoot and waited < 30 do
+			local n = 0
+			for _, d in kitRoot:GetDescendants() do
+				if d:IsA("MeshPart") then
+					n += 1
+				end
+			end
+			if n >= expected then
+				break
+			end
+			waited += task.wait(0.25)
+		end
+	end
+	if kitRoot and PedKit and kitData then
+		local ok, result = pcall(PedKit.Load, kitRoot, kitData)
+		if ok then
+			kit = result
+		else
+			warn("[Peds] 부품 키트를 읽지 못함: " .. tostring(result))
+		end
+	end
+	PedClient.Mode = if kit then "kit" else "rigs"
+
+	-- 키트 차림 표를 사람 종류별로 묶음
+	local looksByPersona: { [string]: { number } } = {}
+	local lookInUse: { [number]: number } = {}
+	local kitToken = Instance.new("Folder") -- 키트로 만든 사람의 "원본" 자리 표시
+	if kit then
+		for i, l in kitData.looks do
+			looksByPersona[l[1]] = looksByPersona[l[1]] or {}
+			table.insert(looksByPersona[l[1]], i)
+		end
+	end
+	local function pickKitLook(x: number, z: number): number
+		local zone = ZoneMath.ZoneAt(MapInfo, x, z)
+		local mix = (zone and PedLooks.ZoneMix[zone.id]) or PedLooks.DefaultMix
+		local total = 0
+		for _, w in mix do
+			total += w
+		end
+		local r = math.random() * total
+		local persona = PedLooks.Personas[#PedLooks.Personas]
+		for i, w in mix do
+			r -= w
+			if r < 0 then
+				persona = PedLooks.Personas[i]
+				break
+			end
+		end
+		local list = looksByPersona[persona] or looksByPersona["local"]
+		local best = list[math.random(#list)]
+		-- 지금 거리에 있는 사람과 같은 차림은 되도록 피함
+		for _ = 1, 6 do
+			if (lookInUse[best] or 0) == 0 then
+				break
+			end
+			best = list[math.random(#list)]
+		end
+		return best
+	end
+	local rigLook: { [Model]: number } = {}
+	local function buildFromKit(x: number, z: number): (Model, number, number)
+		local idx = pickKitLook(x, z)
+		local l = kitData.looks[idx]
+		local body = kitData.bodies[l[3]] or { h = 1, w = 1, head = 1 }
+		local parts = table.create(#l[5])
+		for i, id in l[5] do
+			parts[i] = kitData.names[id]
+		end
+		local colors = {}
+		for slot, packed in l[6] do
+			colors[slot] = Color3.fromRGB(packed // 65536, (packed // 256) % 256, packed % 256)
+		end
+		local scale = cfg.KitHeight / kit.height * body.h * l[4]
+		local rig, feet = PedKit.Build(kit, { parts = parts, colors = colors, headScale = body.head }, scale, "ParisPeds")
+		rig:SetAttribute("FeetOffset", feet)
+		lookInUse[idx] = (lookInUse[idx] or 0) + 1
+		rigLook[rig] = idx
+		return rig, body.h, 0.86 + math.random() * 0.3 + (1 - body.h) * 0.2
 	end
 
 	local folder = Instance.new("Folder")
@@ -122,8 +210,8 @@ function PedClient.Start(cfg, paths, PedLooks, MapInfo, ZoneMath, mobile: boolea
 	end
 
 	-- ---------- 몸 돌려 쓰기 ----------
-	local free: { [Model]: { Model } } = {}
-	local inUse: { [Model]: number } = {}
+	local free: { [Instance]: { Model } } = {}
+	local inUse: { [Instance]: number } = {}
 	local animObjects: { [string]: Animation } = {}
 	for name, id in cfg.Anim do
 		local a = Instance.new("Animation")
@@ -215,7 +303,15 @@ function PedClient.Start(cfg, paths, PedLooks, MapInfo, ZoneMath, mobile: boolea
 
 	local seedCounter = math.random(1, 1e6)
 
-	local function acquire(x: number, z: number): (Model?, Model?, number, number)
+	local function acquire(x: number, z: number): (Model?, Instance?, number, number)
+		if kit then
+			local ok, rig, bodyScale, speedMul = pcall(buildFromKit, x, z)
+			if not ok then
+				warn("[Peds] 조립 실패: " .. tostring(rig))
+				return nil, nil, 1, 1
+			end
+			return rig, kitToken, bodyScale, speedMul
+		end
 		local template = pickTemplate()
 		if not template then
 			return nil, nil, 1, 1
@@ -289,13 +385,12 @@ function PedClient.Start(cfg, paths, PedLooks, MapInfo, ZoneMath, mobile: boolea
 		end
 	end
 
-	local function newPed(rig: Model, template: Model, scale: number, x: number, z: number, yaw: number): Ped
+	local function newPed(rig: Model, template: Instance, scale: number, x: number, z: number, yaw: number): Ped
 		slotCounter += 1
 		rigTracks[rig] = rigTracks[rig] or {} -- 돌려 쓰는 몸은 불러 둔 애니메이션도 그대로 씀
-		local hum = rig:FindFirstChildOfClass("Humanoid")
-		local animator = hum and hum:FindFirstChildOfClass("Animator")
+		local animator = rig:FindFirstChildWhichIsA("Animator", true)
 		local root = rig.PrimaryPart or rig:FindFirstChild("HumanoidRootPart") :: BasePart
-		local feet = (template:GetAttribute("FeetOffset") or 3) * scale
+		local feet = rig:GetAttribute("FeetOffset") or (template:GetAttribute("FeetOffset") or 3) * scale
 		local p: Ped = {
 			rig = rig,
 			root = root :: BasePart,
@@ -344,6 +439,11 @@ function PedClient.Start(cfg, paths, PedLooks, MapInfo, ZoneMath, mobile: boolea
 			spotBusy[p.spot] = nil
 		end
 		p.rig.Parent = nil
+		local idx = rigLook[p.rig]
+		if idx then
+			lookInUse[idx] = math.max(0, (lookInUse[idx] or 1) - 1)
+			rigLook[p.rig] = nil
+		end
 		inUse[p.template] = math.max(0, (inUse[p.template] or 1) - 1)
 		if p.template.Parent == rigFolder then
 			free[p.template] = free[p.template] or {}

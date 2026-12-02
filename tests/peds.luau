@@ -229,6 +229,78 @@ do
 	check("모든 구역에 인구 밀도 값이 있음", zonesOk)
 end
 
+print("부품 키트 차림 표 (PedKitLooks ↔ assets/peds/manifest.json)")
+do
+	local serde = require("@lune/serde")
+	local K = load("src/shared/PedKitLooks.luau")
+	local manifest = serde.decode("json", fs.readFile("assets/peds/manifest.json"))
+	local inKit = {}
+	local maxTris = 0
+	for _, p in manifest.parts do
+		inKit[p.name] = p.tris
+		maxTris = math.max(maxTris, p.tris)
+	end
+	local missing = 0
+	for _, n in K.names do
+		if not inKit[n] then
+			missing += 1
+		end
+	end
+	check("차림 표의 부품이 모두 키트에 있음", missing == 0, tostring(missing))
+	check("메시 하나가 삼각형 2만 개 이하 (로블록스 올리기 한도)", maxTris <= 20000, tostring(maxTris))
+	local nJ = 0
+	for _ in K.joints do
+		nJ += 1
+	end
+	check("관절 15개 (R15 와 같은 이름)", nJ == 15 and K.joints.Neck.p1 == "Head" and K.joints.LeftShoulder.p0 == "UpperTorso")
+	local personas, okLooks, heavy, naked, sumTris = {}, true, 0, 0, 0
+	for _, l in K.looks do
+		personas[l[1]] = (personas[l[1]] or 0) + 1
+		if not K.bodies[l[3]] or l[4] < 0.9 or l[4] > 1.1 then
+			okLooks = false
+		end
+		local tris, top, bottom, shoes, hair = 0, false, false, false, false
+		for _, id in l[5] do
+			local name = K.names[id]
+			if not name then
+				okLooks = false
+				continue
+			end
+			tris += inKit[name] or 0
+			local seg, part, slot = string.match(name, "^(%a+)__(%w+)__(%a+%d*)$")
+			if not seg or not l[6][slot] then
+				okLooks = false -- 색이 정해지지 않은 색칸
+			end
+			if seg == "UpperTorso" and slot == "top" then
+				top = true
+			end
+			if seg == "LowerTorso" and (slot == "bottom" or slot == "top") then
+				bottom = true
+			end
+			if seg == "LeftFoot" then
+				shoes = true
+			end
+			if string.find(part, "^Hair") then
+				hair = true
+			end
+		end
+		sumTris += tris
+		if tris > 30000 then
+			heavy += 1
+		end
+		if not (top and bottom and shoes and hair) then
+			naked += 1
+		end
+	end
+	check("차림 400가지 이상", #K.looks >= 400, tostring(#K.looks))
+	check("모든 차림: 체형·크기 정상, 쓰는 색칸마다 색이 있음", okLooks)
+	check("윗옷·아래옷·신발·머리카락이 빠진 사람 없음", naked == 0, tostring(naked))
+	check("한 사람 삼각형 3만 개 이하", heavy == 0, ("%d명 초과, 평균 %.0f"):format(heavy, sumTris / #K.looks))
+	check("네 종류(파리지앵·관광객·예술가·학생) 모두 30가지 이상", (personas["local"] or 0) >= 30 and (personas.tourist or 0) >= 30 and (personas.artist or 0) >= 30 and (personas.student or 0) >= 30)
+	local r = K.refs
+	check("기준점: 오른손이 +x, 눈이 머리 앞(-y), 머리가 몸 중심 위", r.rightHand[1] > 0.2 and r.leftHand[1] < -0.2 and r.eyes[2] < r.head[2] - 0.1 and r.head[3] > r.root[3] + 0.5)
+end
+
 print(("\n%d 통과, %d 실패"):format(passed, failed))
 if failed > 0 then
 	error("행인 검사 실패")

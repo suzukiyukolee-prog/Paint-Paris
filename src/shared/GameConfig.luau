@@ -190,6 +190,9 @@ return {
 		LodFar = 110, -- 이보다 멀면 위치 갱신을 3프레임에 한 번
 		WatchRange = 70, -- 관광객 좋아요가 뜨면 이 안의 행인이 멈춰서 환호
 		WatchTime = 3.2,
+		KitAssetId = 94281152432071, -- 부품 키트 에셋(assets/peds/PedKit.fbx 를 올린 Model). ReplicatedStorage.ParisPedKit 이 없으면 서버가 불러옴. 0 = 불러오지 않음
+		KitHeight = 5.3, -- 부품 키트로 만든 성인 남자의 키(스터드). 체형마다 여기에 배율을 곱함
+		ShowPlaceholders = false, -- 키트도 차림 원본도 없을 때 임시 블록 인형을 보일지 (움직임 시험용)
 		PoolSize = 40, -- 서버가 섞어 만드는 서로 다른 사람 수
 		PoolSizeMobileUse = 24,
 		-- 차림 원본(선택): 로블록스 사용자 번호·저장된 아웃핏 번호. 이 아바타들의 머리·윗옷·바지·신발·소품을 서로 섞음.
