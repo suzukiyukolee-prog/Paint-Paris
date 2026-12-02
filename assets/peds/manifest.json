@@ -33,25 +33,25 @@
    "part0": "UpperTorso",
    "part1": "LeftUpperArm",
    "pos": [
-    -0.3026,
+    -0.306,
     0.0,
-    0.9605
+    0.935
    ]
   },
   "RightShoulder": {
    "part0": "UpperTorso",
    "part1": "RightUpperArm",
    "pos": [
-    0.3026,
+    0.306,
     0.0,
-    0.9605
+    0.935
    ]
   },
   "LeftElbow": {
    "part0": "LeftUpperArm",
    "part1": "LeftLowerArm",
    "pos": [
-    -0.3264,
+    -0.323,
     0.0,
     0.799
    ]
@@ -60,7 +60,7 @@
    "part0": "RightUpperArm",
    "part1": "RightLowerArm",
    "pos": [
-    0.3264,
+    0.323,
     0.0,
     0.799
    ]
@@ -69,7 +69,7 @@
    "part0": "LeftLowerArm",
    "part1": "LeftHand",
    "pos": [
-    -0.3332,
+    -0.323,
     0.0,
     0.6545
    ]
@@ -78,7 +78,7 @@
    "part0": "RightLowerArm",
    "part1": "RightHand",
    "pos": [
-    0.3332,
+    0.323,
     0.0,
     0.6545
    ]
@@ -125,7 +125,7 @@
    "pos": [
     -0.1224,
     0.0,
-    0.1275
+    0.1326
    ]
   },
   "RightAnkle": {
@@ -134,7 +134,7 @@
    "pos": [
     0.1224,
     0.0,
-    0.1275
+    0.1326
    ]
   }
  },
@@ -149,33 +149,16 @@
    "segment": "Head",
    "part": "Skin",
    "slot": "skin",
-   "tris": 1344,
+   "tris": 3200,
    "center": [
-    0.0,
-    0.0,
-    1.32423
+    3e-05,
+    -0.01481,
+    1.3243
    ],
    "size": [
-    0.56837,
-    0.51142,
-    0.62696
-   ]
-  },
-  {
-   "name": "Head__EarsNose__skin",
-   "segment": "Head",
-   "part": "EarsNose",
-   "slot": "skin",
-   "tris": 300,
-   "center": [
-    0.0,
-    -0.10917,
-    1.2784
-   ],
-   "size": [
-    0.65594,
-    0.36114,
-    0.1292
+    0.65761,
+    0.54795,
+    0.62671
    ]
   },
   {
@@ -183,15 +166,15 @@
    "segment": "Head",
    "part": "Eyes",
    "slot": "black",
-   "tris": 336,
+   "tris": 880,
    "center": [
-    0.0,
+    -0.0,
     -0.23711,
     1.3294
    ],
    "size": [
-    0.29231,
-    0.04464,
+    0.29288,
+    0.04436,
     0.1156
    ]
   },
@@ -200,7 +183,7 @@
    "segment": "Head",
    "part": "EyeShine",
    "slot": "white",
-   "tris": 160,
+   "tris": 336,
    "center": [
     -0.0102,
     -0.25581,
@@ -217,16 +200,16 @@
    "segment": "Head",
    "part": "Brows",
    "slot": "hair",
-   "tris": 200,
+   "tris": 392,
    "center": [
     0.0,
     -0.23628,
     1.4246
    ],
    "size": [
-    0.32154,
-    0.04087,
-    0.03307
+    0.32298,
+    0.0428,
+    0.0329
    ]
   },
   {
@@ -234,15 +217,15 @@
    "segment": "Head",
    "part": "Blush",
    "slot": "blush",
-   "tris": 200,
+   "tris": 448,
    "center": [
     0.0,
-    -0.18562,
+    -0.18392,
     1.2376
    ],
    "size": [
-    0.45637,
-    0.05812,
+    0.45553,
+    0.05827,
     0.0646
    ]
   },
@@ -251,16 +234,16 @@
    "segment": "Head",
    "part": "Mouth",
    "slot": "mouth",
-   "tris": 396,
+   "tris": 588,
    "center": [
     0.0,
     -0.25214,
-    1.21407
+    1.21398
    ],
    "size": [
-    0.12399,
+    0.12454,
     0.01727,
-    0.03726
+    0.03709
    ]
   },
   {
@@ -268,16 +251,33 @@
    "segment": "UpperTorso",
    "part": "Body",
    "slot": "top",
-   "tris": 840,
+   "tris": 4200,
+   "center": [
+    3e-05,
+    -0.0,
+    0.84015
+   ],
+   "size": [
+    0.77542,
+    0.36089,
+    0.44876
+   ]
+  },
+  {
+   "name": "UpperTorso__Inner__top2",
+   "segment": "UpperTorso",
+   "part": "Inner",
+   "slot": "top2",
+   "tris": 2128,
    "center": [
     0.0,
     0.0,
-    0.85129
+    0.84036
    ],
    "size": [
-    0.48963,
-    0.34594,
-    0.4336
+    0.49868,
+    0.35563,
+    0.44894
    ]
   },
   {
@@ -285,16 +285,16 @@
    "segment": "UpperTorso",
    "part": "Neck",
    "slot": "skin",
-   "tris": 360,
+   "tris": 144,
    "center": [
     0.0,
     0.0,
-    1.04094
+    1.04529
    ],
    "size": [
-    0.15932,
-    0.153,
-    0.10671
+    0.17,
+    0.16742,
+    0.09987
    ]
   },
   {
@@ -302,16 +302,16 @@
    "segment": "LowerTorso",
    "part": "Hips",
    "slot": "bottom",
-   "tris": 728,
+   "tris": 1080,
    "center": [
     0.0,
     0.0,
-    0.61696
+    0.61339
    ],
    "size": [
-    0.45978,
-    0.33544,
-    0.26721
+    0.46662,
+    0.33992,
+    0.35742
    ]
   },
   {
@@ -319,16 +319,16 @@
    "segment": "LeftUpperArm",
    "part": "Sleeve",
    "slot": "top",
-   "tris": 520,
+   "tris": 540,
    "center": [
-    -0.31848,
+    -0.3128,
     0.0,
-    0.88346
+    0.86875
    ],
    "size": [
-    0.16727,
-    0.16123,
-    0.24683
+    0.1734,
+    0.15737,
+    0.29711
    ]
   },
   {
@@ -336,33 +336,16 @@
    "segment": "LeftLowerArm",
    "part": "Sleeve",
    "slot": "top",
-   "tris": 440,
+   "tris": 700,
    "center": [
-    -0.3326,
-    0.0,
-    0.73996
+    -0.32281,
+    -8e-05,
+    0.75171
    ],
    "size": [
-    0.14877,
-    0.1465,
-    0.18874
-   ]
-  },
-  {
-   "name": "LeftLowerArm__Cuff__top",
-   "segment": "LeftLowerArm",
-   "part": "Cuff",
-   "slot": "top",
-   "tris": 360,
-   "center": [
-    -0.3349,
-    0.0,
-    0.6698
-   ],
-   "size": [
-    0.15307,
-    0.153,
-    0.05666
+    0.15141,
+    0.15117,
+    0.25171
    ]
   },
   {
@@ -370,16 +353,16 @@
    "segment": "LeftUpperArm",
    "part": "ShortSleeve",
    "slot": "top",
-   "tris": 440,
+   "tris": 360,
    "center": [
-    -0.3184,
+    -0.31535,
     0.0,
-    0.92597
+    0.93588
    ],
    "size": [
-    0.17639,
-    0.17447,
-    0.16999
+    0.1921,
+    0.18081,
+    0.17686
    ]
   },
   {
@@ -387,16 +370,16 @@
    "segment": "LeftUpperArm",
    "part": "Skin",
    "slot": "skin",
-   "tris": 360,
+   "tris": 540,
    "center": [
-    -0.32555,
+    -0.3128,
     0.0,
-    0.84397
+    0.86025
    ],
    "size": [
-    0.14057,
-    0.14051,
-    0.18496
+    0.1666,
+    0.15068,
+    0.27311
    ]
   },
   {
@@ -404,16 +387,16 @@
    "segment": "LeftLowerArm",
    "part": "Skin",
    "slot": "skin",
-   "tris": 440,
+   "tris": 540,
    "center": [
-    -0.33235,
+    -0.323,
     0.0,
-    0.73764
+    0.72938
    ],
    "size": [
-    0.13867,
-    0.13691,
-    0.21774
+    0.1462,
+    0.14398,
+    0.28985
    ]
   },
   {
@@ -421,16 +404,16 @@
    "segment": "LeftHand",
    "part": "Mitten",
    "slot": "skin",
-   "tris": 520,
+   "tris": 700,
    "center": [
-    -0.3349,
-    -0.01738,
-    0.59484
+    -0.32287,
+    -0.01764,
+    0.6122
    ],
    "size": [
-    0.11991,
-    0.17053,
-    0.17321
+    0.12729,
+    0.16941,
+    0.2155
    ]
   },
   {
@@ -438,16 +421,16 @@
    "segment": "RightUpperArm",
    "part": "Sleeve",
    "slot": "top",
-   "tris": 520,
+   "tris": 540,
    "center": [
-    0.31848,
+    0.3128,
     0.0,
-    0.88346
+    0.86875
    ],
    "size": [
-    0.16727,
-    0.16123,
-    0.24683
+    0.1734,
+    0.15737,
+    0.29711
    ]
   },
   {
@@ -455,33 +438,16 @@
    "segment": "RightLowerArm",
    "part": "Sleeve",
    "slot": "top",
-   "tris": 440,
+   "tris": 700,
    "center": [
-    0.3326,
-    0.0,
-    0.73996
+    0.32278,
+    0.00013,
+    0.75172
    ],
    "size": [
-    0.14877,
-    0.1465,
-    0.18874
-   ]
-  },
-  {
-   "name": "RightLowerArm__Cuff__top",
-   "segment": "RightLowerArm",
-   "part": "Cuff",
-   "slot": "top",
-   "tris": 360,
-   "center": [
-    0.3349,
-    0.0,
-    0.6698
-   ],
-   "size": [
-    0.15307,
-    0.153,
-    0.05666
+    0.15166,
+    0.1506,
+    0.2517
    ]
   },
   {
@@ -489,16 +455,16 @@
    "segment": "RightUpperArm",
    "part": "ShortSleeve",
    "slot": "top",
-   "tris": 440,
+   "tris": 360,
    "center": [
-    0.3184,
+    0.31535,
     0.0,
-    0.92597
+    0.93588
    ],
    "size": [
-    0.17639,
-    0.17447,
-    0.16999
+    0.1921,
+    0.18081,
+    0.17686
    ]
   },
   {
@@ -506,16 +472,16 @@
    "segment": "RightUpperArm",
    "part": "Skin",
    "slot": "skin",
-   "tris": 360,
+   "tris": 540,
    "center": [
-    0.32555,
+    0.3128,
     0.0,
-    0.84397
+    0.86025
    ],
    "size": [
-    0.14057,
-    0.14051,
-    0.18496
+    0.1666,
+    0.15068,
+    0.27311
    ]
   },
   {
@@ -523,16 +489,16 @@
    "segment": "RightLowerArm",
    "part": "Skin",
    "slot": "skin",
-   "tris": 440,
+   "tris": 540,
    "center": [
-    0.33235,
+    0.323,
     0.0,
-    0.73764
+    0.72938
    ],
    "size": [
-    0.13867,
-    0.13691,
-    0.21774
+    0.1462,
+    0.14398,
+    0.28985
    ]
   },
   {
@@ -540,16 +506,16 @@
    "segment": "RightHand",
    "part": "Mitten",
    "slot": "skin",
-   "tris": 520,
+   "tris": 700,
    "center": [
-    0.3349,
-    -0.01738,
-    0.59484
+    0.32286,
+    -0.01758,
+    0.61214
    ],
    "size": [
-    0.11991,
-    0.17053,
-    0.17321
+    0.12807,
+    0.16954,
+    0.21533
    ]
   },
   {
@@ -557,16 +523,16 @@
    "segment": "LeftUpperLeg",
    "part": "Leg",
    "slot": "bottom",
-   "tris": 520,
+   "tris": 540,
    "center": [
     -0.1224,
     0.0,
-    0.42068
+    0.4175
    ],
    "size": [
-    0.20932,
-    0.22169,
-    0.29349
+    0.2244,
+    0.22983,
+    0.41615
    ]
   },
   {
@@ -574,16 +540,16 @@
    "segment": "LeftLowerLeg",
    "part": "Leg",
    "slot": "bottom",
-   "tris": 440,
+   "tris": 360,
    "center": [
     -0.1224,
     0.0,
-    0.22486
+    0.26376
    ],
    "size": [
-    0.1942,
-    0.20047,
-    0.26041
+    0.204,
+    0.20894,
+    0.31162
    ]
   },
   {
@@ -591,16 +557,16 @@
    "segment": "LeftUpperLeg",
    "part": "Shorts",
    "slot": "bottom",
-   "tris": 440,
+   "tris": 360,
    "center": [
     -0.1224,
     0.0,
-    0.45599
+    0.48969
    ],
    "size": [
-    0.22153,
-    0.23261,
-    0.22285
+    0.2448,
+    0.25072,
+    0.28578
    ]
   },
   {
@@ -608,16 +574,16 @@
    "segment": "LeftUpperLeg",
    "part": "Skin",
    "slot": "legs",
-   "tris": 360,
+   "tris": 540,
    "center": [
     -0.1224,
     0.0,
-    0.36534
+    0.403
    ],
    "size": [
-    0.18118,
-    0.18735,
-    0.2118
+    0.204,
+    0.20894,
+    0.37314
    ]
   },
   {
@@ -625,16 +591,16 @@
    "segment": "LeftLowerLeg",
    "part": "Skin",
    "slot": "legs",
-   "tris": 440,
+   "tris": 540,
    "center": [
     -0.1224,
     0.0,
-    0.22671
+    0.22793
    ],
    "size": [
-    0.17316,
-    0.17939,
-    0.28569
+    0.1904,
+    0.19501,
+    0.36928
    ]
   },
   {
@@ -642,16 +608,16 @@
    "segment": "LeftLowerLeg",
    "part": "Cuff",
    "slot": "top2",
-   "tris": 360,
+   "tris": 576,
    "center": [
     -0.1224,
     0.0,
-    0.1428
+    0.1496
    ],
    "size": [
-    0.20617,
-    0.21233,
-    0.07201
+    0.2081,
+    0.21461,
+    0.07806
    ]
   },
   {
@@ -659,16 +625,16 @@
    "segment": "LeftFoot",
    "part": "Sneaker",
    "slot": "shoes",
-   "tris": 624,
+   "tris": 900,
    "center": [
-    -0.1224,
-    -0.0515,
-    0.0836
+    -0.12241,
+    -0.0509,
+    0.10973
    ],
    "size": [
-    0.20395,
-    0.32396,
-    0.17575
+    0.20538,
+    0.32668,
+    0.23506
    ]
   },
   {
@@ -676,16 +642,16 @@
    "segment": "LeftFoot",
    "part": "SneakerSole",
    "slot": "sole",
-   "tris": 432,
+   "tris": 720,
    "center": [
     -0.1224,
     -0.05185,
-    0.01747
+    0.0174
    ],
    "size": [
-    0.20869,
-    0.33712,
-    0.09484
+    0.21048,
+    0.34203,
+    0.08535
    ]
   },
   {
@@ -693,16 +659,33 @@
    "segment": "LeftFoot",
    "part": "Boot",
    "slot": "shoes",
+   "tris": 1100,
+   "center": [
+    -0.1223,
+    -0.05005,
+    0.12857
+   ],
+   "size": [
+    0.21651,
+    0.33568,
+    0.27456
+   ]
+  },
+  {
+   "name": "LeftFoot__BootSole__sole",
+   "segment": "LeftFoot",
+   "part": "BootSole",
+   "slot": "sole",
    "tris": 720,
    "center": [
     -0.1224,
-    -0.05086,
-    0.11615
+    -0.05185,
+    0.0157
    ],
    "size": [
-    0.21704,
-    0.33472,
-    0.29034
+    0.21706,
+    0.34861,
+    0.08356
    ]
   },
   {
@@ -710,16 +693,16 @@
    "segment": "LeftFoot",
    "part": "Flat",
    "slot": "shoes",
-   "tris": 624,
+   "tris": 900,
    "center": [
-    -0.1224,
-    -0.05191,
-    0.05253
+    -0.12241,
+    -0.05136,
+    0.10005
    ],
    "size": [
-    0.19632,
-    0.3161,
-    0.15934
+    0.19739,
+    0.31817,
+    0.2544
    ]
   },
   {
@@ -727,16 +710,16 @@
    "segment": "RightUpperLeg",
    "part": "Leg",
    "slot": "bottom",
-   "tris": 520,
+   "tris": 540,
    "center": [
     0.1224,
     0.0,
-    0.42068
+    0.4175
    ],
    "size": [
-    0.20932,
-    0.22169,
-    0.29349
+    0.2244,
+    0.22983,
+    0.41615
    ]
   },
   {
@@ -744,16 +727,16 @@
    "segment": "RightLowerLeg",
    "part": "Leg",
    "slot": "bottom",
-   "tris": 440,
+   "tris": 360,
    "center": [
     0.1224,
     0.0,
-    0.22486
+    0.26376
    ],
    "size": [
-    0.1942,
-    0.20047,
-    0.26041
+    0.204,
+    0.20894,
+    0.31162
    ]
   },
   {
@@ -761,16 +744,16 @@
    "segment": "RightUpperLeg",
    "part": "Shorts",
    "slot": "bottom",
-   "tris": 440,
+   "tris": 360,
    "center": [
     0.1224,
     0.0,
-    0.45599
+    0.48969
    ],
    "size": [
-    0.22153,
-    0.23261,
-    0.22285
+    0.2448,
+    0.25072,
+    0.28578
    ]
   },
   {
@@ -778,16 +761,16 @@
    "segment": "RightUpperLeg",
    "part": "Skin",
    "slot": "legs",
-   "tris": 360,
+   "tris": 540,
    "center": [
     0.1224,
     0.0,
-    0.36534
+    0.403
    ],
    "size": [
-    0.18118,
-    0.18735,
-    0.2118
+    0.204,
+    0.20894,
+    0.37314
    ]
   },
   {
@@ -795,16 +778,16 @@
    "segment": "RightLowerLeg",
    "part": "Skin",
    "slot": "legs",
-   "tris": 440,
+   "tris": 540,
    "center": [
     0.1224,
     0.0,
-    0.22671
+    0.22793
    ],
    "size": [
-    0.17316,
-    0.17939,
-    0.28569
+    0.1904,
+    0.19501,
+    0.36928
    ]
   },
   {
@@ -812,16 +795,16 @@
    "segment": "RightLowerLeg",
    "part": "Cuff",
    "slot": "top2",
-   "tris": 360,
+   "tris": 576,
    "center": [
     0.1224,
     0.0,
-    0.1428
+    0.1496
    ],
    "size": [
-    0.20617,
-    0.21233,
-    0.07201
+    0.2081,
+    0.21461,
+    0.07806
    ]
   },
   {
@@ -829,16 +812,16 @@
    "segment": "RightFoot",
    "part": "Sneaker",
    "slot": "shoes",
-   "tris": 624,
+   "tris": 900,
    "center": [
-    0.1224,
-    -0.0515,
-    0.0836
+    0.12239,
+    -0.0509,
+    0.10972
    ],
    "size": [
-    0.20395,
-    0.32396,
-    0.17575
+    0.20538,
+    0.32668,
+    0.23506
    ]
   },
   {
@@ -846,16 +829,16 @@
    "segment": "RightFoot",
    "part": "SneakerSole",
    "slot": "sole",
-   "tris": 432,
+   "tris": 720,
    "center": [
     0.1224,
     -0.05185,
-    0.01747
+    0.0174
    ],
    "size": [
-    0.20869,
-    0.33712,
-    0.09484
+    0.21048,
+    0.34203,
+    0.08535
    ]
   },
   {
@@ -863,16 +846,33 @@
    "segment": "RightFoot",
    "part": "Boot",
    "slot": "shoes",
+   "tris": 1100,
+   "center": [
+    0.1225,
+    -0.05005,
+    0.12861
+   ],
+   "size": [
+    0.21651,
+    0.33568,
+    0.27463
+   ]
+  },
+  {
+   "name": "RightFoot__BootSole__sole",
+   "segment": "RightFoot",
+   "part": "BootSole",
+   "slot": "sole",
    "tris": 720,
    "center": [
     0.1224,
-    -0.05086,
-    0.11615
+    -0.05185,
+    0.0157
    ],
    "size": [
-    0.21704,
-    0.33472,
-    0.29034
+    0.21706,
+    0.34861,
+    0.08356
    ]
   },
   {
@@ -880,33 +880,16 @@
    "segment": "RightFoot",
    "part": "Flat",
    "slot": "shoes",
-   "tris": 624,
+   "tris": 900,
    "center": [
-    0.1224,
-    -0.05191,
-    0.05253
+    0.12239,
+    -0.05136,
+    0.10005
    ],
    "size": [
-    0.19632,
-    0.3161,
-    0.15934
-   ]
-  },
-  {
-   "name": "LowerTorso__Hem__top",
-   "segment": "LowerTorso",
-   "part": "Hem",
-   "slot": "top",
-   "tris": 504,
-   "center": [
-    0.0,
-    0.0,
-    0.69275
-   ],
-   "size": [
-    0.47502,
-    0.35138,
-    0.11732
+    0.19739,
+    0.31817,
+    0.2544
    ]
   },
   {
@@ -914,16 +897,16 @@
    "segment": "LowerTorso",
    "part": "Belt",
    "slot": "black",
-   "tris": 504,
+   "tris": 1008,
    "center": [
     0.0,
     0.0,
-    0.69615
+    0.6987
    ],
    "size": [
-    0.46852,
-    0.34487,
-    0.08268
+    0.47909,
+    0.3531,
+    0.07887
    ]
   },
   {
@@ -931,16 +914,16 @@
    "segment": "LowerTorso",
    "part": "Buckle",
    "slot": "metal",
-   "tris": 80,
+   "tris": 168,
    "center": [
     0.0,
     -0.1836,
-    0.697
+    0.6987
    ],
    "size": [
     0.068,
     0.0204,
-    0.0578
+    0.0544
    ]
   },
   {
@@ -948,16 +931,16 @@
    "segment": "UpperTorso",
    "part": "Stripes",
    "slot": "top2",
-   "tris": 2016,
+   "tris": 5040,
    "center": [
     0.0,
     0.0,
-    0.85
+    0.83884
    ],
    "size": [
-    0.5043,
-    0.34487,
-    0.25129
+    0.51556,
+    0.36968,
+    0.27067
    ]
   },
   {
@@ -965,16 +948,16 @@
    "segment": "LeftUpperArm",
    "part": "Stripes",
    "slot": "top2",
-   "tris": 720,
+   "tris": 1152,
    "center": [
-    -0.3247,
+    -0.3179,
     0.0,
-    0.867
+    0.87125
    ],
    "size": [
-    0.16869,
-    0.16861,
-    0.10352
+    0.16746,
+    0.16746,
+    0.0882
    ]
   },
   {
@@ -982,16 +965,16 @@
    "segment": "LeftLowerArm",
    "part": "Stripes",
    "slot": "top2",
-   "tris": 720,
+   "tris": 1152,
    "center": [
-    -0.3349,
+    -0.323,
     0.0,
     0.74375
    ],
    "size": [
-    0.15619,
-    0.15612,
-    0.09441
+    0.15608,
+    0.15608,
+    0.08787
    ]
   },
   {
@@ -999,16 +982,16 @@
    "segment": "RightUpperArm",
    "part": "Stripes",
    "slot": "top2",
-   "tris": 720,
+   "tris": 1152,
    "center": [
-    0.3247,
+    0.3179,
     0.0,
-    0.867
+    0.87125
    ],
    "size": [
-    0.16869,
-    0.16861,
-    0.10352
+    0.16746,
+    0.16746,
+    0.0882
    ]
   },
   {
@@ -1016,50 +999,33 @@
    "segment": "RightLowerArm",
    "part": "Stripes",
    "slot": "top2",
-   "tris": 720,
+   "tris": 1152,
    "center": [
-    0.3349,
+    0.323,
     0.0,
     0.74375
    ],
    "size": [
-    0.15619,
-    0.15612,
-    0.09441
+    0.15608,
+    0.15608,
+    0.08787
    ]
   },
   {
-   "name": "UpperTorso__ShirtPanel__top2",
+   "name": "UpperTorso__Jacket__top",
    "segment": "UpperTorso",
-   "part": "ShirtPanel",
-   "slot": "top2",
-   "tris": 440,
-   "center": [
-    0.0,
-    -0.15499,
-    0.8731
-   ],
-   "size": [
-    0.16289,
-    0.06916,
-    0.2613
-   ]
-  },
-  {
-   "name": "UpperTorso__Lapels__top",
-   "segment": "UpperTorso",
-   "part": "Lapels",
+   "part": "Jacket",
    "slot": "top",
-   "tris": 400,
+   "tris": 4800,
    "center": [
-    0.0,
-    -0.12534,
-    0.91537
+    -6e-05,
+    -0.0098,
+    0.84666
    ],
    "size": [
-    0.36425,
-    0.14506,
-    0.27742
+    0.78012,
+    0.39675,
+    0.46626
    ]
   },
   {
@@ -1067,16 +1033,16 @@
    "segment": "UpperTorso",
    "part": "Buttons",
    "slot": "black",
-   "tris": 160,
+   "tris": 280,
    "center": [
-    0.0,
-    -0.1836,
-    0.748
+    -0.0,
+    -0.19295,
+    0.7225
    ],
    "size": [
-    0.0306,
+    0.0291,
     0.0204,
-    0.0816
+    0.0748
    ]
   },
   {
@@ -1084,118 +1050,33 @@
    "segment": "UpperTorso",
    "part": "Collar",
    "slot": "top2",
-   "tris": 200,
+   "tris": 699,
    "center": [
-    0.0,
-    -0.1088,
-    1.0302
+    -0.0002,
+    0.00379,
+    1.02393
    ],
    "size": [
-    0.26303,
-    0.09345,
-    0.05235
+    0.28232,
+    0.25418,
+    0.09456
    ]
   },
   {
-   "name": "LowerTorso__CoatSkirt__top",
-   "segment": "LowerTorso",
-   "part": "CoatSkirt",
-   "slot": "top",
-   "tris": 532,
-   "center": [
-    0.0,
-    0.0,
-    0.51672
-   ],
-   "size": [
-    0.55705,
-    0.42441,
-    0.46225
-   ]
-  },
-  {
-   "name": "LowerTorso__CoatBelt__top2",
-   "segment": "LowerTorso",
-   "part": "CoatBelt",
-   "slot": "top2",
-   "tris": 504,
-   "center": [
-    0.0,
-    0.0,
-    0.6936
-   ],
-   "size": [
-    0.49129,
-    0.36439,
-    0.08967
-   ]
-  },
-  {
-   "name": "LowerTorso__Skirt__bottom",
-   "segment": "LowerTorso",
-   "part": "Skirt",
-   "slot": "bottom",
-   "tris": 532,
-   "center": [
-    0.0,
-    0.0,
-    0.54369
-   ],
-   "size": [
-    0.61155,
-    0.4826,
-    0.40738
-   ]
-  },
-  {
-   "name": "LowerTorso__DressSkirt__top",
-   "segment": "LowerTorso",
-   "part": "DressSkirt",
-   "slot": "top",
-   "tris": 532,
-   "center": [
-    0.0,
-    0.0,
-    0.53527
-   ],
-   "size": [
-    0.63469,
-    0.50244,
-    0.42453
-   ]
-  },
-  {
-   "name": "UpperTorso__Hood__top",
+   "name": "UpperTorso__Hoodie__top",
    "segment": "UpperTorso",
-   "part": "Hood",
+   "part": "Hoodie",
    "slot": "top",
-   "tris": 600,
+   "tris": 4800,
    "center": [
-    0.0,
-    0.06578,
-    1.02
+    0.0001,
+    0.02201,
+    0.86227
    ],
    "size": [
-    0.357,
-    0.33469,
-    0.17974
-   ]
-  },
-  {
-   "name": "UpperTorso__Pocket__top",
-   "segment": "UpperTorso",
-   "part": "Pocket",
-   "slot": "top",
-   "tris": 120,
-   "center": [
-    0.0,
-    -0.17,
-    0.7565
-   ],
-   "size": [
-    0.255,
-    0.0544,
-    0.1156
+    0.77803,
+    0.44798,
+    0.49605
    ]
   },
   {
@@ -1206,149 +1087,285 @@
    "tris": 408,
    "center": [
     0.0,
-    -0.16834,
-    0.95849
+    -0.169,
+    0.96808
    ],
    "size": [
-    0.11775,
-    0.05934,
-    0.13287
+    0.11717,
+    0.06886,
+    0.13467
    ]
   },
   {
-   "name": "Head__HairTopShort__hair",
-   "segment": "Head",
-   "part": "HairTopShort",
-   "slot": "hair",
-   "tris": 944,
+   "name": "LowerTorso__CoatSkirt__top",
+   "segment": "LowerTorso",
+   "part": "CoatSkirt",
+   "slot": "top",
+   "tris": 2688,
    "center": [
     0.0,
-    -0.00718,
-    1.47003
+    0.0,
+    0.51613
    ],
    "size": [
-    0.57381,
-    0.56526,
-    0.38714
+    0.59468,
+    0.45277,
+    0.46555
    ]
   },
   {
-   "name": "Head__HairTopBangs__hair",
-   "segment": "Head",
-   "part": "HairTopBangs",
-   "slot": "hair",
-   "tris": 804,
+   "name": "LowerTorso__CoatBelt__top2",
+   "segment": "LowerTorso",
+   "part": "CoatBelt",
+   "slot": "top2",
+   "tris": 1008,
    "center": [
     0.0,
-    -0.00861,
-    1.47003
+    0.0,
+    0.6953
    ],
    "size": [
-    0.57381,
-    0.56812,
-    0.38714
+    0.51225,
+    0.37631,
+    0.08795
    ]
   },
   {
-   "name": "Head__HairTopBun__hair",
-   "segment": "Head",
-   "part": "HairTopBun",
-   "slot": "hair",
-   "tris": 776,
+   "name": "LowerTorso__Skirt__bottom",
+   "segment": "LowerTorso",
+   "part": "Skirt",
+   "slot": "bottom",
+   "tris": 2688,
    "center": [
     0.0,
-    0.01007,
-    1.56509
+    0.0,
+    0.5421
    ],
    "size": [
-    0.57381,
-    0.52224,
-    0.40583
+    0.64149,
+    0.50644,
+    0.4123
    ]
   },
   {
-   "name": "Head__HairTopCurly__hair",
-   "segment": "Head",
-   "part": "HairTopCurly",
-   "slot": "hair",
-   "tris": 1540,
-   "center": [
-    -0.0,
-    0.03825,
-    1.55125
-   ],
-   "size": [
-    0.70318,
-    0.6035,
-    0.43146
-   ]
-  },
-  {
-   "name": "Head__HairLowShort__hair",
-   "segment": "Head",
-   "part": "HairLowShort",
-   "slot": "hair",
-   "tris": 396,
+   "name": "LowerTorso__DressSkirt__top",
+   "segment": "LowerTorso",
+   "part": "DressSkirt",
+   "slot": "top",
+   "tris": 2688,
    "center": [
     0.0,
-    0.08415,
-    1.292
+    0.0,
+    0.53536
    ],
    "size": [
-    0.58214,
-    0.4267,
-    0.357
+    0.66175,
+    0.5267,
+    0.43356
    ]
   },
   {
-   "name": "Head__HairLowBob__hair",
+   "name": "Head__HairShort__hair",
    "segment": "Head",
-   "part": "HairLowBob",
+   "part": "HairShort",
    "slot": "hair",
-   "tris": 288,
+   "tris": 3199,
    "center": [
-    0.0,
-    0.068,
-    1.2716
+    2e-05,
+    0.02358,
+    1.38318
    ],
    "size": [
-    0.6902,
-    0.5508,
-    0.459
+    0.6362,
+    0.52557,
+    0.54089
    ]
   },
   {
-   "name": "Head__HairLowLong__hair",
+   "name": "Head__HairBangs__hair",
    "segment": "Head",
-   "part": "HairLowLong",
+   "part": "HairBangs",
    "slot": "hair",
-   "tris": 1792,
+   "tris": 3199,
    "center": [
-    0.0,
-    0.0935,
-    1.1636
+    2e-05,
+    0.01867,
+    1.38331
    ],
    "size": [
-    0.6957,
-    0.51,
-    0.6818
+    0.63619,
+    0.5354,
+    0.54116
    ]
   },
   {
-   "name": "Head__HairLowPony__hair",
+   "name": "Head__HairBob__hair",
    "segment": "Head",
-   "part": "HairLowPony",
+   "part": "HairBob",
    "slot": "hair",
-   "tris": 816,
+   "tris": 3599,
    "center": [
-    0.0,
-    0.18438,
-    1.31096
+    -0.00029,
+    0.01916,
+    1.32603
    ],
    "size": [
-    0.52373,
-    0.48776,
-    0.42108
+    0.63636,
+    0.54218,
+    0.65715
+   ]
+  },
+  {
+   "name": "Head__HairLong__hair",
+   "segment": "Head",
+   "part": "HairLong",
+   "slot": "hair",
+   "tris": 4198,
+   "center": [
+    1e-05,
+    0.03592,
+    1.23585
+   ],
+   "size": [
+    0.62708,
+    0.5622,
+    0.83569
+   ]
+  },
+  {
+   "name": "Head__HairLongBangs__hair",
+   "segment": "Head",
+   "part": "HairLongBangs",
+   "slot": "hair",
+   "tris": 4199,
+   "center": [
+    0.0,
+    0.03245,
+    1.2358
+   ],
+   "size": [
+    0.62709,
+    0.56915,
+    0.83614
+   ]
+  },
+  {
+   "name": "Head__HairBun__hair",
+   "segment": "Head",
+   "part": "HairBun",
+   "slot": "hair",
+   "tris": 3198,
+   "center": [
+    2e-05,
+    0.0251,
+    1.44714
+   ],
+   "size": [
+    0.63619,
+    0.52252,
+    0.66831
+   ]
+  },
+  {
+   "name": "Head__HairPony__hair",
+   "segment": "Head",
+   "part": "HairPony",
+   "slot": "hair",
+   "tris": 3599,
+   "center": [
+    2e-05,
+    0.09235,
+    1.38339
+   ],
+   "size": [
+    0.63619,
+    0.68276,
+    0.54133
+   ]
+  },
+  {
+   "name": "Head__HairCurly__hair",
+   "segment": "Head",
+   "part": "HairCurly",
+   "slot": "hair",
+   "tris": 4200,
+   "center": [
+    0.00548,
+    0.01202,
+    1.45238
+   ],
+   "size": [
+    0.78871,
+    0.71008,
+    0.61384
+   ]
+  },
+  {
+   "name": "Head__HairUnderShort__hair",
+   "segment": "Head",
+   "part": "HairUnderShort",
+   "slot": "hair",
+   "tris": 1598,
+   "center": [
+    2e-05,
+    0.03877,
+    1.28941
+   ],
+   "size": [
+    0.63619,
+    0.49519,
+    0.352
+   ]
+  },
+  {
+   "name": "Head__HairUnderBob__hair",
+   "segment": "Head",
+   "part": "HairUnderBob",
+   "slot": "hair",
+   "tris": 2198,
+   "center": [
+    -1e-05,
+    0.02972,
+    1.23155
+   ],
+   "size": [
+    0.63638,
+    0.52106,
+    0.46786
+   ]
+  },
+  {
+   "name": "Head__HairUnderLong__hair",
+   "segment": "Head",
+   "part": "HairUnderLong",
+   "slot": "hair",
+   "tris": 2800,
+   "center": [
+    0.0,
+    0.04365,
+    1.14156
+   ],
+   "size": [
+    0.62709,
+    0.54676,
+    0.64766
+   ]
+  },
+  {
+   "name": "Head__HairUnderPony__hair",
+   "segment": "Head",
+   "part": "HairUnderPony",
+   "slot": "hair",
+   "tris": 2198,
+   "center": [
+    2e-05,
+    0.11245,
+    1.28918
+   ],
+   "size": [
+    0.63619,
+    0.64256,
+    0.3525
    ]
   },
   {
@@ -1356,16 +1373,16 @@
    "segment": "Head",
    "part": "Beret",
    "slot": "hat",
-   "tris": 908,
+   "tris": 2200,
    "center": [
-    0.0374,
-    0.0,
-    1.62543
+    0.03772,
+    0.00013,
+    1.61703
    ],
    "size": [
-    0.65747,
-    0.64246,
-    0.23073
+    0.66046,
+    0.63917,
+    0.23929
    ]
   },
   {
@@ -1373,33 +1390,16 @@
    "segment": "Head",
    "part": "Cap",
    "slot": "hat",
-   "tris": 608,
+   "tris": 2200,
    "center": [
-    0.0,
-    0.0,
-    1.59063
+    2e-05,
+    -0.09214,
+    1.5958
    ],
    "size": [
-    0.56996,
-    0.52357,
-    0.25047
-   ]
-  },
-  {
-   "name": "Head__CapBrim__hat2",
-   "segment": "Head",
-   "part": "CapBrim",
-   "slot": "hat2",
-   "tris": 504,
-   "center": [
-    0.0,
-    -0.31025,
-    1.48122
-   ],
-   "size": [
-    0.36294,
-    0.26613,
-    0.09835
+    0.56206,
+    0.70261,
+    0.28098
    ]
   },
   {
@@ -1407,16 +1407,16 @@
    "segment": "Head",
    "part": "Bucket",
    "slot": "hat",
-   "tris": 1200,
+   "tris": 2176,
    "center": [
     0.0,
     0.0,
-    1.55014
+    1.53794
    ],
    "size": [
-    0.84957,
-    0.7929,
-    0.28475
+    0.86987,
+    0.80918,
+    0.33309
    ]
   },
   {
@@ -1424,16 +1424,16 @@
    "segment": "Head",
    "part": "BucketBand",
    "slot": "hat2",
-   "tris": 576,
+   "tris": 864,
    "center": [
     0.0,
     0.0,
-    1.50936
+    1.51272
    ],
    "size": [
-    0.5609,
-    0.517,
-    0.06603
+    0.57226,
+    0.52774,
+    0.06669
    ]
   },
   {
@@ -1441,16 +1441,16 @@
    "segment": "Head",
    "part": "Beanie",
    "slot": "hat",
-   "tris": 608,
+   "tris": 1800,
    "center": [
     0.0,
-    0.0,
-    1.60522
+    -0.0,
+    1.59649
    ],
    "size": [
-    0.58322,
-    0.53682,
-    0.28645
+    0.57413,
+    0.53062,
+    0.30289
    ]
   },
   {
@@ -1458,16 +1458,16 @@
    "segment": "Head",
    "part": "BeanieFold",
    "slot": "hat2",
-   "tris": 576,
+   "tris": 864,
    "center": [
     0.0,
     0.0,
-    1.4654
+    1.4671
    ],
    "size": [
-    0.59829,
-    0.54952,
-    0.13916
+    0.61349,
+    0.56402,
+    0.15567
    ]
   },
   {
@@ -1475,14 +1475,14 @@
    "segment": "Head",
    "part": "BeaniePom",
    "slot": "hat2",
-   "tris": 140,
+   "tris": 288,
    "center": [
-    -0.0,
-    -0.0,
+    0.0,
+    0.0,
     1.751
    ],
    "size": [
-    0.12934,
+    0.136,
     0.136,
     0.1292
    ]
@@ -1492,16 +1492,16 @@
    "segment": "Head",
    "part": "Glasses",
    "slot": "black",
-   "tris": 2940,
+   "tris": 3708,
    "center": [
     0.0,
-    -0.1444,
+    -0.14418,
     1.3294
    ],
    "size": [
-    0.6136,
-    0.325,
-    0.15368
+    0.61259,
+    0.32441,
+    0.153
    ]
   },
   {
@@ -1509,15 +1509,15 @@
    "segment": "Head",
    "part": "Sunglasses",
    "slot": "black",
-   "tris": 772,
+   "tris": 1316,
    "center": [
     0.0,
-    -0.14197,
+    -0.14201,
     1.3294
    ],
    "size": [
-    0.6146,
-    0.32033,
+    0.61359,
+    0.32025,
     0.1224
    ]
   },
@@ -1526,16 +1526,16 @@
    "segment": "UpperTorso",
    "part": "Scarf",
    "slot": "accent",
-   "tris": 1056,
+   "tris": 2200,
    "center": [
-    0.0,
-    -0.02885,
-    0.96091
+    -0.00027,
+    -0.03336,
+    0.95711
    ],
    "size": [
-    0.33754,
-    0.36342,
-    0.38961
+    0.34829,
+    0.38283,
+    0.39923
    ]
   },
   {
@@ -1543,33 +1543,16 @@
    "segment": "UpperTorso",
    "part": "Backpack",
    "slot": "bag",
-   "tris": 624,
+   "tris": 1800,
    "center": [
-    0.0,
-    0.25284,
-    0.8608
+    -4e-05,
+    0.27685,
+    0.86094
    ],
    "size": [
-    0.33898,
-    0.19291,
-    0.3716
-   ]
-  },
-  {
-   "name": "UpperTorso__BackpackPocket__bag2",
-   "segment": "UpperTorso",
-   "part": "BackpackPocket",
-   "slot": "bag2",
-   "tris": 120,
-   "center": [
-    0.0,
-    0.3485,
-    0.7905
-   ],
-   "size": [
-    0.2312,
-    0.0816,
-    0.1292
+    0.3453,
+    0.23445,
+    0.37193
    ]
   },
   {
@@ -1579,14 +1562,14 @@
    "slot": "bag2",
    "tris": 984,
    "center": [
-    0.0,
-    -0.01708,
-    0.8899
+    -0.0,
+    -0.01917,
+    0.89216
    ],
    "size": [
-    0.41927,
-    0.38084,
-    0.34804
+    0.4159,
+    0.38577,
+    0.34918
    ]
   },
   {
@@ -1596,14 +1579,14 @@
    "slot": "bag2",
    "tris": 684,
    "center": [
-    0.02072,
-    -0.00476,
-    0.85439
+    0.0221,
+    -0.00674,
+    0.85783
    ],
    "size": [
-    0.51207,
-    0.4192,
-    0.37929
+    0.51315,
+    0.42897,
+    0.38472
    ]
   },
   {
@@ -1611,16 +1594,16 @@
    "segment": "LowerTorso",
    "part": "CrossBag",
    "slot": "bag",
-   "tris": 440,
+   "tris": 1000,
    "center": [
-    0.28787,
-    -0.034,
-    0.62552
+    0.29676,
+    -0.03407,
+    0.62557
    ],
    "size": [
-    0.11161,
-    0.19557,
-    0.19228
+    0.12541,
+    0.19988,
+    0.1919
    ]
   },
   {
@@ -1628,16 +1611,16 @@
    "segment": "UpperTorso",
    "part": "Tote",
    "slot": "bag",
-   "tris": 440,
+   "tris": 880,
    "center": [
-    -0.41367,
+    -0.42047,
     0.0,
-    0.73146
+    0.73148
    ],
    "size": [
-    0.08613,
-    0.30255,
-    0.25927
+    0.08869,
+    0.31154,
+    0.26015
    ]
   },
   {
@@ -1647,14 +1630,14 @@
    "slot": "bag2",
    "tris": 600,
    "center": [
-    -0.33067,
+    -0.33364,
     0.0,
-    0.95149
+    0.95463
    ],
    "size": [
-    0.19047,
-    0.1923,
-    0.20657
+    0.19663,
+    0.19079,
+    0.21253
    ]
   },
   {
@@ -1662,16 +1645,16 @@
    "segment": "UpperTorso",
    "part": "Camera",
    "slot": "black",
-   "tris": 500,
+   "tris": 1000,
    "center": [
     0.0,
-    -0.23896,
-    0.8279
+    -0.24485,
+    0.8326
    ],
    "size": [
-    0.14832,
-    0.11367,
-    0.10195
+    0.15004,
+    0.11306,
+    0.11119
    ]
   },
   {
@@ -1679,10 +1662,10 @@
    "segment": "UpperTorso",
    "part": "CameraLens",
    "slot": "metal",
-   "tris": 80,
+   "tris": 168,
    "center": [
     0.0,
-    -0.2924,
+    -0.2992,
     0.8279
    ],
    "size": [
@@ -1699,13 +1682,13 @@
    "tris": 600,
    "center": [
     0.0,
-    -0.04867,
-    0.95852
+    -0.05179,
+    0.96199
    ],
    "size": [
-    0.30749,
-    0.34146,
-    0.18616
+    0.30592,
+    0.34713,
+    0.192
    ]
   },
   {
@@ -1716,13 +1699,13 @@
    "tris": 396,
    "center": [
     0.0,
-    0.07191,
-    1.04041
+    0.07117,
+    1.0438
    ],
    "size": [
-    0.37723,
-    0.25044,
-    0.05767
+    0.37384,
+    0.24854,
+    0.05429
    ]
   },
   {
@@ -1730,14 +1713,14 @@
    "segment": "UpperTorso",
    "part": "HeadphoneCups",
    "slot": "accent",
-   "tris": 280,
+   "tris": 576,
    "center": [
     0.0,
     -0.102,
-    1.037
+    1.0404
    ],
    "size": [
-    0.43726,
+    0.43674,
     0.13968,
     0.1428
    ]
@@ -1747,16 +1730,16 @@
    "segment": "RightLowerArm",
    "part": "BaguetteBag",
    "slot": "paper",
-   "tris": 220,
+   "tris": 352,
    "center": [
     0.34,
-    -0.13907,
-    0.66021
+    -0.13931,
+    0.66033
    ],
    "size": [
-    0.09752,
-    0.12948,
-    0.20497
+    0.10025,
+    0.13164,
+    0.20549
    ]
   },
   {
@@ -1764,18 +1747,18 @@
    "segment": "RightLowerArm",
    "part": "Baguette",
    "slot": "bread",
-   "tris": 520,
+   "tris": 832,
    "center": [
     0.34,
-    -0.19298,
-    0.88416
+    -0.19295,
+    0.88404
    ],
    "size": [
-    0.07747,
-    0.157,
-    0.42652
+    0.08063,
+    0.15902,
+    0.42801
    ]
   }
  ],
- "totalTris": 55088
+ "totalTris": 131224
 }
