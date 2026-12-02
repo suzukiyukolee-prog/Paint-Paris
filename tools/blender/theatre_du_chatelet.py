@@ -28,7 +28,7 @@ Z_E = 15.4  # 위층 엔태블러처 아래
 Z_A = 16.3  # 다락 아래
 Z_C = 19.4  # 처마 아래
 Z_T = 20.1  # 처마 위 = 지붕 시작
-Z_M = 24.6  # 망사르 지붕 꼭대기
+Z_M = 24.0  # 망사르 지붕 꼭대기
 PAV = 6.0  # 정면 양 끝 모퉁이 건물 폭
 
 
@@ -37,11 +37,11 @@ def at(M, u, w, v=0.0):
     return q.x, q.y
 
 
-def round_win(p, M, uc, v0, W, hs, wo=0.0, fw=0.3, key=True, bars=True):
+def round_win(p, M, uc, v0, W, hs, wo=0.0, fw=0.3, key=True, bars=True, n=8):
     """반원 아치 창: 유리 + 테두리 + 쐐기돌 + 창살."""
-    a = arch(W, v0, hs, W / 2, 8, uc)
+    a = arch(W, v0, hs, W / 2, n, uc)
     extrude(p, M, a, wo - 0.03, wo + 0.3, "glass")
-    strip(p, M, a, arch(W + 2 * fw, v0, hs, W / 2 + fw, 8, uc), wo - 0.28, wo + 0.15, "trim")
+    strip(p, M, a, arch(W + 2 * fw, v0, hs, W / 2 + fw, n, uc), wo - 0.28, wo + 0.15, "trim")
     if key:
         lbox(p, M, uc - 0.28, uc + 0.28, hs + W / 2 - 0.15, hs + W / 2 + fw + 0.3, wo - 0.42, wo, "trim", bev=0.08)
     if bars:
@@ -142,16 +142,16 @@ def pavilion(p, M, u0):
         urn(p, x, y, Z_T + 1.4)
 
 
-def front(p):
+def front(p, q, pv):
     M = wf((XE, YF), (XW, YF))  # u: 동 → 서, -w 가 광장 쪽
     L = XE - XW
     nb = 5
     B = (L - 2 * PAV) / nb
     for dy, z in ((3.4, 0.25), (2.6, 0.5), (1.8, 0.75)):  # 계단
         box(p, XW + PAV - 1.2, XE - PAV + 1.2, YF - dy, YF + DEPTH, 0, z, "shade", bev=0.08)
-    pavilion(p, M, 0)
-    pavilion(p, M, L - PAV)
-    W, hs = B - 2.0, 4.6  # 아래층 아치
+    pavilion(pv, M, 0)
+    pavilion(pv, M, L - PAV)
+    W, hs = B - 2.0, 5.0  # 아래층 아치
     W2, hs2 = B - 1.8, 12.3  # 로지아 아치
     for i in range(nb + 1):
         u = PAV + i * B
@@ -161,19 +161,19 @@ def front(p):
         lbox(p, M, u - 1.12, u + 1.12, hs - 0.3, hs + 0.1, -0.42, DEPTH - 0.2, "trim", bev=0.1)
         lbox(p, M, u - 0.8, u + 0.8, Z_G, 8.0, -1.15, 0.2, "trim", bev=0.14)
         # 로지아: 피어 + 받침대 위 둥근 기둥
-        lbox(p, M, u - 0.9, u + 0.9, 8.0, Z_E, 0.0, DEPTH, "stone", bev=0.12)
-        lbox(p, M, u - 0.65, u + 0.65, 8.0, 9.2, -1.05, 0.1, "stone", bev=0.12)
+        lbox(q, M, u - 0.9, u + 0.9, 8.0, Z_E, 0.0, DEPTH, "stone", bev=0.12)
+        lbox(q, M, u - 0.65, u + 0.65, 8.0, 9.2, -1.05, 0.1, "stone", bev=0.12)
         x, y = at(M, u, -0.52)
-        column(p, x, y, 9.2, Z_E, 0.4)
-        lbox(p, M, u - 0.8, u + 0.8, Z_E, Z_A, -1.12, 0.2, "trim", bev=0.14)
+        column(q, x, y, 9.2, Z_E, 0.4)
+        lbox(q, M, u - 0.8, u + 0.8, Z_E, Z_A, -1.12, 0.2, "trim", bev=0.14)
         # 다락 붙임기둥 + 난간 받침 + 조각상(안쪽 넷) / 항아리(양 끝)
-        lbox(p, M, u - 0.7, u + 0.7, Z_A, Z_C, -0.3, 0.2, "stone", bev=0.12)
-        lbox(p, M, u - 0.6, u + 0.6, Z_T, Z_T + 1.4, -0.85, 0.15, "trim", bev=0.1)
+        lbox(q, M, u - 0.7, u + 0.7, Z_A, Z_C, -0.3, 0.2, "stone", bev=0.12)
+        lbox(q, M, u - 0.6, u + 0.6, Z_T, Z_T + 1.4, -0.85, 0.15, "trim", bev=0.1)
         x, y = at(M, u, -0.35)
         if 0 < i < nb:
-            statue(p, x, y, Z_T + 1.4)
+            statue(q, x, y, Z_T + 1.4)
         else:
-            urn(p, x, y, Z_T + 1.4, 1.15)
+            urn(q, x, y, Z_T + 1.4, 1.15)
     for i in range(nb):
         uc = PAV + (i + 0.5) * B
         # 아래층 아치: 위 벽, 몰딩, 쐐기돌, 문과 부채꼴 유리, 매달린 등
@@ -198,25 +198,25 @@ def front(p):
         ball(p, x, y, 5.3, 0.3, "gold", 8, 4)
         lbox(p, M, uc - B / 2, uc + B / 2, Z_G, 8.0, -0.45, 0.2, "trim", bev=0.14)  # 층 사이 띠
         # 로지아: 난간, 아치, 안쪽 벽의 큰 아치 창
-        balustrade(p, M, uc - B / 2 + 0.65, uc + B / 2 - 0.65, 8.0, -0.15, 1.15)
+        balustrade(q, M, uc - B / 2 + 0.65, uc + B / 2 - 0.65, 8.0, -0.15, 1.15)
         a = arch(W2, 0, hs2, W2 / 2, uc=uc, jamb=False)
-        strip(p, M, a, [(x, Z_E) for x, _ in a], 0, 0.9, "stone")
-        strip(p, M, arch(W2 - 0.5, hs2, hs2, W2 / 2 - 0.25, uc=uc, jamb=False), arch(W2 + 0.3, hs2, hs2, W2 / 2 + 0.15, uc=uc, jamb=False), -0.18, 0.5, "trim")
-        lbox(p, M, uc - 0.3, uc + 0.3, hs2 + W2 / 2 - 0.45, Z_E, -0.36, 0.1, "trim", bev=0.1)
-        round_win(p, M, uc, 8.3, 2.9, 11.6, DEPTH, fw=0.3)
-        lbox(p, M, uc - B / 2, uc + B / 2, Z_E, Z_A, -0.5, 0.2, "trim", bev=0.14)  # 엔태블러처
+        strip(q, M, a, [(x, Z_E) for x, _ in a], 0, 0.9, "stone")
+        strip(q, M, arch(W2 - 0.5, hs2, hs2, W2 / 2 - 0.25, uc=uc, jamb=False), arch(W2 + 0.3, hs2, hs2, W2 / 2 + 0.15, uc=uc, jamb=False), -0.18, 0.5, "trim")
+        lbox(q, M, uc - 0.3, uc + 0.3, hs2 + W2 / 2 - 0.45, Z_E, -0.36, 0.1, "trim", bev=0.1)
+        round_win(q, M, uc, 8.3, 2.9, 11.6, DEPTH, fw=0.3)
+        lbox(q, M, uc - B / 2, uc + B / 2, Z_E, Z_A, -0.5, 0.2, "trim", bev=0.14)  # 엔태블러처
         # 다락: 조각 패널 (틀 + 어두운 바탕 + 금빛 꽃줄과 고리)
-        lbox(p, M, uc - 2.05, uc + 2.05, 16.85, 18.95, -0.16, 0.1, "trim", bev=0.1)
-        lbox(p, M, uc - 1.78, uc + 1.78, 17.1, 18.7, -0.2, 0.0, "shade")
-        ring(p, M, uc, 18.1, 0.2, 0.42, -0.34, -0.1, "gold", 10)
-        garland(p, M, uc - 1.0, 18.25, 0.55, -0.24, 3)
-        garland(p, M, uc + 1.0, 18.25, 0.55, -0.24, 3)
-        lbox(p, M, uc - B / 2, uc + B / 2, Z_C, Z_T, -0.75, 0.2, "trim", bev=0.16)  # 처마
+        lbox(q, M, uc - 2.05, uc + 2.05, 16.85, 18.95, -0.16, 0.1, "trim", bev=0.1)
+        lbox(q, M, uc - 1.78, uc + 1.78, 17.1, 18.7, -0.2, 0.0, "shade")
+        ring(q, M, uc, 18.1, 0.2, 0.42, -0.34, -0.1, "gold", 10)
+        garland(q, M, uc - 1.0, 18.25, 0.55, -0.24, 3)
+        garland(q, M, uc + 1.0, 18.25, 0.55, -0.24, 3)
+        lbox(q, M, uc - B / 2, uc + B / 2, Z_C, Z_T, -0.75, 0.2, "trim", bev=0.16)  # 처마
         for k in range(5):
             uu = uc - B / 2 + 0.95 + k * (B - 1.9) / 4
-            lbox(p, M, uu - 0.2, uu + 0.2, Z_C - 0.5, Z_C, -0.55, 0.1, "trim", bev=0.07)
-        balustrade(p, M, uc - B / 2 + 0.6, uc + B / 2 - 0.6, Z_T, -0.35, 1.2)
-    lbox(p, M, PAV, L - PAV, Z_E, Z_T, 0, DEPTH + 0.2, "stone")  # 다락 벽 (로지아 위)
+            lbox(q, M, uu - 0.2, uu + 0.2, Z_C - 0.5, Z_C, -0.55, 0.1, "trim", bev=0.07)
+        balustrade(q, M, uc - B / 2 + 0.6, uc + B / 2 - 0.6, Z_T, -0.35, 1.2)
+    lbox(q, M, PAV, L - PAV, Z_E, Z_T, 0, DEPTH + 0.2, "stone")  # 다락 벽 (로지아 위)
 
 
 def side_wall(p, M, L, nb, skip=(), doors=(), annex=None):
@@ -231,7 +231,7 @@ def side_wall(p, M, L, nb, skip=(), doors=(), annex=None):
     for i in range(nb + 1):
         u = i * B
         lbox(p, M, u - 0.45, u + 0.45, 0.85, Z_G, -0.28, 0.1, "stone", bev=0.12)
-        lbox(p, M, u - 0.38, u + 0.38, 8.0, 18.3, -0.24, 0.1, "stone", bev=0.1)
+        lbox(p, M, u - 0.38, u + 0.38, 8.0, 18.3, -0.24, 0.1, "stone")
         if i % 2 == 0:
             lbox(p, M, u - 0.42, u + 0.42, Z_T, Z_T + 1.15, -0.32, 0.4, "trim", bev=0.1)
             x, y = at(M, u, 0.05)
@@ -239,7 +239,7 @@ def side_wall(p, M, L, nb, skip=(), doors=(), annex=None):
     for i in range(nb):
         uc = (i + 0.5) * B
         if i not in skip:
-            round_win(p, M, uc, 1.0, 2.4, 4.4, fw=0.3, bars=i not in doors)
+            round_win(p, M, uc, 1.0, 2.4, 4.4, fw=0.3, bars=i not in doors, n=6)
             if i in doors:
                 lbox(p, M, uc - 1.02, uc + 1.02, 0.5, 4.3, -0.13, 0.1, "pink", bev=0.06)
                 lbox(p, M, uc - 0.04, uc + 0.04, 0.5, 4.3, -0.16, 0, "dark")
@@ -282,7 +282,7 @@ def chimney(p, x, y, along_y=True):
 
 
 def roofs(p, Ms):
-    ins = 3.4
+    ins = 3.0
     x0, x1, y0, y1 = XW + 0.3, XE - 0.3, YF + 0.6, YB - 0.3
     frustum(p, x0, x1, y0, y1, Z_T, ins, ins, Z_M, "roof", "zinc")
     # 꼭대기 둘레 턱
@@ -306,54 +306,54 @@ def roofs(p, Ms):
 def center(p):
     """가운데 솟은 지붕: 객석 위 가파른 슬레이트 지붕 + 그 뒤 무대 위로 더 높이 솟은 지붕."""
     ax0, ax1, ay0, ay1 = CX - 13.3, CX + 13.3, -29.0, 27.0
-    box(p, ax0, ax1, ay0, ay1, Z_M - 0.2, Z_M + 1.3, "stone", bev=0.15)
-    box(p, ax0 - 0.25, ax1 + 0.25, ay0 - 0.25, ay1 + 0.25, Z_M + 0.9, Z_M + 1.4, "trim", bev=0.14)
-    zr = Z_M + 1.4
-    frustum(p, ax0, ax1, ay0, ay1, zr, 5.2, 5.2, zr + 4.4, "roof", "zinc")
-    box(p, ax0 + 5.0, ax1 - 5.0, ay0 + 5.0, ay1 - 5.0, zr + 4.3, zr + 4.75, "zinc", bev=0.15)
+    box(p, ax0, ax1, ay0, ay1, Z_M - 0.2, Z_M + 0.9, "stone", bev=0.15)
+    box(p, ax0 - 0.25, ax1 + 0.25, ay0 - 0.25, ay1 + 0.25, Z_M + 0.5, Z_M + 1.0, "trim", bev=0.14)
+    zr = Z_M + 1.0
+    frustum(p, ax0, ax1, ay0, ay1, zr, 4.2, 4.2, zr + 3.4, "roof", "zinc")
+    box(p, ax0 + 4.0, ax1 - 4.0, ay0 + 4.0, ay1 - 4.0, zr + 3.3, zr + 3.7, "zinc", bev=0.15)
     for k in range(4):  # 객석 지붕의 둥근 지붕창
         y = ay0 + 9 + k * 5.2
         for s, Mx in ((-1, wf((ax0, y - 1), (ax0, y + 1))), (1, wf((ax1, y + 1), (ax1, y - 1)))):
-            ring(p, Mx, 1.0, zr + 1.9, 0.55, 0.9, 1.6, 3.2, "trim", 10)
-            extrude(p, Mx, kit.circle(1.0, zr + 1.9, 0.56, 10), 1.75, 3.2, "glass")
+            ring(p, Mx, 1.0, zr + 1.3, 0.5, 0.82, 1.1, 2.9, "trim", 10)
+            extrude(p, Mx, kit.circle(1.0, zr + 1.3, 0.51, 10), 1.25, 2.9, "glass")
     # 무대 탑
     sx0, sx1, sy0, sy1 = CX - 11.0, CX + 11.0, 1.0, 23.0
-    box(p, sx0, sx1, sy0, sy1, Z_M, zr + 3.2, "stone", bev=0.2)
-    box(p, sx0 - 0.3, sx1 + 0.3, sy0 - 0.3, sy1 + 0.3, zr + 2.6, zr + 3.3, "trim", bev=0.16)
+    box(p, sx0, sx1, sy0, sy1, Z_M, zr + 2.4, "stone", bev=0.2)
+    box(p, sx0 - 0.3, sx1 + 0.3, sy0 - 0.3, sy1 + 0.3, zr + 1.9, zr + 2.5, "trim", bev=0.16)
     walls = (wf((sx1, sy0), (sx0, sy0)), wf((sx0, sy0), (sx0, sy1)), wf((sx0, sy1), (sx1, sy1)), wf((sx1, sy1), (sx1, sy0)))
     for Mw in walls:
         for k in range(5):
             u = 2.6 + k * 4.2
-            extrude(p, Mw, kit.circle(u, zr + 1.35, 0.6, 10), -0.06, 0.1, "glass")
-            ring(p, Mw, u, zr + 1.35, 0.6, 0.9, -0.2, 0.1, "trim", 10)
-    zs = zr + 3.3
-    frustum(p, sx0, sx1, sy0, sy1, zs, 3.4, 3.4, zs + 4.2, "roof", "zinc")
-    box(p, sx0 + 3.2, sx1 - 3.2, sy0 + 3.2, sy1 - 3.2, zs + 4.1, zs + 4.55, "zinc", bev=0.15)
-    for x in (sx0 + 3.4, sx1 - 3.4):
-        for y in (sy0 + 3.4, sy1 - 3.4):
-            prism(p, x, y, zs + 4.5, zs + 5.0, 0.28, "gold", 8, r1=0.14)
-            ball(p, x, y, zs + 5.2, 0.3, "gold", 8, 4)
+            extrude(p, Mw, kit.circle(u, zr + 0.95, 0.6, 10), -0.06, 0.1, "glass")
+            ring(p, Mw, u, zr + 0.95, 0.6, 0.9, -0.2, 0.1, "trim", 10)
+    zs = zr + 2.5
+    frustum(p, sx0, sx1, sy0, sy1, zs, 3.0, 3.0, zs + 3.6, "roof", "zinc")
+    box(p, sx0 + 2.8, sx1 - 2.8, sy0 + 2.8, sy1 - 2.8, zs + 3.5, zs + 3.9, "zinc", bev=0.15)
+    for x in (sx0 + 3.0, sx1 - 3.0):
+        for y in (sy0 + 3.0, sy1 - 3.0):
+            prism(p, x, y, zs + 3.85, zs + 4.3, 0.28, "gold", 8, r1=0.14)
+            ball(p, x, y, zs + 4.5, 0.3, "gold", 8, 4)
     # 객석 지붕 위 작은 채광탑
     lx, ly = CX - 1.0, -12.0
-    zl = zr + 4.7
+    zl = zr + 3.65
     prism(p, lx, ly, zl, zl + 0.5, 2.0, "trim", 8, bev=0.1)
-    prism(p, lx, ly, zl + 0.5, zl + 2.3, 1.55, "stone", 8)
+    prism(p, lx, ly, zl + 0.5, zl + 1.9, 1.55, "stone", 8)
     for k in range(8):
         a = math.pi / 8 + (k + 0.5) * math.pi / 4
         d = 1.55 * math.cos(math.pi / 8)
         cx_, cy_ = lx + d * math.cos(a), ly + d * math.sin(a)
         Mk = wf((cx_ - math.sin(a) * 0.45, cy_ + math.cos(a) * 0.45), (cx_ + math.sin(a) * 0.45, cy_ - math.cos(a) * 0.45))
-        extrude(p, Mk, arch(0.7, zl + 0.75, zl + 1.6, 0.35, 4, 0.45), -0.06, 0.1, "glass")
-    prism(p, lx, ly, zl + 2.3, zl + 2.7, 1.95, "trim", 8, bev=0.1)
-    prism(p, lx, ly, zl + 2.7, zl + 3.6, 1.75, "roof", 8, r1=1.0)
-    cone(p, lx, ly, zl + 3.6, 1.0, 1.3, "roof")
-    ball(p, lx, ly, zl + 5.0, 0.3, "gold", 8, 4)
+        extrude(p, Mk, arch(0.7, zl + 0.7, zl + 1.3, 0.35, 4, 0.45), -0.06, 0.1, "glass")
+    prism(p, lx, ly, zl + 1.9, zl + 2.25, 1.95, "trim", 8, bev=0.1)
+    prism(p, lx, ly, zl + 2.25, zl + 2.9, 1.75, "roof", 8, r1=1.0)
+    cone(p, lx, ly, zl + 2.9, 1.0, 1.0, "roof")
+    ball(p, lx, ly, zl + 3.95, 0.28, "gold", 8, 4)
 
 
 def main():
     kit.reset_scene()
-    parts = {n: Part(n) for n in ("Front", "WestA", "WestB", "EastA", "EastB", "Back", "Roofs", "Center")}
-    front(parts["Front"])
+    parts = {n: Part(n) for n in ("FrontLow", "FrontUp", "Pavilions", "WestA", "WestB", "EastA", "EastB", "Back", "Roofs", "Center")}
+    front(parts["FrontLow"], parts["FrontUp"], parts["Pavilions"])
     # 몸통
     box(parts["Roofs"], XW, XE, YF + DEPTH, YB, 0, Z_T, "stone")
     LS = YB - YF
@@ -376,7 +376,7 @@ def main():
     }
     roofs(parts["Roofs"], Ms)
     center(parts["Center"])
-    kit.finish(parts, ID, views={"close": ((CX - 20, YF - 34, 11), (CX + 2, YF + 2, 10.5), 38), "side": ((XW - 60, 10, 30), (XW, 5, 10), 36)})
+    kit.finish(parts, ID, views={"close": ((CX - 30, YF - 52, 16), (CX, YF, 11), 36), "side": ((XW - 60, 10, 30), (XW, 5, 10), 36)})
 
 
 main()

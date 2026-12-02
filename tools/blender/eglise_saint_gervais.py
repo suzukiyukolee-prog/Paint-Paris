@@ -114,7 +114,7 @@ def facade(p):
         extrude(p, M, kit.circle(uu, 8.6, 0.85, 12), -0.03, 0.2, "glass")
         ring(p, M, uu, 8.6, 0.85, 1.2, -0.3, 0.1, "trim", 12)
     # 가운데 문 위 세모 박공
-    extrude(p, M, [(uc - 5.7, L1T), (uc + 5.7, L1T), (uc, L1T + 2.5)], -1.4, 0.1, "trim", bev=0.1)
+    extrude(p, M, [(uc - 5.7, L1T), (uc + 5.7, L1T), (uc, L1T + 2.5)], -1.4, 0.1, "trim")
     extrude(p, M, [(uc - 4.2, L1T + 0.25), (uc + 4.2, L1T + 0.25), (uc, L1T + 2.05)], -1.52, -1.3, "stone")
     extrude(p, M, kit.circle(uc, L1T + 0.95, 0.42, 10), -1.62, -1.5, "gold")
 
@@ -204,7 +204,7 @@ def side(p, pr, s):
     Mw, U = fr(yn)
     lbox(p, Mw, 0, L, NAVE_H - 0.7, NAVE_H - 0.1, -0.5, 0.2, "trim", bev=0.12)
     for i in range(int(L / 1.3)):
-        lbox(p, Mw, 0.4 + i * 1.3, 0.85 + i * 1.3, NAVE_H - 1.25, NAVE_H - 0.7, -0.4, 0.1, "trim", bev=0.08)
+        lbox(p, Mw, 0.4 + i * 1.3, 0.85 + i * 1.3, NAVE_H - 1.25, NAVE_H - 0.7, -0.4, 0.1, "trim")
     for i in range(BAYS):
         if i != TB:
             window(p, Mw, U(XB + (i + 0.5) * BAY), 17.4, 2.7, 20.3, fw=0.28)
@@ -387,7 +387,7 @@ def chevet(pw, pr):
             window(pw, Mw, Lw / 2, 17.4, 2.3, 20.3, fw=0.26)
         lbox(pw, Mw, 0, Lw, NAVE_H - 0.7, NAVE_H - 0.1, -0.5, 0.2, "trim", bev=0.12)
         for k in range(int(Lw / 1.3)):
-            lbox(pw, Mw, 0.4 + k * 1.3, 0.85 + k * 1.3, NAVE_H - 1.25, NAVE_H - 0.7, -0.4, 0.1, "trim", bev=0.08)
+            lbox(pw, Mw, 0.4 + k * 1.3, 0.85 + k * 1.3, NAVE_H - 1.25, NAVE_H - 0.7, -0.4, 0.1, "trim")
     A, B = (XE - 0.2, AY, RIDGE), (xa + 0.3, AY, RIDGE)
     e = [(x + (0.5 if x > xa else 0), AY + (y - AY) * 1.13, NAVE_H - 0.4) for x, y in pts]
     pr.face([e[0], e[1], B, A], "roof", flip=True)
@@ -456,7 +456,7 @@ def main():
     transept(parts["Transept"], parts["Roofs"])
     tower(parts["Tower"])
     chevet(parts["Chevet"], parts["Roofs"])
-    kit.finish(parts, ID, views={"close": ((-78, -34, 20), (-38, -3, 18), 42), "tow": ((-45, 62, 40), (-5, 10, 22), 40)})
+    kit.finish(parts, ID, views={"close": ((-98, -42, 24), (-36, -3, 19), 42), "tow": ((-45, 62, 40), (-5, 10, 22), 40)})
 
 
 main()

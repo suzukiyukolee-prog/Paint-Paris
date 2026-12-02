@@ -85,8 +85,12 @@ def upface(p, pts, col):
     p.face(pts, col, flip=n.z < 0)
 
 
-def rwin(p, M, uc, v0, W, H, fw=0.25, sill=True, bars=True, glass="glass", frame="trim"):
-    """네모 창: 유리판 + 돌 테두리 + 창턱 + 흰 창살."""
+def rwin(p, M, uc, v0, W, H, fw=0.25, sill=True, bars=True, glass="glass", frame="trim", cheap=False):
+    """네모 창: 유리판 + 돌 테두리 + 창턱 + 흰 창살. cheap = 뒤쪽 벽용(유리판 + 테두리 판 하나)."""
+    if cheap:
+        lbox(p, M, uc - W / 2, uc + W / 2, v0, v0 + H, -0.2, 0.2, glass)
+        lbox(p, M, uc - W / 2 - fw, uc + W / 2 + fw, v0 - fw, v0 + H + fw, -0.13, 0.2, frame)
+        return
     lbox(p, M, uc - W / 2, uc + W / 2, v0, v0 + H, -0.03, 0.3, glass)
     lbox(p, M, uc - W / 2 - fw, uc + W / 2 + fw, v0 + H, v0 + H + fw, -0.28, 0.15, frame)
     for s in (-1, 1):
@@ -163,16 +167,16 @@ def facade(p, M, L, H, floors, bay=4.0, margin=1.0, plinth=True, cornice=True, b
         uc = u0 + margin + (i + 0.5) * b
         for kind, v0, W, Hh in floors:
             if kind == "a":
-                awin(p, M, uc, v0, W, v0 + Hh, bars=detail)
+                awin(p, M, uc, v0, W, v0 + Hh, bars=detail, n=6 if detail else 4, key=detail)
             else:
-                rwin(p, M, uc, v0, W, Hh, bars=detail)
+                rwin(p, M, uc, v0, W, Hh, bars=detail, cheap=not detail)
     if plinth:
         lbox(p, M, u0, u0 + L, 0, 0.7, -0.25, 0.2, "shade", bev=0.12)
     for v in bands:
-        lbox(p, M, u0, u0 + L, v, v + 0.35, -0.22, 0.2, "trim", bev=0.08)
+        lbox(p, M, u0, u0 + L, v, v + 0.35, -0.22, 0.2, "trim", bev=0.08 if detail else 0.0)
     if cornice:
         lbox(p, M, u0 - 0.3, u0 + L + 0.3, H - 0.6, H, -0.5, 0.2, "trim", bev=0.12)
-        if corbels:
+        if corbels and detail:
             for k in range(int((L - 0.4) / 1.3)):
                 lbox(p, M, u0 + 0.45 + k * 1.3, u0 + 0.9 + k * 1.3, H - 1.05, H - 0.6, -0.38, 0.1, "trim")
     if pil:
@@ -320,7 +324,7 @@ def hall(p, pr):
 
 def courts(p, p2, pr):
     Hc = 17.0
-    fl = [("a", 1.2, 2.0, 4.0), ("r", 7.4, 1.8, 3.6), ("r", 12.6, 1.6, 1.8)]
+    fl = [("r", 1.4, 1.8, 3.6), ("r", 7.4, 1.8, 3.6), ("r", 12.6, 1.6, 1.8)]
     kw = dict(bay=4.4, margin=1.4, bands=(6.2,), detail=False, rcol="zinc")
     block(p, pr, [(47.0, 15.0), (56.4, 15.0), (57.8, 52.6), (47.0, 60.0)], Hc, fl, 3.0, 3.8, **kw)
     block(p, pr, [(15.0, 15.0), (23.5, 15.0), (23.5, 60.0), (15.0, 60.0)], Hc, fl, 3.0, 3.6, **kw)

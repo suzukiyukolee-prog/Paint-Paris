@@ -64,10 +64,9 @@ def walls(parts, ring):
         L = math.dist(a, b)
         if L < 2.0:
             continue
-        p = parts[k_part % len(parts)] if L < 25 else parts[(k_part + 1) % len(parts)]
-        k_part += 1
         M = wf(a, b)
-        nb = max(1, int(round(L / 6.3)))
+        nb = max(1, int(round(L / 7.0)))
+        p = min(parts, key=lambda q: len(q.faces))
         bw = L / nb
         lbox(p, M, 0, L, 0, 0.55, -0.3, 0.2, "shade", bev=0.12)
         lbox(p, M, 0, L, HW - 0.75, HW - 0.2, -0.45, 0.2, "trim", bev=0.12)
@@ -82,7 +81,7 @@ def walls(parts, ring):
             if 0 < k < nb or True:
                 lbox(p, M, u - 0.55, u + 0.55, 0, HW - 0.7, -0.4, 0.2, "stone", bev=0.16)  # 돌기둥
                 lbox(p, M, u - 0.68, u + 0.68, 3.0, 3.45, -0.52, 0.2, "trim")  # 아치 받침띠
-                lbox(p, M, u - 0.3, u + 0.3, HW - 0.2, HW + 0.85, -0.38, 0.38, "trim", bev=0.1)  # 난간 기둥
+                lbox(p, M, u - 0.3, u + 0.3, HW - 0.2, HW + 0.85, -0.38, 0.38, "trim")  # 난간 기둥
             if k < nb:
                 bay(p, M, u + bw / 2, bw, door=k in doors)
 
@@ -130,6 +129,9 @@ def main():
     kit.pyramid(P["Roofs"], 7.8, -17.4, HW + 0.3, 2.0, 1.8, "glass", n=4)
     ball(P["Roofs"], 7.8, -17.4, HW + 2.3, 0.3, "gold", 6, 3)
     views = {"close": ((62, -78, 14), (30, -44, 4), 40), "inner": ((-45, 45, 40), (0, -10, 4), 40)}
+    if os.environ.get("PP_GROUND"):  # 확인용 렌더에서만: 어두운 바닥
+        P["Ground"] = Part("Ground")
+        box(P["Ground"], -260, 260, -260, 260, -0.4, -0.1, "roof")
     kit.finish(P, ID, views=views)
 
 

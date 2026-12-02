@@ -198,7 +198,7 @@ def escalator(p):
     # 층마다 서쪽 복도(난간 달린 흰 갑판)
     for f in range(1, NF):
         z = f * FL
-        box(p, GW, XW - 0.2, Y0 + 1, -Y0 - 1, z - 0.22, z + 0.08, "white")
+        box(p, XW - 2.6, XW - 0.2, Y0 + 1, -Y0 - 1, z - 0.22, z + 0.08, "white")
         rod(p, (XW - 0.3, Y0, z + 1.25), (XW - 0.3, -Y0, z + 1.25), 0.09, "white", n=4)
         rod(p, (XW - 0.3, Y0, z + 0.65), (XW - 0.3, -Y0, z + 0.65), 0.06, "white", n=4)
 
@@ -331,6 +331,9 @@ def main():
         "pipes": ((-85, -75, 26), (-28, -20, 18), 40),
         "westfull": ((200, -60, 70), (0, 0, 18), 40),
     }
+    if os.environ.get("PP_GROUND"):  # 확인용 렌더에서만: 흰 뼈대가 보이도록 어두운 바닥
+        P["Ground"] = Part("Ground")
+        box(P["Ground"], -260, 260, -260, 260, -0.4, -0.1, "roof")
     kit.finish(P, ID, views=views)
 
 

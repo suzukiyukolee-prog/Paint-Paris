@@ -103,7 +103,6 @@ def bays(p, pr, M, L, Hh=H, mod=4.6, m=1.0, dorm=True, u0=0.0, u1=None, pil=True
         if pil:
             lbox(p, M, u - 0.38, u + 0.38, 1.0, Hh - 0.95, -0.26, 0.1, "trim")
             lbox(p, M, u - 0.52, u + 0.52, Hh - 1.75, Hh - 0.95, -0.42, 0.1, "trim")
-            lbox(p, M, u - 0.5, u + 0.5, 1.0, 1.7, -0.4, 0.1, "shade")
     for i in range(n):
         uc = u0 + m + (i + 0.5) * bw
         ww = min(1.25, bw * 0.3)
@@ -379,6 +378,7 @@ def cour_du_mai(p, pr, pg):
         statue(p, q.x, q.y, 17.4, 2.9)
     ring(p, M, W / 2, 19.0, 0.55, 1.0, -0.75, -0.4, "gold", 12)
     extrude(p, M, kit.circle(W / 2, 19.0, 0.6, 12), -0.62, -0.4, "blue")
+    hroof(pr, M, 0.3, W - 0.3, 0.2, 8.5, 21.0, 1.6, su=(3, 3), sw=(3, 3), col="zinc")
     # 네모 돔
     cx, cy = (xa + xb) / 2, 55.5
     box(pr, cx - 9.0, cx + 9.0, cy - 7.5, cy + 7.5, 19.0, 21.6, "stone", bev=0.2)
@@ -405,8 +405,7 @@ def cour_du_mai(p, pr, pg):
         c = abs(u - L / 2)
         if c < 2.6 or abs(c - 9.5) < 1.4:
             continue
-        lbox(pg, Mg, u - 0.09, u + 0.09, 0.8, 5.2, -0.09, 0.09, "gold")
-        ball(pg, *(Mg @ Vector((u, 5.35, 0))), 0.18, "gold", 6, 3)
+        lbox(pg, Mg, u - 0.1, u + 0.1, 0.8, 5.4, -0.1, 0.1, "gold")
     for v in (1.4, 4.6):
         lbox(pg, Mg, 0, L, v, v + 0.16, -0.07, 0.07, "gold")
     for uc, hw, hh in ((L / 2, 2.6, 8.2), (L / 2 - 9.5, 1.4, 6.6), (L / 2 + 9.5, 1.4, 6.6)):  # 문 셋
@@ -472,11 +471,11 @@ def harlay(p, pr):
             ring(p, M, uc, 15.9, 0.35, 0.65, -0.2, 0.1, "gold", 10)
         if centre:  # 큰 계단
             for i in range(5):
-                lbox(p, M, 4.6 - 0.25 * i, L - 4.6 + 0.25 * i, 0, 2.6 - i * 0.52, -0.5 - 0.55 * (i + 1), -0.5 - 0.55 * i + 0.1, "trim")
+                lbox(p, M, 4.6 - 0.25 * i, L - 4.6 + 0.25 * i, 0, 2.6 - i * 0.52, -0.5 - 0.4 * (i + 1), -0.5 - 0.4 * i + 0.1, "trim")
             for u in (3.4, L - 3.4):
-                lbox(p, M, u - 0.9, u + 0.9, 0, 3.0, -3.3, -0.4, "stone", bev=0.2)
-                lbox(p, M, u - 0.55, u + 0.55, 3.0, 3.9, -3.0, -0.9, "trim", bev=0.25)
-                ball(p, *(M @ Vector((u, 4.2, -3.0))), 0.55, "trim", 8, 4)
+                lbox(p, M, u - 0.9, u + 0.9, 0, 3.0, -2.5, -0.4, "stone", bev=0.2)
+                lbox(p, M, u - 0.55, u + 0.55, 3.0, 3.9, -2.3, -0.7, "trim", bev=0.25)
+                ball(p, *(M @ Vector((u, 4.2, -2.3))), 0.55, "trim", 8, 4)
             ring(p, M, L / 2, 20.9, 0.7, 1.2, -0.7, -0.3, "gold", 12)
     for a, b in (((-45.0, -103.2), (-45.0, -90.8)), ((11.1, -90.8), (11.1, -103.2))):  # 옆면
         M = wf(a, b)

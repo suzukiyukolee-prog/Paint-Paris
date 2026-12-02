@@ -85,8 +85,12 @@ def upface(p, pts, col):
     p.face(pts, col, flip=n.z < 0)
 
 
-def rwin(p, M, uc, v0, W, H, fw=0.25, sill=True, bars=True, glass="glass", frame="trim"):
-    """네모 창: 유리판 + 돌 테두리 + 창턱 + 흰 창살."""
+def rwin(p, M, uc, v0, W, H, fw=0.25, sill=True, bars=True, glass="glass", frame="trim", cheap=False):
+    """네모 창: 유리판 + 돌 테두리 + 창턱 + 흰 창살. cheap = 뒤쪽 벽용(유리판 + 테두리 판 하나)."""
+    if cheap:
+        lbox(p, M, uc - W / 2, uc + W / 2, v0, v0 + H, -0.2, 0.2, glass)
+        lbox(p, M, uc - W / 2 - fw, uc + W / 2 + fw, v0 - fw, v0 + H + fw, -0.13, 0.2, frame)
+        return
     lbox(p, M, uc - W / 2, uc + W / 2, v0, v0 + H, -0.03, 0.3, glass)
     lbox(p, M, uc - W / 2 - fw, uc + W / 2 + fw, v0 + H, v0 + H + fw, -0.28, 0.15, frame)
     for s in (-1, 1):
@@ -163,16 +167,16 @@ def facade(p, M, L, H, floors, bay=4.0, margin=1.0, plinth=True, cornice=True, b
         uc = u0 + margin + (i + 0.5) * b
         for kind, v0, W, Hh in floors:
             if kind == "a":
-                awin(p, M, uc, v0, W, v0 + Hh, bars=detail)
+                awin(p, M, uc, v0, W, v0 + Hh, bars=detail, n=6 if detail else 4, key=detail)
             else:
-                rwin(p, M, uc, v0, W, Hh, bars=detail)
+                rwin(p, M, uc, v0, W, Hh, bars=detail, cheap=not detail)
     if plinth:
         lbox(p, M, u0, u0 + L, 0, 0.7, -0.25, 0.2, "shade", bev=0.12)
     for v in bands:
-        lbox(p, M, u0, u0 + L, v, v + 0.35, -0.22, 0.2, "trim", bev=0.08)
+        lbox(p, M, u0, u0 + L, v, v + 0.35, -0.22, 0.2, "trim", bev=0.08 if detail else 0.0)
     if cornice:
         lbox(p, M, u0 - 0.3, u0 + L + 0.3, H - 0.6, H, -0.5, 0.2, "trim", bev=0.12)
-        if corbels:
+        if corbels and detail:
             for k in range(int((L - 0.4) / 1.3)):
                 lbox(p, M, u0 + 0.45 + k * 1.3, u0 + 0.9 + k * 1.3, H - 1.05, H - 0.6, -0.38, 0.1, "trim")
     if pil:
@@ -366,7 +370,7 @@ def wing(p, pr, sx, y0, y1):
         for k in range(3):
             lbox(p, M, 0.55 + k * 1.3, 1.0 + k * 1.3, WING_H - 1.05, WING_H - 0.6, -0.38, 0.1, "trim")
         balus(p, M, 0.45, L - 0.45, WING_H, 1.0, 0.8)
-        for fp in (f0, f1):  # 칸 사이 붙임기둥 + 난간 받침 + 항아리
+        for fp in ((f0, f1) if i == NB - 1 else (f0,)):  # 칸 사이 붙임기둥 + 난간 받침 + 항아리
             dx, dy = C[0] - fp[0], C[1] - fp[1]
             n = math.hypot(dx, dy)
             px, py = fp[0] + dx / n * 0.12, fp[1] + dy / n * 0.12
@@ -396,8 +400,9 @@ def wing(p, pr, sx, y0, y1):
     pav = [(xa, y0), (xb, y0), (xb, y1), (xa, y1)]
     slab(p, pav, 0, PAV_H, "stone", bev=0.25)
     cx, cy = (xa + xb) / 2, (y0 + y1) / 2
-    for M, L in sides(pav):
-        facade(p, M, L, PAV_H, [("a", 1.0, 2.6, 5.6), ("r", 8.4, 2.0, 4.0), ("r", 13.6, 1.6, 1.3)], bay=5.2, margin=2.2, bands=(7.2,), pil=0.9)
+    for k, (M, L) in enumerate(sides(pav)):
+        back = (M @ Vector((L / 2, 0, 0))).y > y1 - 0.5
+        facade(p, M, L, PAV_H, [("a", 1.0, 2.6, 5.6), ("r", 8.4, 2.0, 4.0), ("r", 13.6, 1.6, 1.3)], bay=5.2, margin=2.2, bands=(7.2,), pil=0.9, detail=not back)
         lbox(p, M, 0.2, L - 0.2, PAV_H - 0.1, PAV_H + 0.5, -0.15, 0.4, "trim", bev=0.1)
     for ex in (xa, xb):
         for ey in (y0, y1):
@@ -477,7 +482,7 @@ def main():
     place(parts, ORIGIN, T)
     v = lambda a, b, z: l2s(ORIGIN, T, a, b, z)
     views = {
-        "quay": (v(-70, -190, 85), v(-10, 45, 8), 36),
+        "quay": (v(-45, -125, 55), v(-5, 30, 8), 36),
         "close": (v(38, -62, 22), v(2, 24, 15), 35),
         "pav": (v(10, -40, 16), v(50, 8, 9), 32),
         "rear": (v(-190, 230, 110), v(-45, 70, 4), 36),

@@ -126,8 +126,8 @@ def deco_wall(p, M, u0, bays, door=None):
     lbox(p, M, u0, u0 + L, H_D - 0.9, H_D, -0.9, 0.2, "trim", bev=0.18)
     lbox(p, M, u0, u0 + L, H_D - 1.5, H_D - 0.9, -0.6, 0.2, "trim", bev=0.1)
     for k, bw in enumerate(bays + [0]):
-        lbox(p, M, u - 0.75, u + 0.75, 0, H_D - 1.4, -0.6, 0.3, "stone", bev=0.2)  # 기둥
-        lbox(p, M, u - 0.85, u + 0.85, 0, 1.1, -0.72, 0.3, "shade", bev=0.14)
+        lbox(p, M, u - 0.62, u + 0.62, 0, H_D - 1.4, -0.6, 0.3, "stone", bev=0.2)  # 기둥
+        lbox(p, M, u - 0.72, u + 0.72, 0, 1.1, -0.72, 0.3, "shade", bev=0.14)
         lbox(p, M, u - 0.22, u + 0.22, 8.6, H_D - 2.4, -0.82, 0.0, "trim", bev=0.1)  # 기둥 가운데 세로 띠
         lbox(p, M, u - 0.3, u + 0.3, 5.2, 6.9, -0.85, 0.0, "gold", bev=0.1)  # 1층 금 등
         lbox(p, M, u - 0.4, u + 0.4, H_D - 4.2, H_D - 2.2, -0.9, 0.0, "gold", bev=0.1)
@@ -135,7 +135,7 @@ def deco_wall(p, M, u0, bays, door=None):
             break
         uc = u + bw / 2
         u += bw
-        W = bw - 2.3
+        W = bw - 1.9
         is_door = door == k
         shop(p, M, uc, W, is_door)
         if is_door:
@@ -160,7 +160,7 @@ def deco_wall(p, M, u0, bays, door=None):
         else:
             awning(p, M, uc - W / 2 - 0.25, uc + W / 2 + 0.25, 5.0)
         # 세로창 (3개 층을 하나로 묶음)
-        gw = bw - 2.6
+        gw = bw - 2.2
         lbox(p, M, uc - gw / 2, uc + gw / 2, 8.9, 22.6, -0.02, 0.3, "glass")
         lbox(p, M, uc - gw / 2 - 0.3, uc + gw / 2 + 0.3, 8.5, 8.95, -0.5, 0.2, "trim", bev=0.1)
         for s in (-1, 1):
@@ -217,7 +217,12 @@ def deco(pf, ps, pr):
             ux = u0 + 2.2 + i * (u1 - u0 - 4.4) / 3
             lbox(ps, Ms, ux - 0.7, ux + 0.7, 27.5, 28.7, 0.52, 0.8, "glass")
     # 뒤쪽 군청 지붕 + 지붕창
-    frustum(pr, inset(DECO, 2.2), inset(DECO, 6.2), 29.3, 34.6, "roof", top="zinc")
+    frustum(pr, inset(DECO, 2.2), inset(DECO, 5.6), 29.3, 34.4, "roof")
+    frustum(pr, inset(DECO, 5.6), inset(DECO, 10.5), 34.4, 36.6, "roof", top="zinc")
+    slab(pr, inset(DECO, 5.3), 34.2, 34.7, "trim", bev=0.15)
+    c = inset(DECO, 10.5)
+    for i in range(len(c)):  # 지붕 꼭대기 금 난간 구슬
+        ball(pr, c[i][0], c[i][1], 37.0, 0.45, "gold", 6, 3)
     slab(pr, inset(DECO, 1.0), H_D - 0.2, H_D + 0.1, "zinc")
     for Ms, us in ((M, (9.0, 30.8)), (M1, (5.0, 12.0)), (M5, (9.0, 15.5))):
         for ux in us:
@@ -388,6 +393,9 @@ def main():
         "side": ((-20, -95, 30), (10, -25, 14), 40),
         "roofv": ((-70, 60, 75), (0, 5, 22), 40),
     }
+    if os.environ.get("PP_GROUND"):  # 확인용 렌더에서만: 어두운 바닥
+        P["Ground"] = Part("Ground")
+        box(P["Ground"], -260, 260, -260, 260, -0.4, -0.1, "roof")
     kit.finish(P, ID, views=views)
 
 

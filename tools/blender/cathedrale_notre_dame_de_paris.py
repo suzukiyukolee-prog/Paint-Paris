@@ -39,11 +39,36 @@ def pt(M, u, v, w):
     return M @ Vector((u, v, w))
 
 
+def fstrip(part, M, A, B, w0, w1, col, closed=False):
+    """kit.strip 과 같지만 벽에 묻히는 뒷면(w1)은 만들지 않음 → 삼각형 절약."""
+    n = len(A)
+    e = kit._eps()
+    w0, w1 = w0 - e, w1 + e
+    segs = n if closed else n - 1
+    for i in range(segs):
+        j = (i + 1) % n
+        poly = [A[i], A[j], B[j], B[i]]
+        flip = kit._area(poly) < 0
+        P0 = [M @ Vector((u, v, w0)) for u, v in poly]
+        P1 = [M @ Vector((u, v, w1)) for u, v in poly]
+        part.face(reversed(P0), col, flip)
+        part.face([P0[0], P0[1], P1[1], P1[0]], col, flip)
+        part.face([P0[2], P0[3], P1[3], P1[2]], col, flip)
+        if not closed and i == segs - 1:
+            part.face([P0[1], P0[2], P1[2], P1[1]], col, flip)
+        if not closed and i == 0:
+            part.face([P0[3], P0[0], P1[0], P1[3]], col, flip)
+
+
+def fring(part, M, uc, vc, r0, r1, w0, w1, col, n=12):
+    fstrip(part, M, circle(uc, vc, r0, n), circle(uc, vc, r1, n), w0, w1, col, closed=True)
+
+
 def win(p, M, uc, v0, W, hs, n=5, fw=0.3, tr=True, sill=True, glass="glass"):
     """가벼운 첨두창."""
     a = arch(W, v0, hs, W, n, uc)
     extrude(p, M, a, -0.03, 0.25, glass)
-    strip(p, M, a, arch(W + 2 * fw, v0, hs, W + fw, n, uc), -0.3, 0.15, "trim")
+    fstrip(p, M, a, arch(W + 2 * fw, v0, hs, W + fw, n, uc), -0.3, 0.15, "trim")
     if sill:
         lbox(p, M, uc - W / 2 - fw - 0.15, uc + W / 2 + fw + 0.15, v0 - 0.4, v0, -0.5, 0.15, "trim", bev=0.1)
     if tr:
@@ -51,17 +76,17 @@ def win(p, M, uc, v0, W, hs, n=5, fw=0.3, tr=True, sill=True, glass="glass"):
         r = W * 0.2
         vc = hs + (top - hs) * 0.4
         lbox(p, M, uc - 0.1, uc + 0.1, v0, vc - r, -0.16, 0.1, "trim")
-        ring(p, M, uc, vc, r * 0.55, r, -0.16, 0.1, "trim", 8)
+        fring(p, M, uc, vc, r * 0.55, r, -0.16, 0.1, "trim", 8)
 
 
 def rose(p, M, uc, vc, r, nsp=12, col="trim", acc="gold"):
     """장미창: 유리 원판 + 테 + 살 + 바깥 작은 고리 줄."""
     extrude(p, M, circle(uc, vc, r, 24), -0.03, 0.2, "glass")
-    ring(p, M, uc, vc, r, r + 0.7, -0.6, 0.2, "trim", 24)
-    ring(p, M, uc, vc, r + 0.7, r + 0.95, -0.4, 0.2, "stone", 24)
-    ring(p, M, uc, vc, r - 0.3, r, -0.36, 0.1, acc, 24)
-    ring(p, M, uc, vc, r * 0.1, r * 0.22, -0.4, 0.1, acc, 10)
-    ring(p, M, uc, vc, r * 0.5, r * 0.56, -0.3, 0.1, col, 24)
+    fring(p, M, uc, vc, r, r + 0.7, -0.6, 0.2, "trim", 24)
+    fring(p, M, uc, vc, r + 0.7, r + 0.95, -0.4, 0.2, "stone", 24)
+    fring(p, M, uc, vc, r - 0.3, r, -0.36, 0.1, acc, 24)
+    fring(p, M, uc, vc, r * 0.1, r * 0.22, -0.4, 0.1, acc, 10)
+    fring(p, M, uc, vc, r * 0.5, r * 0.56, -0.3, 0.1, col, 24)
     for i in range(nsp):
         a = 2 * math.pi * i / nsp
         c, s = math.cos(a), math.sin(a)
@@ -69,7 +94,7 @@ def rose(p, M, uc, vc, r, nsp=12, col="trim", acc="gold"):
         r0, r1 = r * 0.22, r - 0.25
         extrude(p, M, [(uc + c * r0 - s * t, vc + s * r0 + c * t), (uc + c * r0 + s * t, vc + s * r0 - c * t), (uc + c * r1 + s * t, vc + s * r1 - c * t), (uc + c * r1 - s * t, vc + s * r1 + c * t)], -0.32, 0.1, col)
         b = a + math.pi / nsp
-        ring(p, M, uc + r * 0.77 * math.cos(b), vc + r * 0.77 * math.sin(b), r * 0.085, r * 0.15, -0.3, 0.1, acc, 8)
+        fring(p, M, uc + r * 0.77 * math.cos(b), vc + r * 0.77 * math.sin(b), r * 0.085, r * 0.15, -0.3, 0.1, acc, 8)
 
 
 def fig(p, P, h, col="trim", n=6):
@@ -79,11 +104,11 @@ def fig(p, P, h, col="trim", n=6):
     ball(p, x, y, z + h * 0.87, h * 0.13, col, 6, 3)
 
 
-def balustrade(p, M, u0, u1, v, w=-0.25, h=1.3, step=1.15):
+def balustrade(p, M, u0, u1, v, w=-0.25, h=1.3, step=1.15, back=False):
     lbox(p, M, u0, u1, v + h - 0.26, v + h, w - 0.14, w + 0.2, "trim", bev=0.07)
     n = max(1, int((u1 - u0) / step))
     for i in range(n):
-        ring(p, M, u0 + (i + 0.5) * (u1 - u0) / n, v + (h - 0.26) / 2, 0.26, 0.48, w - 0.05, w + 0.15, "trim", 8)
+        (ring if back else fring)(p, M, u0 + (i + 0.5) * (u1 - u0) / n, v + (h - 0.26) / 2, 0.26, 0.48, w - 0.05, w + 0.15, "trim", 6)
 
 
 def corbels(p, M, u0, u1, v, step=1.3, w=-0.35):
@@ -108,12 +133,12 @@ def portal(p, M, uc, W, hs, nl, st, ua, ub):
     """깊게 들어간 문: 겹겹의 아치 + 팀파눔 + 분홍 문 두 짝 + 가운데 기둥 조각 + 문설주 조각 줄."""
     D = 1.8
     a = arch(W, 0, hs, uc=uc, jamb=False, n=8)
-    strip(p, M, a, [(x, V1) for x, _ in a], 0, D, "stone")
+    fstrip(p, M, a, [(x, V1) for x, _ in a], 0, D, "stone")
     lbox(p, M, ua, uc - W / 2, 0, V1, 0, D, "stone")
     lbox(p, M, uc + W / 2, ub, 0, V1, 0, D, "stone")
     for k in range(nl):
         Wk, Rk = W - k * st, W - k * st / 2
-        strip(p, M, arch(Wk - st, 0, hs, Rk - st / 2, 8, uc), arch(Wk, 0, hs, Rk, 8, uc), k * 0.4 - (0.25 if k == 0 else 0), D, "trim" if k % 2 == 0 else "stone")
+        fstrip(p, M, arch(Wk - st, 0, hs, Rk - st / 2, 8, uc), arch(Wk, 0, hs, Rk, 8, uc), k * 0.4 - (0.25 if k == 0 else 0), D, "trim" if k % 2 == 0 else "stone")
         for s in (-1, 1):  # 문설주 조각상
             u = uc + s * (Wk / 2 - st / 2)
             lbox(p, M, u - 0.33, u + 0.33, 0, 2.3, k * 0.4 + 0.02, k * 0.4 + 0.6, "shade", bev=0.08)
@@ -126,7 +151,7 @@ def portal(p, M, uc, W, hs, nl, st, ua, ub):
     top = arch_top(Wi, hs, Ri)
     # 팀파눔 조각: 가운데 큰 상 + 금빛 후광 + 양옆 작은 상, 상인방 위 작은 상 줄
     fig(p, pt(M, uc, hd + 0.9 + (top - hd) * 0.12, wb + 0.2), (top - hd) * 0.5, "trim")
-    ring(p, M, uc, hd + 0.9 + (top - hd) * 0.55, 0.38, 0.6, wb + 0.1, wb + 0.28, "gold", 8)
+    fring(p, M, uc, hd + 0.9 + (top - hd) * 0.55, 0.38, 0.6, wb + 0.1, wb + 0.28, "gold", 8)
     nf = int(Wi / 0.75)
     for i in range(nf):
         u = uc - Wi / 2 + (i + 0.5) * Wi / nf
@@ -209,7 +234,7 @@ def west_mid(p, pc):
         uc = s * TC
         big = arch(8.2, V2 + 1.2, 26.0, 8.2, 8, uc)
         extrude(p, M, big, -0.02, 0.2, "shade")
-        strip(p, M, big, arch(9.0, V2 + 1.2, 26.0, 8.6, 8, uc), -0.5, 0.2, "trim")
+        fstrip(p, M, big, arch(9.0, V2 + 1.2, 26.0, 8.6, 8, uc), -0.5, 0.2, "trim")
         Mi = T(M, -0.1)
         for t in (-1, 1):
             win(p, Mi, uc + t * 2.0, V2 + 1.6, 3.0, 25.6, tr=False, sill=False, fw=0.25)
@@ -241,7 +266,7 @@ def west_mid(p, pc):
     corbels(p, M, -HW, HW, V4 - 0.35, 1.25, -1.1)
     lbox(p, M, -HW, HW, V4 - 0.4, V4, -1.3, 0.2, "trim", bev=0.12)
     for i in range(3):
-        balustrade(pc if i == 1 else p, M, BU[i] + 0.85, BU[i + 1] - 0.85, V4, w=-1.0, h=V5 - V4)
+        balustrade(pc if i == 1 else p, M, BU[i] + 0.85, BU[i + 1] - 0.85, V4, w=-1.0, h=V5 - V4, back=i == 1)
     # 난간 모서리의 작은 괴물상(키메라)
     for ub in BU:
         for t in (-1, 1):
@@ -283,8 +308,8 @@ def tower(p, s):
             uo = t * 2.15
             a = arch(2.7, z0, zs, 2.7, 6, uo)
             extrude(p, Mc, a, -0.03, 0.3, "dark")
-            strip(p, Mc, a, arch(3.3, z0, zs, 3.0, 6, uo), -0.4, 0.2, "trim")
-            strip(p, Mc, arch(3.3, z0, zs, 3.0, 6, uo), arch(3.75, z0, zs, 3.22, 6, uo), -0.2, 0.2, "stone")
+            fstrip(p, Mc, a, arch(3.3, z0, zs, 3.0, 6, uo), -0.4, 0.2, "trim")
+            fstrip(p, Mc, arch(3.3, z0, zs, 3.0, 6, uo), arch(3.75, z0, zs, 3.22, 6, uo), -0.2, 0.2, "stone")
             for k in range(8):  # 종루 덧창살
                 v = z0 + 0.7 + k * 1.55
                 lbox(p, Mc, uo - 1.3, uo + 1.3, v, v + 0.4, -0.2, 0.2, "shade")
@@ -296,7 +321,7 @@ def tower(p, s):
         # 처마: 받침돌 줄 + 띠 + 난간
         corbels(p, Mc, -h + 0.3, h - 0.3, TOWER_H - 0.7, 1.2, -0.6)
         lbox(p, Mc, -h - 0.5, h + 0.5, TOWER_H - 0.75, TOWER_H, -0.9, 0.3, "trim", bev=0.14)
-        balustrade(p, Mc, -h + 0.5, h - 0.5, TOWER_H, w=-0.55, h=1.7, step=1.25)
+        balustrade(p, Mc, -h + 0.5, h - 0.5, TOWER_H, w=-0.55, h=1.7, step=1.25, back=True)
         for k in range(4):  # 처마 밑 잎 장식 구슬
             ball(p, *pt(Mc, -h + (k + 0.5) * h / 2, 63.0, -0.25), 0.3, "trim", 6, 3)
     for sx in (-1, 1):  # 꼭대기 모서리 기둥과 작은 뿔
@@ -326,8 +351,8 @@ def flyer(p, Mr, u0=U1 + 0.15, u1=U3 - 3.2, t=0.6):
 def pier(p, Mr, flying=True):
     """바깥 버팀벽 기둥 + 꼭대기 첨탑 + 버팀 아치. Mr: u = 축에서 바깥으로, w = 두께 방향."""
     lbox(p, Mr, U3 - 3.3, U3 + 0.05, 0, 14.6, -0.95, 0.95, "stone", bev=0.2)
-    lbox(p, Mr, U3 - 3.4, U3 + 0.19, 0, 1.0, -1.05, 1.05, "shade", bev=0.12)
-    lbox(p, Mr, U3 - 3.4, U3 + 0.17, 14.4, 15.0, -1.08, 1.08, "trim", bev=0.14)
+    lbox(p, Mr, U3 - 3.4, U3 + 0.19, 0, 1.0, -1.05, 1.05, "shade")
+    lbox(p, Mr, U3 - 3.4, U3 + 0.17, 14.4, 15.0, -1.08, 1.08, "trim")
     lbox(p, Mr, U3 - 3.3, U3 - 0.5, 15.0, 24.6, -0.85, 0.85, "stone", bev=0.2)
     lbox(p, Mr, U3 - 3.45, U3 - 0.35, 24.4, 25.0, -1.0, 1.0, "trim", bev=0.14)
     x, y, _ = pt(Mr, U3 - 1.5, 0, 0)
@@ -336,8 +361,8 @@ def pier(p, Mr, flying=True):
     ball(p, x, y, 13.6, 0.33, "shade", 6, 3)
     if flying:
         flyer(p, Mr)
-        lbox(p, Mr, U2 - 0.1, U2 + 0.55, CH + 1.0, TRH, -0.5, 0.5, "stone", bev=0.12)
-        lbox(p, Mr, U1 - 0.1, U1 + 0.5, TRH + 1.5, NH - 0.8, -0.5, 0.5, "stone", bev=0.12)
+        lbox(p, Mr, U2 - 0.1, U2 + 0.55, CH + 1.0, TRH, -0.5, 0.5, "stone")
+        lbox(p, Mr, U1 - 0.1, U1 + 0.5, TRH + 1.5, NH - 0.8, -0.5, 0.5, "stone")
 
 
 def wall_bay(p, levels, bay_gable=True):
@@ -420,7 +445,6 @@ def apse(p_lo, p_hi, pr):
                 lbox(part, M, -0.15, L + 0.15, NH - 0.75, NH, -0.5, 0.2, "trim", bev=0.14)
                 corbels(part, M, 0.2, L - 0.2, NH - 0.75, 1.2)
                 balustrade(part, M, 0.1, L - 0.1, NH, w=-0.3, h=1.2, step=1.2)
-        wall_bay(p_lo, [lv[0], (lv[1][0], -99, 0), (lv[2][0], -99, 0)]) if False else None
         # 층마다 다른 메시에 담기 위해 따로 호출
         _apse_bay(p_lo, p_hi, lv)
         # 지붕 띠
@@ -475,8 +499,8 @@ def transept(p, pr, s):
     W, hs = 4.6, 4.6
     top = arch_top(W, hs)
     extrude(p, M, arch(W, 0, hs, W, 6, 0), -0.05, 0.2, "dark")
-    strip(p, M, arch(W, 0, hs, W, 6, 0), arch(W + 1.2, 0, hs, W + 0.6, 6, 0), -0.75, 0.2, "trim")
-    strip(p, M, arch(W + 1.2, 0, hs, W + 0.6, 6, 0), arch(W + 2.2, 0, hs, W + 1.1, 6, 0), -0.4, 0.2, "stone")
+    fstrip(p, M, arch(W, 0, hs, W, 6, 0), arch(W + 1.2, 0, hs, W + 0.6, 6, 0), -0.62, 0.2, "trim")
+    fstrip(p, M, arch(W + 1.2, 0, hs, W + 0.6, 6, 0), arch(W + 2.2, 0, hs, W + 1.1, 6, 0), -0.4, 0.2, "stone")
     extrude(p, M, arch(W - 0.1, hs - 0.4, hs, W - 0.05, 6, 0), -0.2, 0.1, "trim")
     ring(p, M, 0, hs + 1.3, 0.4, 0.75, -0.35, -0.15, "gold", 8)
     lbox(p, M, -W / 2, W / 2, hs - 1.0, hs - 0.4, -0.3, 0.1, "trim", bev=0.1)
@@ -486,7 +510,7 @@ def transept(p, pr, s):
         ball(p, *pt(M, t * 0.35, 2.0, -0.3), 0.13, "gold", 6, 3)
         fig(p, pt(M, t * 3.3, 1.6, -0.55), 2.6)
         extrude(p, M, [(t * 3.6, hs + 2.6), (t * 3.0, hs + 2.6), (0, 12.2), (0, 13.1)], -0.6, 0.0, "trim")
-        pinnacle(p, *pt(M, t * 4.9, 0, -0.35)[:2], 1.0, 0.9, 8.0, 2.4)
+        pinnacle(p, *pt(M, t * 4.9, 0, 0.0)[:2], 1.0, 0.9, 8.0, 2.4)
     fig(p, pt(M, 0, 0.2, -0.35), 2.9)
     ball(p, *pt(M, 0, 13.3, -0.3), 0.35, "trim", 6, 3)
     # 창 줄(클레르부아) + 띠
@@ -684,8 +708,8 @@ def main():
         P,
         ID,
         views={
-            "close": ((100, 18, 16), (62, -13, 20), 32),
-            "facade": ((150, -13.2, 30), (60, -13.2, 34), 40),
+            "close": ((104, 22, 14), (62, -12, 15), 32),
+            "facade": ((200, -13.2, 30), (60, -13.2, 35), 40),
             "apse": ((-105, -62, 40), (-30, -10, 20), 36),
             "southside": ((10, 110, 45), (-5, -5, 22), 36),
         },

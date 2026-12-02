@@ -85,8 +85,12 @@ def upface(p, pts, col):
     p.face(pts, col, flip=n.z < 0)
 
 
-def rwin(p, M, uc, v0, W, H, fw=0.25, sill=True, bars=True, glass="glass", frame="trim"):
-    """네모 창: 유리판 + 돌 테두리 + 창턱 + 흰 창살."""
+def rwin(p, M, uc, v0, W, H, fw=0.25, sill=True, bars=True, glass="glass", frame="trim", cheap=False):
+    """네모 창: 유리판 + 돌 테두리 + 창턱 + 흰 창살. cheap = 뒤쪽 벽용(유리판 + 테두리 판 하나)."""
+    if cheap:
+        lbox(p, M, uc - W / 2, uc + W / 2, v0, v0 + H, -0.2, 0.2, glass)
+        lbox(p, M, uc - W / 2 - fw, uc + W / 2 + fw, v0 - fw, v0 + H + fw, -0.13, 0.2, frame)
+        return
     lbox(p, M, uc - W / 2, uc + W / 2, v0, v0 + H, -0.03, 0.3, glass)
     lbox(p, M, uc - W / 2 - fw, uc + W / 2 + fw, v0 + H, v0 + H + fw, -0.28, 0.15, frame)
     for s in (-1, 1):
@@ -163,16 +167,16 @@ def facade(p, M, L, H, floors, bay=4.0, margin=1.0, plinth=True, cornice=True, b
         uc = u0 + margin + (i + 0.5) * b
         for kind, v0, W, Hh in floors:
             if kind == "a":
-                awin(p, M, uc, v0, W, v0 + Hh, bars=detail)
+                awin(p, M, uc, v0, W, v0 + Hh, bars=detail, n=6 if detail else 4, key=detail)
             else:
-                rwin(p, M, uc, v0, W, Hh, bars=detail)
+                rwin(p, M, uc, v0, W, Hh, bars=detail, cheap=not detail)
     if plinth:
         lbox(p, M, u0, u0 + L, 0, 0.7, -0.25, 0.2, "shade", bev=0.12)
     for v in bands:
-        lbox(p, M, u0, u0 + L, v, v + 0.35, -0.22, 0.2, "trim", bev=0.08)
+        lbox(p, M, u0, u0 + L, v, v + 0.35, -0.22, 0.2, "trim", bev=0.08 if detail else 0.0)
     if cornice:
         lbox(p, M, u0 - 0.3, u0 + L + 0.3, H - 0.6, H, -0.5, 0.2, "trim", bev=0.12)
-        if corbels:
+        if corbels and detail:
             for k in range(int((L - 0.4) / 1.3)):
                 lbox(p, M, u0 + 0.45 + k * 1.3, u0 + 0.9 + k * 1.3, H - 1.05, H - 0.6, -0.38, 0.1, "trim")
     if pil:
@@ -298,7 +302,8 @@ def straight(p, pr, s):
         o = [(x0, yo(x0)), (x1, yo(x1))]
         Mo, Lo = bay(p, pr, pts[0][0], pts[0][1], pts[1][0], pts[1][1], o[0], o[1], pts[2], pts[3])
         rwin(p, Mo, Lo / 2, 2.0, 1.4, 2.6, bars=False)
-        pair(p, x1 - (0.9 if i == NS - 1 else 0), YC + s * RC, 1, 0, C0, C1)
+        if i < NS - 1:
+            pair(p, x1, YC + s * RC, 1, 0, C0, C1)
 
 
 def hemicycle(p, pr, pg):
