@@ -29,6 +29,19 @@ PALETTE = {
     "red": ("#EE4B43", "#C4302B"),
     "blue": ("#3E7BE0", "#2A57B0"),
     "brick": ("#D9785A", "#B5553D"),  # 붉은 벽돌
+    # 아래는 그림이 있으면 그림으로, 없으면 이 색으로 칠해지는 장식용 색
+    "stained": ("#3F63D8", "#2A3FA0"),  # 고딕 스테인드글라스
+    "curtain": ("#4CC9D6", "#2596AD"),  # 현대식 유리벽
+    "floral": ("#F6A63C", "#E07F22"),  # 아르누보 꽃무늬 판
+    "gilt": ("#FFCE45", "#F2A51C"),  # 아르데코 금색 모자이크
+    "pave": ("#D9D2C2", "#BFB7A6"),  # 안뜰 바닥
+    "frieze": ("#FFF0CC", "#EBCB8E"),  # 돋을새김 띠 (band 로 붙임)
+    "statues": ("#FFF0CC", "#EBCB8E"),  # 조각상 줄 (band 로 붙임)
+    "rose_window": ("#3CC0CF", "#1E8FA8"),  # 아래 넷은 decal / disc 로 붙이는 한 장짜리 장식
+    "clock": ("#3E7BE0", "#2A57B0"),
+    "window": ("#3CC0CF", "#1E8FA8"),
+    "big_door": ("#F4507F", "#D62A62"),
+    "awning": ("#F4507F", "#D62A62"),
 }
 COLS = list(PALETTE)
 GRAD_TOP = 40.0  # 이 높이(m)에서 위쪽 색
@@ -49,15 +62,16 @@ class Part:
     def __init__(self, name):
         self.name = name
         self.verts = []
-        self.faces = []  # (인덱스 튜플, 색 번호, 모서리 둥글림 반지름)
+        self.faces = []  # (인덱스 튜플, 색 번호, 모서리 둥글림 반지름, 직접 준 그림 좌표 또는 None)
 
-    def face(self, pts, col, flip=False, bev=0.0):
+    def face(self, pts, col, flip=False, bev=0.0, uv=None):
         base = len(self.verts)
         pts = list(pts)
         if flip:
             pts.reverse()
+            uv = list(reversed(uv)) if uv else None
         self.verts.extend(Vector(p) for p in pts)
-        self.faces.append((tuple(range(base, base + len(pts))), COLS.index(col), bev))
+        self.faces.append((tuple(range(base, base + len(pts))), COLS.index(col), bev, uv))
 
     def tris(self):
         return sum(len(f[0]) - 2 for f in self.faces)
@@ -139,6 +153,30 @@ def strip(part, M, A, B, w0, w1, col, closed=False):
             part.face([P0[1], P0[2], P1[2], P1[1]], col, flip)
         if not closed and i == 0:
             part.face([P0[3], P0[0], P1[0], P1[3]], col, flip)
+
+
+def decal(part, M, u0, u1, v0, v1, w, name):
+    """한 장짜리 장식 그림(window, big_door, clock, awning ...)을 벽의 네모 자리에 꽉 채워 붙인다. w = 벽에서 튀어나온 정도(음수)."""
+    P = [M @ Vector(p) for p in ((u0, v0, w), (u1, v0, w), (u1, v1, w), (u0, v1, w))]
+    # 벽 틀에서 u 는 바깥에서 볼 때 왼쪽으로 가므로 그림이 뒤집히지 않게 좌우를 바꿔 줌
+    part.face(reversed(P), name, uv=[(1, 1), (0, 1), (0, 0), (1, 0)])
+
+
+def band(part, M, u0, u1, v0, v1, w, name, aspect=2.0):
+    """가로로 이어지는 띠 그림(frieze, statues)을 붙인다. 그림은 가로:세로 = aspect, 띠 높이에 맞춰 가로로 반복."""
+    n = max(1, round((u1 - u0) / ((v1 - v0) * aspect)))
+    P = [M @ Vector(p) for p in ((u0, v0, w), (u1, v0, w), (u1, v1, w), (u0, v1, w))]
+    part.face(reversed(P), name, uv=[(n, 1), (0, 1), (0, 0), (n, 0)])
+
+
+def disc(part, M, uc, vc, r, w, name, n=32):
+    """둥근 장식 그림(rose_window, clock)을 원판에 붙인다."""
+    pts, uvs = [], []
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        pts.append(M @ Vector((uc + r * math.cos(a), vc + r * math.sin(a), w)))
+        uvs.append((0.5 - 0.5 * math.cos(a), 0.5 + 0.5 * math.sin(a)))
+    part.face(reversed(pts), name, uv=list(reversed(uvs)))
 
 
 def arch(W, v0, hs, R=None, n=8, uc=0.0, jamb=True):
@@ -304,6 +342,20 @@ TEXTURES = {
     "glass": ("glass.png", 2.8),
     "pink": ("door.png", 1.6),
     "green": ("iron.png", 2.0),
+    "trim": ("trim.png", 3.0),
+    "stained": ("stained.png", 3.0),
+    "curtain": ("curtain.png", 6.0),
+    "floral": ("floral.png", 3.0),
+    "gilt": ("gilt.png", 2.0),
+    "pave": ("pave.png", 3.6),
+    # 크기 None = 조각이 직접 준 좌표(0~1)를 그대로 씀
+    "frieze": ("frieze.png", None),
+    "statues": ("statues.png", None),
+    "rose_window": ("rose_window.png", None),
+    "clock": ("clock.png", None),
+    "window": ("window.png", None),
+    "big_door": ("big_door.png", None),
+    "awning": ("awning.png", None),
 }
 TEX_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "assets", "textures"))
 
@@ -338,7 +390,7 @@ def _material(name):
         uv = N.new("ShaderNodeUVMap")
         uv.uv_map = "Detail"
         mp = N.new("ShaderNodeMapping")
-        k = 1 / TEXTURES[name][1]
+        k = 1 / TEXTURES[name][1] if TEXTURES[name][1] else 1.0
         mp.inputs["Scale"].default_value = (k, k, k)
         L.new(uv.outputs["UV"], mp.inputs["Vector"])
         img = N.new("ShaderNodeTexImage")
@@ -409,13 +461,19 @@ def build(parts, root_name):
         bm = bmesh.new()
         vs = [bm.verts.new(v) for v in p.verts]
         bevl = bm.faces.layers.float.new("bev")
-        for idx, ci, bev in p.faces:
+        fixed = bm.faces.layers.int.new("fixed_uv")
+        duv = bm.loops.layers.uv.new("Detail")
+        for idx, ci, bev, uv in p.faces:
             try:
                 f = bm.faces.new([vs[i] for i in idx])
             except ValueError:
                 continue
             f.material_index = ci
             f[bevl] = bev
+            if uv:
+                f[fixed] = 1
+                for l, t in zip(f.loops, uv):
+                    l[duv].uv = t
         bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
         bm.normal_update()
@@ -432,12 +490,13 @@ def build(parts, root_name):
             bmesh.ops.bevel(bm, geom=edges, offset=r, offset_type="OFFSET", segments=1, profile=0.5, affect="EDGES", clamp_overlap=True)
         bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-5)
         bm.normal_update()
-        duv = bm.loops.layers.uv.new("Detail")
         for f in bm.faces:
+            f.smooth = True
+            if f[fixed]:
+                continue
             ua, va = _detail_uv(f)
             for l in f.loops:
                 l[duv].uv = (l.vert.co.dot(ua), l.vert.co.dot(va))
-            f.smooth = True
         me = bpy.data.meshes.new(p.name)
         bm.to_mesh(me)
         bm.free()
