@@ -287,25 +287,7 @@ def main():
     nave(parts["North"], parts["South"], parts["Roofs"])
     tower(parts["Tower"])
     apse(parts["Apse"], parts["Roofs"])
-    out = os.path.join(ROOT, "assets", "landmarks")
-    _, objs = kit.build(list(parts.values()), ID)
-    total = 0
-    for ob in objs:
-        t = kit.tri_count(ob)
-        total += t
-        print(f"{ob.name:10s} {t:6d} tris")
-    print("total", total)
-    if "--nobake" not in sys.argv:
-        kit.bake(objs)
-    kit.export_glb(os.path.join(out, ID + ".glb"))
-    if "--render" in sys.argv:
-        d = sys.argv[sys.argv.index("--render") + 1]
-        os.makedirs(d, exist_ok=True)
-        views = {"front": ((-58, -74, 42), (35, -3, 12), 36), "back": ((120, 62, 46), (34, -3, 11), 42), "west": ((-70, 0, 15), (10, 0, 15), 55), "close": ((-22, -30, 14), (6, -4, 11), 40)}
-        only = sys.argv[sys.argv.index("--views") + 1].split(",") if "--views" in sys.argv else list(views)
-        for name in only:
-            pos, target, lens = views[name]
-            kit.render(os.path.join(d, name + ".png"), pos, target, lens=lens)
+    kit.finish(parts, ID, slot_local=False, views={"close": ((-22, -30, 14), (6, -4, 11), 40)})
 
 
 main()

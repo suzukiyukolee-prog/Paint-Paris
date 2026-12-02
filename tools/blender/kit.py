@@ -22,6 +22,13 @@ PALETTE = {
     "gold": ("#FFCE45", "#F2A51C"),
     "dark": ("#4A3F5C", "#2E2740"),
     "shade": ("#D4AD6C", "#B98F52"),
+    "zinc": ("#9DB0C4", "#71869B"),  # 파리 아연 지붕 (회청색)
+    "lead": ("#A3AEBD", "#7C8798"),  # 납판 돔
+    "green": ("#3C8062", "#22503C"),  # 칠한 주철
+    "white": ("#FAFAF5", "#D9DCE2"),
+    "red": ("#EE4B43", "#C4302B"),
+    "blue": ("#3E7BE0", "#2A57B0"),
+    "brick": ("#D9785A", "#B5553D"),  # 붉은 벽돌
 }
 COLS = list(PALETTE)
 GRAD_TOP = 40.0  # 이 높이(m)에서 위쪽 색
@@ -282,7 +289,23 @@ BLOCK = {  # 색마다 줄눈 무늬: (가로 칸, 세로 칸, 줄 굵기, 줄 �
     "roof": (0.8, 0.55, 0.05, 0.8),
     "glass": (0.55, 0.8, 0.04, 0.72),
     "pink": (0.5, 30.0, 0.03, 0.8),
+    "zinc": (0.6, 30.0, 0.04, 0.84),
+    "lead": (0.7, 30.0, 0.05, 0.86),
+    "green": (0.6, 0.6, 0.04, 0.8),
+    "brick": (0.5, 0.2, 0.02, 0.82),
 }
+# GPT 로 뽑은 이어 붙는 무늬 그림이 assets/textures 에 있으면 임시 무늬 대신 그것을 씀: 색 → (파일, 그림 한 장이 덮는 m)
+TEXTURES = {
+    "stone": ("stone.png", 3.4),
+    "shade": ("stone.png", 3.4),
+    "roof": ("roof.png", 2.0),
+    "zinc": ("zinc.png", 2.5),
+    "lead": ("lead.png", 3.0),
+    "glass": ("glass.png", 1.8),
+    "pink": ("door.png", 1.6),
+    "green": ("iron.png", 2.0),
+}
+TEX_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "assets", "textures"))
 
 
 def reset_scene():
@@ -310,7 +333,30 @@ def _material(name):
     grad.inputs[7].default_value = (*[c**2.2 for c in top], 1)
     L.new(rng.outputs["Result"], grad.inputs[0])
     color = grad.outputs[2]
-    if name in BLOCK:
+    tex_file = os.path.join(TEX_DIR, TEXTURES[name][0]) if name in TEXTURES else None
+    if tex_file and os.path.exists(tex_file):
+        uv = N.new("ShaderNodeUVMap")
+        uv.uv_map = "Detail"
+        mp = N.new("ShaderNodeMapping")
+        k = 1 / TEXTURES[name][1]
+        mp.inputs["Scale"].default_value = (k, k, k)
+        L.new(uv.outputs["UV"], mp.inputs["Vector"])
+        img = N.new("ShaderNodeTexImage")
+        img.image = bpy.data.images.load(tex_file, check_existing=True)
+        L.new(mp.outputs["Vector"], img.inputs["Vector"])
+        # 그림 색을 그대로 쓰되 아래쪽만 살짝 어둡게
+        shade = N.new("ShaderNodeMapRange")
+        shade.inputs["From Min"].default_value = 0
+        shade.inputs["From Max"].default_value = GRAD_TOP
+        shade.inputs["To Min"].default_value = 0.8 if name != "shade" else 0.68
+        shade.inputs["To Max"].default_value = 1.0 if name != "shade" else 0.82
+        L.new(sep.outputs["Z"], shade.inputs["Value"])
+        mul = N.new("ShaderNodeVectorMath")
+        mul.operation = "SCALE"
+        L.new(img.outputs["Color"], mul.inputs[0])
+        L.new(shade.outputs["Result"], mul.inputs["Scale"])
+        color = mul.outputs["Vector"]
+    elif name in BLOCK:
         bw, bh, mortar, dark = BLOCK[name]
         uv = N.new("ShaderNodeUVMap")
         uv.uv_map = "Detail"
@@ -403,6 +449,57 @@ def build(parts, root_name):
         bpy.context.scene.collection.objects.link(ob)
         objs.append(ob)
     return root, objs
+
+
+def finish(parts, ident, views=None, bake_size=1024, slot_local=True):
+    """건물 스크립트의 마무리: 짓기 → 삼각형 수 출력 → 굽기 → GLB 저장 → (요청 시) 확인용 렌더.
+    명령줄:  --nobake (굽기 생략, 빠른 확인)   --render 폴더   --views front,back,west,close   --noexport"""
+    import sys
+
+    root_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    _, objs = build(list(parts.values()) if isinstance(parts, dict) else parts, ident)
+    total = 0
+    lo, hi = Vector((1e9,) * 3), Vector((-1e9,) * 3)
+    for ob in objs:
+        t = tri_count(ob)
+        total += t
+        print(f"{ob.name:14s} {t:6d} tris" + ("   <-- 메시 하나 한도(약 2만) 근처, 나누세요" if t > 18000 else ""))
+        for v in ob.data.vertices:
+            for i in range(3):
+                lo[i] = min(lo[i], v.co[i])
+                hi[i] = max(hi[i], v.co[i])
+    size = hi - lo
+    print(f"total {total} tris, size {size.x:.1f} x {size.y:.1f} x {size.z:.1f} m")
+    # 게임이 자리에 정확히 놓도록: 모델 테두리 상자의 X 크기와, 슬롯 가운데에서 본 상자 중심 위치(스터드)
+    import json
+
+    fit = {"sizeX": round(size.x * 3, 2), "ox": round((lo.x + hi.x) / 2 * 3, 2) if slot_local else 0, "oz": round(-(lo.y + hi.y) / 2 * 3, 2) if slot_local else 0, "tris": total}
+    os.makedirs(os.path.join(root_dir, "assets", "landmarks"), exist_ok=True)
+    with open(os.path.join(root_dir, "assets", "landmarks", ident + ".fit.json"), "w") as fh:
+        json.dump(fit, fh)
+    if "--nobake" not in sys.argv:
+        bake(objs, size=bake_size)
+    if "--noexport" not in sys.argv and "--nobake" not in sys.argv:
+        export_glb(os.path.join(root_dir, "assets", "landmarks", ident + ".glb"))
+    if "--render" in sys.argv:
+        d = sys.argv[sys.argv.index("--render") + 1]
+        os.makedirs(d, exist_ok=True)
+        c = (lo + hi) / 2
+        c.z = hi.z * 0.42
+        R = max(size.x, size.y, size.z * 1.3) * 0.5
+        auto = {
+            "front": ((c.x - 1.9 * R, c.y - 2.3 * R, c.z + 1.25 * R), tuple(c), 36),
+            "back": ((c.x + 2.1 * R, c.y + 2.1 * R, c.z + 1.35 * R), tuple(c), 36),
+            "west": ((c.x - 3.2 * R, c.y, c.z + 0.15 * R), tuple(c), 40),
+            "south": ((c.x, c.y - 3.2 * R, c.z + 0.15 * R), tuple(c), 40),
+            "top": ((c.x, c.y - 0.01, c.z + 3.4 * R), tuple(c), 40),
+        }
+        auto.update(views or {})
+        only = sys.argv[sys.argv.index("--views") + 1].split(",") if "--views" in sys.argv else ["front", "back"]
+        for name in only:
+            pos, target, lens = auto[name]
+            render(os.path.join(d, f"{ident}_{name}.png"), pos, target, lens=lens)
+    return objs
 
 
 def tri_count(ob):
