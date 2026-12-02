@@ -683,10 +683,10 @@ def build_hair():
     def top_cut(z=0.862):
         return wedge([(-0.4, z), (0.4, z), (0.4, 1.3), (-0.4, 1.3)], -0.4, 0.4)
 
-    make("HairUnderShort", [helmet(0.74)] + sideburns(), [face_cut(0.9, 0.2), top_cut()] + ear_cuts(), tris=1600)
-    make("HairUnderBob", [helmet(0.668, 1.07)] + side_locks(0.66), [face_cut(0.9, 0.158, 0.4), top_cut()], tris=2200)
-    make("HairUnderLong", [helmet(0.69, 1.065)] + side_locks(0.6) + back_curtain(), [face_cut(0.9, 0.158, 0.4), top_cut()], tris=2800)
-    make("HairUnderPony", [helmet(0.74)] + sideburns() + pony(), [face_cut(0.9, 0.2), top_cut()] + ear_cuts(), tris=2200)
+    make("HairUnderShort", [helmet(0.74)] + fringe_bangs() + sideburns(), [face_cut(0.9, 0.2), top_cut()] + ear_cuts(), tris=1600)
+    make("HairUnderBob", [helmet(0.668, 1.07)] + fringe_bangs() + side_locks(0.66), [face_cut(0.9, 0.158, 0.4), top_cut()], tris=2200)
+    make("HairUnderLong", [helmet(0.69, 1.065)] + fringe_bangs() + side_locks(0.6) + back_curtain(), [face_cut(0.9, 0.158, 0.4), top_cut()], tris=2800)
+    make("HairUnderPony", [helmet(0.74)] + fringe_bangs() + sideburns() + pony(), [face_cut(0.9, 0.2), top_cut()] + ear_cuts(), tris=2200)
 
 
 def build_hats():
@@ -975,6 +975,31 @@ JEANS = ["denim", "lightDenim", "navy", "black"]
 SLACKS = ["navy", "black", "charcoal", "brown", "khaki", "beige"]
 
 
+# 체형: 키(h)·몸 너비(w)·머리 크기(head, 목을 중심으로 키움). 아이는 작고 머리가 상대적으로 큼
+BODIES = {
+    "man": dict(h=1.0, w=1.05, head=1.0),
+    "woman": dict(h=0.94, w=0.93, head=1.0),
+    "bigMan": dict(h=1.03, w=1.17, head=0.98),
+    "tallSlim": dict(h=1.06, w=0.92, head=0.96),
+    "teenBoy": dict(h=0.87, w=0.92, head=1.04),
+    "teenGirl": dict(h=0.84, w=0.88, head=1.05),
+    "boy": dict(h=0.7, w=0.9, head=1.14),
+    "girl": dict(h=0.68, w=0.87, head=1.15),
+    "elderMan": dict(h=0.95, w=1.04, head=1.0),
+    "elderWoman": dict(h=0.9, w=0.98, head=1.0),
+}
+BODY_WEIGHTS = dict(man=24, woman=26, bigMan=7, tallSlim=7, teenBoy=7, teenGirl=7, boy=6, girl=6, elderMan=5, elderWoman=5)
+FEM_BODIES = ("woman", "teenGirl", "girl", "elderWoman")
+# 체형별로 나올 수 있는 차림
+KINDS_ADULT = ["mariniere", "trench", "tourist", "student", "artist", "blazer", "knit", "waiter", "overalls", "flower", "business", "musician", "raincoat", "dress"]
+KINDS_TEEN = ["student", "student", "tourist", "artist", "mariniere", "raincoat", "overalls", "dress", "knit"]
+KINDS_CHILD = ["kid", "kid", "raincoat", "overalls", "mariniere", "dress"]
+KINDS_ELDER = ["trench", "knit", "blazer", "mariniere", "flower", "business", "tourist"]
+FEM_ONLY = ("flower", "dress")
+# 베레모 밑에서 위로 솟는 머리는 납작한 머리로 바꿈 (대머리처럼 보이지 않게 머리 전체를 씀)
+BERET_HAIR = {"bun": "bangs", "twinBuns": "bangs", "curly": "short"}
+
+
 def random_look(rnd):
     """어울리는 색 묶음 안에서 고르는 차림 (게임의 PedLooks 와 같은 생각)"""
     def pick(names):
@@ -983,12 +1008,19 @@ def random_look(rnd):
     def chance(p):
         return rnd.random() < p
 
-    fem = chance(0.5)
-    look = dict(skin=rnd.randrange(len(SKIN)), parts=[], colors={}, hat=None, scale=rnd.uniform(0.9, 1.04))
-    look["hair"] = (rnd.choice(FEM_HAIR if fem else MASC_HAIR), rnd.choices(range(len(HAIR)), weights=[22, 22, 18, 12, 12, 6, 6])[0])
+    body = rnd.choices(list(BODY_WEIGHTS), weights=list(BODY_WEIGHTS.values()))[0]
+    fem = body in FEM_BODIES or (body == "tallSlim" and chance(0.5))
+    look = dict(skin=rnd.randrange(len(SKIN)), parts=[], colors={}, hat=None, body=body, scale=rnd.uniform(0.97, 1.03))
+    elder = body.startswith("elder")
+    hair_color = 6 if elder and chance(0.85) else rnd.choices(range(len(HAIR)), weights=[22, 22, 18, 12, 12, 6, 2])[0]
+    look["hair"] = (rnd.choice(FEM_HAIR if fem else MASC_HAIR), hair_color)
+    if elder:
+        look["hair"] = (rnd.choice(["bun", "bob", "wavy", "bangs"] if fem else ["short", "slick", "buzz"]), hair_color)
     P, K = look["parts"], look["colors"]
     K["sole"] = C["white"]
-    kind = rnd.choice(["mariniere", "trench", "tourist", "student", "artist", "blazer", "knit", "waiter", "overalls", "flower", "business", "musician", "raincoat", "dress", "kid"])
+    pool = KINDS_CHILD if body in ("boy", "girl") else KINDS_TEEN if body.startswith("teen") else KINDS_ELDER if elder else KINDS_ADULT
+    pool = [k for k in pool if fem or k not in FEM_ONLY]
+    kind = rnd.choice(pool)
     look["kind"] = kind
     shoes = "sneaker"
     if kind == "mariniere":
@@ -1097,7 +1129,6 @@ def random_look(rnd):
         K.update(top=pick(["burgundy", "navy", "mustard", "teal", "olive", "pink", "sky"]), top2=C["cream"], shoes=pick(["black", "red", "brown"]), accent=pick(["pink", "red", "yellow", "violet", "tangerine"]), legs=None)
         K["bottom"] = K["top"]
         shoes = "flat"
-        look["hair"] = (rnd.choice(FEM_HAIR), look["hair"][1])
         if chance(0.5):
             look["hat"] = "boater"; K.update(hat=C["cream"], hat2=pick(["red", "navy", "pink"]))
     elif kind == "business":
@@ -1134,7 +1165,6 @@ def random_look(rnd):
         K.update(top=pick(["black", "navy", "burgundy", "red", "olive", "mustard", "teal"]), shoes=pick(["black", "red", "brown", "white"]), legs=C["black"] if chance(0.5) else None)
         K["bottom"] = K["top"]
         shoes = "flat"
-        look["hair"] = (rnd.choice(FEM_HAIR), look["hair"][1])
         if chance(0.5):
             P += CROSS; K.update(bag=pick(["black", "brown", "red"]), bag2=C["brown"])
         if chance(0.35):
@@ -1144,7 +1174,6 @@ def random_look(rnd):
         if chance(0.3):
             P += SHOPPING; K.update(bag=pick(["cream", "pink", "sky"]), bag2=C["charcoal"])
     else:  # kid
-        look["scale"] = rnd.uniform(0.72, 0.8)
         P += PLAIN + SHORT_SLEEVE + (SHORTS if chance(0.6) else LONG_LEGS)
         if chance(0.5):
             P += ["UpperTorso__Stripes"]
@@ -1157,6 +1186,18 @@ def random_look(rnd):
         if chance(0.6):
             P += BACKPACK; K.update(bag=pick(BRIGHT), bag2=C["charcoal"])
     P += SHOES[shoes]
+    if body in ("girl", "teenGirl") and chance(0.6):
+        look["hair"] = (rnd.choice(["pigtails", "twinBuns", "bob", "pony", "longBangs"]), look["hair"][1])
+    if body in ("boy", "girl") or body.startswith("teen"):
+        for adult_only in ("Head__Moustache", "Head__Beard", "UpperTorso__Tie", "LeftLowerArm__Newspaper"):
+            if adult_only in P:
+                P.remove(adult_only)
+    if (elder or body == "bigMan") and not fem and "Head__Moustache" not in P and "Head__Beard" not in P and chance(0.35):
+        P.append(rnd.choice(["Head__Moustache", "Head__Beard"]))
+    if elder and "Head__Glasses" not in P and "Head__Sunglasses" not in P and chance(0.5):
+        P.append("Head__Glasses")
+    if look["hat"] == "beret":
+        look["hair"] = (BERET_HAIR.get(look["hair"][0], look["hair"][0]), look["hair"][1])
     if look["hat"] and "Head__Bow" in P:
         P.remove("Head__Bow")
     return look
@@ -1184,8 +1225,8 @@ def assemble(sample, objs_by_key, offset_x, yaw_deg):
     full, under = HAIRS[style]
     if hat:
         names += HATS[hat]
-        # 베레모는 머리 위에 얹지만, 위로 솟은 머리(번·곱슬·양갈래)는 모자 밑 머리로 바꿈
-        names.append(full if hat == "beret" and style in ("short", "bangs", "bob", "long", "longBangs", "wavy", "slick", "buzz") else under)
+        # 베레모는 작고 비스듬히 얹는 모자라 머리 전체가 보여야 함 (위로 솟는 머리는 차림을 고를 때 납작한 머리로 바꿔 둠)
+        names.append(full if hat == "beret" else under)
     else:
         names.append(full)
     root = bpy.data.objects.new("person", None)
@@ -1209,7 +1250,15 @@ def assemble(sample, objs_by_key, offset_x, yaw_deg):
     root.location.x = offset_x
     root.rotation_euler.z = math.radians(yaw_deg)
     sc_ = sample.get("scale", 1.0)
-    root.scale = (sc_, sc_, sc_)
+    bd = BODIES[sample.get("body", "man")]
+    root.scale = (sc_ * bd["w"], sc_ * bd["w"], sc_ * bd["h"])
+    # 머리는 목을 중심으로 따로 키움 (몸 너비·키 배율을 되돌리고 머리 배율만)
+    neck = Vector(JOINTS["Neck"][2])
+    hk = bd["head"] * (bd["h"] + bd["w"]) / 2
+    fix = Matrix.Translation(neck) @ Matrix.Diagonal((hk / bd["w"], hk / bd["w"], hk / bd["h"], 1)) @ Matrix.Translation(-neck)
+    for ch in root.children:
+        if ch.name.startswith("Head__"):
+            ch.matrix_local = fix @ ch.matrix_local
     return root
 
 
@@ -1256,7 +1305,7 @@ def export_kit(out_dir):
     os.makedirs(out_dir, exist_ok=True)
     sc = bpy.context.scene
     dg = bpy.context.evaluated_depsgraph_get()
-    manifest = {"height": EXPORT_HEIGHT, "front": "-Y(Blender) = +Z(glTF)", "joints": {}, "root": [c * EXPORT_HEIGHT for c in ROOT_POS], "parts": []}
+    manifest = {"bodies": BODIES, "height": EXPORT_HEIGHT, "front": "-Y(Blender) = +Z(glTF)", "joints": {}, "root": [c * EXPORT_HEIGHT for c in ROOT_POS], "parts": []}
     for j, (p0, p1, pos) in JOINTS.items():
         manifest["joints"][j] = {"part0": p0, "part1": p1, "pos": [round(c * EXPORT_HEIGHT, 5) for c in pos]}
     total = 0
