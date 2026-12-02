@@ -121,21 +121,11 @@ def west_front(p):
         for t in (0.2, 0.4, 0.6, 0.8):
             ball(p, PX + 0.4, s * 7.0 * (1 - t), 19.4 + (RIDGE + 1.2 - 19.4) * t + 0.25, 0.3, "trim", 6, 3)
     kit.cross(p, PX + 0.4, 0, RIDGE + 1.1, 3.8)
-    # 장미창: 둥근 테 + 꽃잎 고리 8 + 바깥 작은 고리 8 + 살
+    # 장미창: 돌 테두리 + 받은 장미창 그림
     vc, r = 15.3, 4.2
-    extrude(p, Mc, kit.circle(0, vc, r, 32), -0.02, 0.3, "glass")
     ring(p, Mc, 0, vc, r, r + 0.8, -0.6, 0.2, "trim", 32)
     ring(p, Mc, 0, vc, r + 0.8, r + 1.05, -0.4, 0.2, "stone", 32)
-    ring(p, Mc, 0, vc, r - 0.4, r, -0.38, 0.1, "gold", 32)
-    ring(p, Mc, 0, vc, 0.5, 0.95, -0.42, 0.1, "gold", 12)
-    for i in range(8):
-        a = math.pi / 8 + i * math.pi / 4
-        ring(p, Mc, 2.2 * math.cos(a), vc + 2.2 * math.sin(a), 0.72, 1.02, -0.34, 0.1, "gold", 12)
-        b = a + math.pi / 8
-        cb, sb = math.cos(b), math.sin(b)
-        ring(p, Mc, 3.3 * cb, vc + 3.3 * sb, 0.3, 0.52, -0.32, 0.1, "gold", 8)
-        t = 0.1
-        extrude(p, Mc, [(cb * 0.95 - sb * t, vc + sb * 0.95 + cb * t), (cb * 0.95 + sb * t, vc + sb * 0.95 - cb * t), (cb * 2.8 + sb * t, vc + sb * 2.8 - cb * t), (cb * 2.8 - sb * t, vc + sb * 2.8 + cb * t)], -0.3, 0.1, "gold")
+    kit.disc(p, Mc, 0, vc, r + 0.05, -0.12, "rose_window")
     lbox(p, M, 0, 12, 20.4, 20.9, -0.4, 0.2, "trim", bev=0.12)  # 장미창 위 띠
     for i in range(8):  # 뚫린 아케이드 띠
         ring(p, M, 0.75 + i * 1.5, 21.55, 0.34, 0.6, -0.25, 0.05, "trim", 10)

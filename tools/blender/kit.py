@@ -335,7 +335,12 @@ BLOCK = {  # 색마다 줄눈 무늬: (가로 칸, 세로 칸, 줄 굵기, 줄 �
 # GPT 로 뽑은 이어 붙는 무늬 그림이 assets/textures 에 있으면 임시 무늬 대신 그것을 씀: 색 → (파일, 그림 한 장이 덮는 m)
 TEXTURES = {
     "stone": ("stone.png", 3.4),
-    "shade": ("stone.png", 3.4),
+    "shade": ("shade.png", 3.4),
+    "gold": ("gold.png", 3.0),
+    "white": ("white.png", 3.0),
+    "dark": ("dark.png", 2.4),
+    "red": ("red.png", 3.0),
+    "blue": ("blue.png", 3.0),
     "roof": ("roof.png", 3.0),
     "zinc": ("zinc.png", 2.5),
     "lead": ("lead.png", 3.0),
@@ -396,18 +401,7 @@ def _material(name):
         img = N.new("ShaderNodeTexImage")
         img.image = bpy.data.images.load(tex_file, check_existing=True)
         L.new(mp.outputs["Vector"], img.inputs["Vector"])
-        # 그림 색을 그대로 쓰되 아래쪽만 살짝 어둡게
-        shade = N.new("ShaderNodeMapRange")
-        shade.inputs["From Min"].default_value = 0
-        shade.inputs["From Max"].default_value = GRAD_TOP
-        shade.inputs["To Min"].default_value = 0.8 if name != "shade" else 0.68
-        shade.inputs["To Max"].default_value = 1.0 if name != "shade" else 0.82
-        L.new(sep.outputs["Z"], shade.inputs["Value"])
-        mul = N.new("ShaderNodeVectorMath")
-        mul.operation = "SCALE"
-        L.new(img.outputs["Color"], mul.inputs[0])
-        L.new(shade.outputs["Result"], mul.inputs["Scale"])
-        color = mul.outputs["Vector"]
+        color = img.outputs["Color"]  # 받은 그림 색 그대로 (그늘·그라데이션 없음)
     elif name in BLOCK:
         bw, bh, mortar, dark = BLOCK[name]
         uv = N.new("ShaderNodeUVMap")
@@ -432,7 +426,7 @@ def _material(name):
         color = mul.outputs[2]
     L.new(color, bsdf.inputs["Base Color"])
     L.new(color, bsdf.inputs["Emission Color"])
-    bsdf.inputs["Emission Strength"].default_value = 0.42  # 그늘이 너무 어두워지지 않게
+    bsdf.inputs["Emission Strength"].default_value = 1.0
     bsdf.inputs["Roughness"].default_value = 1
     bsdf.inputs["Specular IOR Level"].default_value = 0
     return mat
@@ -537,7 +531,12 @@ def finish(parts, ident, views=None, bake_size=1024, slot_local=True):
     with open(os.path.join(root_dir, "assets", "landmarks", ident + ".fit.json"), "w") as fh:
         json.dump(fit, fh)
     if "--nobake" not in sys.argv:
-        bake(objs, size=bake_size)
+        objs = assemble(objs)
+        for ob in objs:
+            t = tri_count(ob)
+            if t > 18000:
+                print(f"{ob.name:24s} {t:6d} tris   <-- 메시 하나 한도(약 2만) 근처")
+        print(f"meshes {len(objs)}")
     if "--noexport" not in sys.argv and "--nobake" not in sys.argv:
         export_glb(os.path.join(root_dir, "assets", "landmarks", ident + ".glb"))
     if "--render" in sys.argv:
@@ -566,8 +565,8 @@ def tri_count(ob):
     return len(ob.data.loop_triangles)
 
 
-def bake(objs, size=1024, samples=24):
-    """오브젝트마다 그림 한 장(색 + 줄눈 + 부드러운 그늘)을 구워 재질을 그것 하나로 바꾼다."""
+def bake(objs, size=1024, samples=4):
+    """오브젝트마다 받은 무늬 그림들을 한 장으로 모아 붙인다 (그늘은 넣지 않음. 조명은 게임이 맡음)."""
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     sc.cycles.samples = samples
@@ -601,7 +600,7 @@ def bake(objs, size=1024, samples=24):
             node.name = "BakeTarget"
             node.image = img
             m.node_tree.nodes.active = node
-        bpy.ops.object.bake(type="COMBINED", pass_filter={"EMIT", "DIFFUSE", "DIRECT", "INDIRECT"}, uv_layer="Atlas", margin=6)
+        bpy.ops.object.bake(type="EMIT", uv_layer="Atlas", margin=6)  # 그림 색만 옮김 (그늘 없음)
     for ob in objs:
         me = ob.data
         me.uv_layers.remove(me.uv_layers["Detail"])
@@ -618,6 +617,63 @@ def bake(objs, size=1024, samples=24):
         me.materials.append(mat)
         for poly in me.polygons:
             poly.material_index = 0
+
+
+def assemble(objs):
+    """받은 무늬 그림을 그대로 붙인다: 메시를 그림(색)별로 나누고, 그림이 벽 크기에 맞게 반복되도록 좌표만 맞춤.
+    굽지 않으므로 가까이서 봐도 그림이 선명하고, 같은 그림은 모든 건물이 함께 씀."""
+    final = {}
+
+    def mat_for(name):
+        if name in final:
+            return final[name]
+        mat = bpy.data.materials.new("tex_" + name)
+        mat.use_nodes = True
+        nt = mat.node_tree
+        bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+        bsdf.inputs["Roughness"].default_value = 0.9
+        tex_file = os.path.join(TEX_DIR, TEXTURES[name][0]) if name in TEXTURES else None
+        if tex_file and os.path.exists(tex_file):
+            tex = nt.nodes.new("ShaderNodeTexImage")
+            tex.image = bpy.data.images.load(tex_file, check_existing=True)
+            nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+        else:
+            top, bot = (_hex(c) for c in PALETTE[name])
+            bsdf.inputs["Base Color"].default_value = (*[((a + b) / 2) ** 2.2 for a, b in zip(top, bot)], 1)
+        final[name] = mat
+        return mat
+
+    out = []
+    for ob in objs:
+        bpy.ops.object.select_all(action="DESELECT")
+        ob.select_set(True)
+        bpy.context.view_layer.objects.active = ob
+        base = ob.name
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.mesh.separate(type="MATERIAL")
+        bpy.ops.object.mode_set(mode="OBJECT")
+        for piece in list(bpy.context.selected_objects):
+            me = piece.data
+            if not me.polygons:
+                bpy.data.objects.remove(piece)
+                continue
+            name = COLS[me.polygons[0].material_index] if len(me.materials) > 1 else me.materials[0].name[4:]
+            src = me.materials[me.polygons[0].material_index]
+            name = src.name[4:] if src and src.name.startswith("src_") else name
+            k = 1 / TEXTURES[name][1] if name in TEXTURES and TEXTURES[name][1] else 1.0
+            uv = me.uv_layers["Detail"]
+            if k != 1.0:
+                for d in uv.data:
+                    d.uv = (d.uv[0] * k, d.uv[1] * k)
+            uv.name = "UVMap"
+            me.materials.clear()
+            me.materials.append(mat_for(name))
+            for poly in me.polygons:
+                poly.material_index = 0
+            piece.name = f"{base}_{name}"
+            out.append(piece)
+    return out
 
 
 def export_glb(path):
@@ -651,6 +707,11 @@ def render(path, cam_pos, target, lens=40, res=(1500, 1000), samples=48):
     sun.data.angle = math.radians(12)
     sun.rotation_euler = (Vector(target) - (Vector(cam_pos) + Vector((40, -30, 60)))).to_track_quat("-Z", "Y").to_euler()
     sc.collection.objects.link(sun)
+    for m in bpy.data.materials:  # 굽기 전 재질은 스스로 빛나게 돼 있으므로, 확인용 그림에서는 끔
+        if m.name.startswith("src_") and m.use_nodes:
+            for n in m.node_tree.nodes:
+                if n.type == "BSDF_PRINCIPLED":
+                    n.inputs["Emission Strength"].default_value = 0
     sc.render.filepath = path
     bpy.ops.render.render(write_still=True)
     for ob in (cam, sun):
