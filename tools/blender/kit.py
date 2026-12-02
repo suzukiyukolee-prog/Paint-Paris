@@ -42,15 +42,15 @@ class Part:
     def __init__(self, name):
         self.name = name
         self.verts = []
-        self.faces = []  # (인덱스 튜플, 색 번호)
+        self.faces = []  # (인덱스 튜플, 색 번호, 모서리 둥글림 반지름)
 
-    def face(self, pts, col, flip=False):
+    def face(self, pts, col, flip=False, bev=0.0):
         base = len(self.verts)
         pts = list(pts)
         if flip:
             pts.reverse()
         self.verts.extend(Vector(p) for p in pts)
-        self.faces.append((tuple(range(base, base + len(pts))), COLS.index(col)))
+        self.faces.append((tuple(range(base, base + len(pts))), COLS.index(col), bev))
 
     def tris(self):
         return sum(len(f[0]) - 2 for f in self.faces)
@@ -81,7 +81,7 @@ def _area(poly):
     return sum(poly[i][0] * poly[(i + 1) % len(poly)][1] - poly[(i + 1) % len(poly)][0] * poly[i][1] for i in range(len(poly))) / 2
 
 
-def extrude(part, M, poly, w0, w1, col, cap_col=None):
+def extrude(part, M, poly, w0, w1, col, cap_col=None, bev=0.0):
     """볼록 다각형(u, v)을 w0~w1 두께로 밀어낸 기둥."""
     poly = list(poly)
     if _area(poly) < 0:
@@ -93,23 +93,23 @@ def extrude(part, M, poly, w0, w1, col, cap_col=None):
     w0, w1 = w0 - e, w1 + e
     f = [M @ Vector((u, v, w0)) for u, v in poly]
     b = [M @ Vector((u, v, w1)) for u, v in poly]
-    part.face(reversed(f), cap_col or col)
-    part.face(b, col)
+    part.face(reversed(f), cap_col or col, bev=bev)
+    part.face(b, col, bev=bev)
     n = len(poly)
     for i in range(n):
         j = (i + 1) % n
-        part.face([f[i], f[j], b[j], b[i]], col)
+        part.face([f[i], f[j], b[j], b[i]], col, bev=bev)
 
 
-def lbox(part, M, u0, u1, v0, v1, w0, w1, col):
-    extrude(part, M, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], w0, w1, col)
+def lbox(part, M, u0, u1, v0, v1, w0, w1, col, bev=0.0):
+    extrude(part, M, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], w0, w1, col, bev=bev)
 
 
 I4 = wf((0, 0), (1, 0))  # u = +X, v = +Z, w = -Y
 
 
-def box(part, x0, x1, y0, y1, z0, z1, col):
-    lbox(part, I4, x0, x1, z0, z1, -y1, -y0, col)
+def box(part, x0, x1, y0, y1, z0, z1, col, bev=0.0):
+    lbox(part, I4, x0, x1, z0, z1, -y1, -y0, col, bev)
 
 
 def strip(part, M, A, B, w0, w1, col, closed=False):
@@ -134,7 +134,7 @@ def strip(part, M, A, B, w0, w1, col, closed=False):
             part.face([P0[3], P0[0], P1[0], P1[3]], col, flip)
 
 
-def arch(W, v0, hs, R=None, n=6, uc=0.0, jamb=True):
+def arch(W, v0, hs, R=None, n=8, uc=0.0, jamb=True):
     """첨두 아치 윤곽. W 폭, v0 바닥, hs 아치가 시작하는 높이. R = W 면 정삼각 아치, R = W/2 면 반원."""
     R = R or W
     h = W / 2
@@ -166,19 +166,25 @@ def ring(part, M, uc, vc, r0, r1, w0, w1, col, n=12):
     strip(part, M, circle(uc, vc, r0, n), circle(uc, vc, r1, n), w0, w1, col, closed=True)
 
 
-def window(part, M, uc, v0, W, hs, R=None, fw=0.3, glass="glass", frame="trim", tracery=True, n=5, sill=True):
-    """첨두창: 유리판 + 돌 테두리 + 가운데 창살과 동그란 장식."""
+def window(part, M, uc, v0, W, hs, R=None, fw=0.3, glass="glass", frame="trim", tracery=True, n=8, sill=True):
+    """첨두창: 유리판 + 두 겹 돌 테두리 + 창살 둘과 동그란 장식."""
     R = R or W
-    extrude(part, M, arch(W, v0, hs, R, n, uc), -0.05, 0.3, glass)
+    extrude(part, M, arch(W, v0, hs, R, n, uc), -0.02, 0.3, glass)
     strip(part, M, arch(W, v0, hs, R, n, uc), arch(W + 2 * fw, v0, hs, R + fw, n, uc), -0.3, 0.15, frame)
+    strip(part, M, arch(W - 0.24, v0, hs, R - 0.12, n, uc), arch(W, v0, hs, R, n, uc), -0.14, 0.15, frame)
     if sill:
-        lbox(part, M, uc - W / 2 - fw - 0.15, uc + W / 2 + fw + 0.15, v0 - 0.35, v0, -0.45, 0.15, frame)
+        lbox(part, M, uc - W / 2 - fw - 0.15, uc + W / 2 + fw + 0.15, v0 - 0.4, v0, -0.5, 0.15, frame, bev=0.1)
     if tracery:
         top = arch_top(W, hs, R)
-        r = W * 0.2
-        vc = hs + (top - hs) * 0.3
-        lbox(part, M, uc - 0.1, uc + 0.1, v0, vc - r, -0.18, 0.1, frame)
-        ring(part, M, uc, vc, r * 0.55, r, -0.18, 0.1, frame, 8)
+        r = W * 0.21
+        vc = hs + (top - hs) * 0.34
+        lbox(part, M, uc - 0.09, uc + 0.09, v0, vc - r, -0.16, 0.1, frame)
+        ring(part, M, uc, vc, r * 0.55, r, -0.16, 0.1, frame, 10)
+        for s in (-1, 1):  # 아래쪽 작은 아치 둘
+            sw = W / 2 - 0.2
+            a_in = arch(sw - 0.2, hs - 0.5, hs - 0.5, sw - 0.2, 4, uc + s * W / 4, jamb=False)
+            a_out = arch(sw, hs - 0.5, hs - 0.5, sw, 4, uc + s * W / 4, jamb=False)
+            strip(part, M, a_in, a_out, -0.14, 0.1, frame)
 
 
 def pyramid(part, cx, cy, z0, half, h, col, n=4, a0=math.pi / 4):
@@ -190,114 +196,291 @@ def pyramid(part, cx, cy, z0, half, h, col, n=4, a0=math.pi / 4):
     part.face(reversed(base), col)
 
 
-def prism(part, cx, cy, z0, z1, r0, col, n=8, r1=None, a0=None):
-    """n각 기둥(위아래 반지름을 다르게 줄 수 있음)."""
+def cone(part, cx, cy, z0, r, h, col, n=8):
+    """둥근 뿔 (매끈하게 보이도록 8각 이상)."""
+    pyramid(part, cx, cy, z0, r * math.cos(math.pi / n), h, col, n, a0=math.pi / n)
+
+
+def prism(part, cx, cy, z0, z1, r0, col, n=8, r1=None, a0=None, bev=0.0):
+    """n각 기둥(위아래 반지름을 다르게 줄 수 있음). 8각 이상이면 둥근 기둥으로 보임."""
     r1 = r0 if r1 is None else r1
     a0 = math.pi / n if a0 is None else a0
     lo = [Vector((cx + r0 * math.cos(a0 + 2 * math.pi * i / n), cy + r0 * math.sin(a0 + 2 * math.pi * i / n), z0)) for i in range(n)]
     hi = [Vector((cx + r1 * math.cos(a0 + 2 * math.pi * i / n), cy + r1 * math.sin(a0 + 2 * math.pi * i / n), z1)) for i in range(n)]
     for i in range(n):
         j = (i + 1) % n
-        part.face([lo[i], lo[j], hi[j], hi[i]], col)
-    part.face(hi, col)
-    part.face(reversed(lo), col)
+        part.face([lo[i], lo[j], hi[j], hi[i]], col, bev=bev)
+    part.face(hi, col, bev=bev)
+    part.face(reversed(lo), col, bev=bev)
 
 
-def pinnacle(part, cx, cy, z0, s, shaft, spire, col="trim", ball=True):
-    """작은 첨탑: 네모 기둥 + 모자 + 뾰족 지붕 + 꼭대기 구슬."""
-    box(part, cx - s / 2, cx + s / 2, cy - s / 2, cy + s / 2, z0, z0 + shaft, col)
-    c = s * 0.68
-    box(part, cx - c, cx + c, cy - c, cy + c, z0 + shaft, z0 + shaft + s * 0.3, col)
-    pyramid(part, cx, cy, z0 + shaft + s * 0.3, s * 0.52, spire, col)
-    if ball:
-        zb = z0 + shaft + s * 0.3 + spire * 0.86
-        prism(part, cx, cy, zb, zb + s * 0.5, s * 0.34, col, 6)
+def ball(part, cx, cy, cz, r, col, n=8, rings=4):
+    """작은 공 (꼭대기 구슬, 잎 장식)."""
+    prev = None
+    for k in range(rings + 1):
+        phi = -math.pi / 2 + math.pi * k / rings
+        rr, z = r * math.cos(phi), cz + r * math.sin(phi)
+        cur = [Vector((cx + rr * math.cos(2 * math.pi * i / n), cy + rr * math.sin(2 * math.pi * i / n), z)) for i in range(n)]
+        if prev:
+            for i in range(n):
+                j = (i + 1) % n
+                if k == 1:
+                    part.face([prev[0], cur[j], cur[i]], col)
+                elif k == rings:
+                    part.face([prev[i], prev[j], cur[0]], col)
+                else:
+                    part.face([prev[i], prev[j], cur[j], cur[i]], col)
+        prev = cur
+
+
+def column(part, cx, cy, z0, z1, r, col="trim", n=8):
+    """둥근 기둥: 받침 + 몸통 + 머리."""
+    prism(part, cx, cy, z0, z0 + r * 0.9, r * 1.45, col, n, r1=r * 1.1)
+    prism(part, cx, cy, z0 + r * 0.9, z1 - r * 1.2, r, col, n)
+    prism(part, cx, cy, z1 - r * 1.2, z1, r * 1.05, col, n, r1=r * 1.6)
+
+
+def pinnacle(part, cx, cy, z0, s, shaft, spire, col="trim", ball_top=True, round_=False):
+    """작은 첨탑: 기둥 + 모자 + 둥근 뿔 지붕 + 꼭대기 구슬."""
+    if round_:
+        prism(part, cx, cy, z0, z0 + shaft, s / 2, col, 8)
+        prism(part, cx, cy, z0 + shaft, z0 + shaft + s * 0.3, s * 0.68, col, 8)
+    else:
+        box(part, cx - s / 2, cx + s / 2, cy - s / 2, cy + s / 2, z0, z0 + shaft, col, bev=s * 0.12)
+        c = s * 0.68
+        box(part, cx - c, cx + c, cy - c, cy + c, z0 + shaft, z0 + shaft + s * 0.3, col, bev=s * 0.08)
+    cone(part, cx, cy, z0 + shaft + s * 0.3, s * 0.56, spire, col)
+    if ball_top:
+        ball(part, cx, cy, z0 + shaft + s * 0.3 + spire * 0.93, s * 0.3, col, 6, 3)
 
 
 def cross(part, cx, cy, z0, h, col="gold", along="y"):
-    """꼭대기 십자가 (along = 가로대가 놓이는 축)."""
-    t = h * 0.14
-    box(part, cx - t * 1.6, cx + t * 1.6, cy - t * 1.6, cy + t * 1.6, z0, z0 + h * 0.16, col)
-    box(part, cx - t, cx + t, cy - t, cy + t, z0, z0 + h, col)
-    arm = h * 0.33
+    """꼭대기 십자가: 둥근 받침, 끝마다 구슬."""
+    t = h * 0.1
+    prism(part, cx, cy, z0, z0 + h * 0.14, t * 2.6, col, 8, r1=t * 1.5)
+    box(part, cx - t, cx + t, cy - t, cy + t, z0, z0 + h * 0.95, col, bev=t * 0.4)
+    arm = h * 0.3
+    za = z0 + h * 0.62
+    ball(part, cx, cy, z0 + h * 0.97, t * 1.5, col, 6, 3)
     if along == "y":
-        box(part, cx - t, cx + t, cy - arm, cy + arm, z0 + h * 0.6, z0 + h * 0.6 + 2 * t, col)
+        box(part, cx - t * 0.9, cx + t * 0.9, cy - arm, cy + arm, za - t * 0.9, za + t * 0.9, col, bev=t * 0.35)
+        for s in (-1, 1):
+            ball(part, cx, cy + s * arm, za, t * 1.5, col, 6, 3)
     else:
-        box(part, cx - arm, cx + arm, cy - t, cy + t, z0 + h * 0.6, z0 + h * 0.6 + 2 * t, col)
+        box(part, cx - arm, cx + arm, cy - t * 0.9, cy + t * 0.9, za - t * 0.9, za + t * 0.9, col, bev=t * 0.35)
+        for s in (-1, 1):
+            ball(part, cx + s * arm, cy, za, t * 1.5, col, 6, 3)
 
 
 # ---------------------------------------------------------------- Blender 로 넘기기
-def _palette_image(path):
-    w, h = 8 * len(COLS), 64
-    img = bpy.data.images.new("Palette", w, h, alpha=False)
-    px = [0.0] * (w * h * 4)
-    for ci, name in enumerate(COLS):
-        top, bot = (_hex(c) for c in PALETTE[name])
-        for y in range(h):
-            t = y / (h - 1)
-            c = [bot[k] + (top[k] - bot[k]) * t for k in range(3)]
-            for x in range(ci * 8, ci * 8 + 8):
-                i = (y * w + x) * 4
-                px[i : i + 4] = [*c, 1.0]
-    img.pixels = px
-    img.filepath_raw = path
-    img.file_format = "PNG"
-    img.save()
-    return img
+import bmesh  # noqa: E402
+
+SMOOTH_ANGLE = math.radians(46)  # 이보다 완만하게 꺾이는 모서리는 둥글게 보이도록 매끈하게 처리
+BLOCK = {  # 색마다 줄눈 무늬: (가로 칸, 세로 칸, 줄 굵기, 줄 색을 얼마나 어둡게)
+    "stone": (1.7, 0.85, 0.035, 0.84),
+    "shade": (1.7, 0.85, 0.035, 0.86),
+    "roof": (0.8, 0.55, 0.05, 0.8),
+    "glass": (0.55, 0.8, 0.04, 0.72),
+    "pink": (0.5, 30.0, 0.03, 0.8),
+}
 
 
 def reset_scene():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
-def build(parts, root_name, tex_path):
-    """Part 목록 → Blender 오브젝트들(빈 부모 아래). 돌려주는 값: 부모 오브젝트."""
-    img = _palette_image(tex_path)
-    mat = bpy.data.materials.new("Palette")
+def _material(name):
+    """색 하나의 재질: 높이에 따른 그라데이션 × 줄눈 무늬. 구울 때만 쓰고, 결과물에는 구운 그림이 들어간다."""
+    top, bot = (_hex(c) for c in PALETTE[name])
+    mat = bpy.data.materials.new("src_" + name)
     mat.use_nodes = True
     nt = mat.node_tree
-    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
-    tex = nt.nodes.new("ShaderNodeTexImage")
-    tex.image = img
-    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
-    bsdf.inputs["Roughness"].default_value = 0.85
+    N, L = nt.nodes, nt.links
+    bsdf = next(n for n in N if n.type == "BSDF_PRINCIPLED")
+    geo = N.new("ShaderNodeNewGeometry")
+    sep = N.new("ShaderNodeSeparateXYZ")
+    L.new(geo.outputs["Position"], sep.inputs[0])
+    rng = N.new("ShaderNodeMapRange")
+    rng.inputs["From Min"].default_value = 0
+    rng.inputs["From Max"].default_value = GRAD_TOP
+    L.new(sep.outputs["Z"], rng.inputs["Value"])
+    grad = N.new("ShaderNodeMix")
+    grad.data_type = "RGBA"
+    grad.inputs[6].default_value = (*[c**2.2 for c in bot], 1)
+    grad.inputs[7].default_value = (*[c**2.2 for c in top], 1)
+    L.new(rng.outputs["Result"], grad.inputs[0])
+    color = grad.outputs[2]
+    if name in BLOCK:
+        bw, bh, mortar, dark = BLOCK[name]
+        uv = N.new("ShaderNodeUVMap")
+        uv.uv_map = "Detail"
+        brick = N.new("ShaderNodeTexBrick")
+        brick.inputs["Scale"].default_value = 1
+        brick.inputs["Brick Width"].default_value = bw
+        brick.inputs["Row Height"].default_value = bh
+        brick.inputs["Mortar Size"].default_value = mortar
+        brick.inputs["Mortar Smooth"].default_value = 0.6
+        brick.inputs["Bias"].default_value = 0
+        brick.inputs["Color1"].default_value = (1, 1, 1, 1)
+        brick.inputs["Color2"].default_value = (0.93, 0.93, 0.93, 1)
+        brick.inputs["Mortar"].default_value = (dark, dark, dark, 1)
+        L.new(uv.outputs["UV"], brick.inputs["Vector"])
+        mul = N.new("ShaderNodeMix")
+        mul.data_type = "RGBA"
+        mul.blend_type = "MULTIPLY"
+        mul.inputs[0].default_value = 1
+        L.new(color, mul.inputs[6])
+        L.new(brick.outputs["Color"], mul.inputs[7])
+        color = mul.outputs[2]
+    L.new(color, bsdf.inputs["Base Color"])
+    L.new(color, bsdf.inputs["Emission Color"])
+    bsdf.inputs["Emission Strength"].default_value = 0.42  # 그늘이 너무 어두워지지 않게
+    bsdf.inputs["Roughness"].default_value = 1
+    bsdf.inputs["Specular IOR Level"].default_value = 0
+    return mat
+
+
+def _detail_uv(face):
+    """줄눈 무늬용 좌표: 면이 놓인 평면 위에서 (가로, 위쪽) m 단위. 같은 벽면의 조각끼리 무늬가 이어진다."""
+    n = face.normal
+    if abs(n.z) > 0.9:
+        ua, va = Vector((1, 0, 0)), Vector((0, 1, 0))
+    else:
+        ua = Vector((0, 0, 1)).cross(n).normalized()
+        va = n.cross(ua)
+    return ua, va
+
+
+def build(parts, root_name):
+    """Part 목록 → Blender 오브젝트들(빈 부모 아래). 모서리 둥글림과 매끈한 음영까지 처리."""
+    mats = [_material(n) for n in COLS]
     root = bpy.data.objects.new(root_name, None)
     bpy.context.scene.collection.objects.link(root)
+    objs = []
     for p in parts:
         if not p.faces:
             continue
+        bm = bmesh.new()
+        vs = [bm.verts.new(v) for v in p.verts]
+        bevl = bm.faces.layers.float.new("bev")
+        for idx, ci, bev in p.faces:
+            try:
+                f = bm.faces.new([vs[i] for i in idx])
+            except ValueError:
+                continue
+            f.material_index = ci
+            f[bevl] = bev
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        bm.normal_update()
+        # 둥글림: 표시된 조각의 꺾인 모서리만 한 번 깎고, 매끈한 음영으로 둥글게 보이게 함
+        groups = {}
+        for e in bm.edges:
+            if len(e.link_faces) == 2:
+                a, b = e.link_faces
+                r = min(a[bevl], b[bevl])
+                if r > 0 and e.calc_face_angle(0) > math.radians(40):
+                    groups.setdefault(round(r, 3), []).append(e)
+        for r, edges in groups.items():
+            edges = [e for e in edges if e.is_valid]
+            bmesh.ops.bevel(bm, geom=edges, offset=r, offset_type="OFFSET", segments=1, profile=0.5, affect="EDGES", clamp_overlap=True)
+        bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-5)
+        bm.normal_update()
+        duv = bm.loops.layers.uv.new("Detail")
+        for f in bm.faces:
+            ua, va = _detail_uv(f)
+            for l in f.loops:
+                l[duv].uv = (l.vert.co.dot(ua), l.vert.co.dot(va))
+            f.smooth = True
         me = bpy.data.meshes.new(p.name)
-        me.from_pydata([tuple(v) for v in p.verts], [], [f[0] for f in p.faces])
-        uv = me.uv_layers.new(name="UVMap")
-        for poly, (_, ci) in zip(me.polygons, p.faces):
-            for li in poly.loop_indices:
-                z = me.vertices[me.loops[li].vertex_index].co.z
-                uv.data[li].uv = ((ci + 0.5) / len(COLS), min(0.97, max(0.03, z / GRAD_TOP)))
-        me.materials.append(mat)
-        me.update()
+        bm.to_mesh(me)
+        bm.free()
+        for m in mats:
+            me.materials.append(m)
+        me.set_sharp_from_angle(angle=SMOOTH_ANGLE)
         ob = bpy.data.objects.new(p.name, me)
         ob.parent = root
         bpy.context.scene.collection.objects.link(ob)
-    return root
+        objs.append(ob)
+    return root, objs
+
+
+def tri_count(ob):
+    ob.data.calc_loop_triangles()
+    return len(ob.data.loop_triangles)
+
+
+def bake(objs, size=1024, samples=24):
+    """오브젝트마다 그림 한 장(색 + 줄눈 + 부드러운 그늘)을 구워 재질을 그것 하나로 바꾼다."""
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.samples = samples
+    sc.cycles.use_denoising = True
+    sc.cycles.max_bounces = 3
+    world = bpy.data.worlds.new("BakeWorld")
+    world.use_nodes = True
+    world.node_tree.nodes["Background"].inputs[0].default_value = (1, 1, 1, 1)
+    world.node_tree.nodes["Background"].inputs[1].default_value = 0.72
+    sc.world = world
+    bs = sc.render.bake
+    bs.use_pass_direct = bs.use_pass_indirect = bs.use_pass_diffuse = bs.use_pass_emit = True
+    bs.use_pass_glossy = bs.use_pass_transmission = False
+    bs.margin = 6
+    src = [m for m in bpy.data.materials if m.name.startswith("src_")]
+    imgs = {}
+    for ob in objs:
+        bpy.ops.object.select_all(action="DESELECT")
+        ob.select_set(True)
+        bpy.context.view_layer.objects.active = ob
+        atlas = ob.data.uv_layers.new(name="Atlas")
+        ob.data.uv_layers.active = atlas
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.0015, area_weight=0.0, scale_to_bounds=True)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        img = bpy.data.images.new(ob.name + "_tex", size, size, alpha=False)
+        imgs[ob.name] = img
+        for m in src:  # 굽는 대상 그림 지정 (선택된 이미지 노드)
+            node = m.node_tree.nodes.get("BakeTarget") or m.node_tree.nodes.new("ShaderNodeTexImage")
+            node.name = "BakeTarget"
+            node.image = img
+            m.node_tree.nodes.active = node
+        bpy.ops.object.bake(type="COMBINED", pass_filter={"EMIT", "DIFFUSE", "DIRECT", "INDIRECT"}, uv_layer="Atlas", margin=6)
+    for ob in objs:
+        me = ob.data
+        me.uv_layers.remove(me.uv_layers["Detail"])
+        mat = bpy.data.materials.new(ob.name)
+        mat.use_nodes = True
+        nt = mat.node_tree
+        bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+        tex = nt.nodes.new("ShaderNodeTexImage")
+        imgs[ob.name].pack()
+        tex.image = imgs[ob.name]
+        nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+        bsdf.inputs["Roughness"].default_value = 0.9
+        me.materials.clear()
+        me.materials.append(mat)
+        for poly in me.polygons:
+            poly.material_index = 0
 
 
 def export_glb(path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     bpy.ops.object.select_all(action="SELECT")
-    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_yup=True, use_selection=True)
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_yup=True, use_selection=True, export_image_format="JPEG", export_jpeg_quality=88)
 
 
-def render(path, cam_pos, target, lens=40, res=(1500, 1000), samples=40):
+def render(path, cam_pos, target, lens=40, res=(1500, 1000), samples=48):
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     sc.cycles.samples = samples
-    sc.cycles.use_denoising = False
+    sc.cycles.use_denoising = True
     sc.render.resolution_x, sc.render.resolution_y = res
     sc.view_settings.view_transform = "Standard"
     world = bpy.data.worlds.new("W")
     world.use_nodes = True
     world.node_tree.nodes["Background"].inputs[0].default_value = (1, 1, 1, 1)
-    world.node_tree.nodes["Background"].inputs[1].default_value = 0.75
+    world.node_tree.nodes["Background"].inputs[1].default_value = 1.0
     sc.world = world
     cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
     cam.data.lens = lens
@@ -308,8 +491,8 @@ def render(path, cam_pos, target, lens=40, res=(1500, 1000), samples=40):
     sc.collection.objects.link(cam)
     sc.camera = cam
     sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
-    sun.data.energy = 2.6
-    sun.data.angle = math.radians(8)
+    sun.data.energy = 1.6
+    sun.data.angle = math.radians(12)
     sun.rotation_euler = (Vector(target) - (Vector(cam_pos) + Vector((40, -30, 60)))).to_track_quat("-Z", "Y").to_euler()
     sc.collection.objects.link(sun)
     sc.render.filepath = path
