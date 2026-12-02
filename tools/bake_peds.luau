@@ -569,7 +569,7 @@ for li = 1, #lanes do
 		end)
 		local made = 0
 		for _, c in cand do
-			if made >= 4 then
+			if made >= 3 then
 				break
 			end
 			if clearLine(ex, ez, nodeX[c.n], nodeZ[c.n], true) then

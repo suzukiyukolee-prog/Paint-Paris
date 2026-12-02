@@ -48,7 +48,6 @@ local C = {
 }
 PedLooks.Colors = C
 
-local NEUTRAL_DARK = { C.navy, C.black, C.charcoal, C.brown }
 local NEUTRAL_LIGHT = { C.white, C.cream, C.beige, C.grey }
 local COAT = { C.beige, C.camel, C.navy, C.black, C.charcoal, C.olive, C.burgundy }
 local JEANS = { C.denim, C.lightDenim, C.navy, C.black }
@@ -461,7 +460,6 @@ local OUTFITS: { [string]: { Outfit } } = {
 	},
 }
 PedLooks.Outfits = OUTFITS
-local _ = NEUTRAL_DARK
 
 function PedLooks.make(seed: number, zoneId: string?): Look
 	local r = rng(seed * 7919 + 13)
@@ -673,7 +671,7 @@ function PedLooks.addons(l: Look, dims: { [string]: Vector3 }): { Addon }
 	elseif l.item == "headphones" then
 		add("Headband", "UpperTorso", "sphere", V(t.X * 0.6, t.Y * 0.16, t.Z * 1.1), CF(0, t.Y * 0.5 + 0.04, t.Z * 0.05), C.black)
 		for i, s in { -1, 1 } do
-			add("EarCup" .. i, "UpperTorso", "sphere", V(0.2, 0.42, 0.42), CF(s * t.X * 0.27, t.Y * 0.5 + 0.02, -t.Z * 0.42), if i == 1 then C.pink else C.pink)
+			add("EarCup" .. i, "UpperTorso", "sphere", V(0.2, 0.42, 0.42), CF(s * t.X * 0.27, t.Y * 0.5 + 0.02, -t.Z * 0.42), C.pink)
 		end
 	end
 
