@@ -233,21 +233,98 @@ function SprayClient.Start(GameConfig, BrushMath, CanvasMath, Remotes, Skate, Ui
 	local V2 = Vector2.new
 	-- BlendSourceOver: 투명한 그림판 위에 덧칠할수록 진해짐 (AlphaBlend 는 투명 픽셀의 색까지 섞어서 물감이 흐려짐)
 	local ALPHA = Enum.ImageCombineType.BlendSourceOver
-	local function drawOn(side: number, t: Tile, u: number, v: number, rad: number, alpha: number, color: Color3, strokeR: number)
-		if u + rad < t.u0 or u - rad > t.u1 or v + rad < t.v0 or v - rad > t.v1 then
+	-- 분사 도장 그림: 색·진하기마다 한 장씩 만들어 두고 돌려 씀 (가장 오래 안 쓴 것부터 버림)
+	local STAMP = 64
+	local STAMP_MAX = 28
+	local stampAlpha: { number }? = nil
+	local stamps: { [number]: { img: EditableImage, used: number } } = {}
+	local stampCount = 0
+	local stampClock = 0
+	local softOK = true -- DrawImageTransformed 를 못 쓰는 환경이면 원 겹치기로 대신
+	local function getStamp(color: Color3, alpha: number): EditableImage?
+		local q = math.clamp(math.floor(alpha * 40 + 0.5), 1, 40)
+		local cr, cg, cb = math.floor(color.R * 255 + 0.5), math.floor(color.G * 255 + 0.5), math.floor(color.B * 255 + 0.5)
+		local key = ((cr * 256 + cg) * 256 + cb) * 64 + q
+		stampClock += 1
+		local s = stamps[key]
+		if s then
+			s.used = stampClock
+			return s.img
+		end
+		stampAlpha = stampAlpha or BrushMath.StampAlpha(STAMP)
+		local ok, img = pcall(function()
+			local e = AssetService:CreateEditableImage({ Size = Vector2.new(STAMP, STAMP) })
+			local buf = buffer.create(STAMP * STAMP * 4)
+			local sa = stampAlpha :: { number }
+			for i = 0, STAMP * STAMP - 1 do
+				buffer.writeu8(buf, i * 4, cr)
+				buffer.writeu8(buf, i * 4 + 1, cg)
+				buffer.writeu8(buf, i * 4 + 2, cb)
+				buffer.writeu8(buf, i * 4 + 3, math.floor(math.min(1, sa[i + 1] * q / 40) * 255 + 0.5))
+			end
+			e:WritePixelsBuffer(Vector2.zero, Vector2.new(STAMP, STAMP), buf)
+			return e
+		end)
+		if not ok or not img then
+			return nil
+		end
+		if stampCount >= STAMP_MAX then
+			local oldKey, oldUsed = nil, math.huge
+			for k, v in stamps do
+				if v.used < oldUsed then
+					oldKey, oldUsed = k, v.used
+				end
+			end
+			if oldKey then
+				stamps[oldKey].img:Destroy()
+				stamps[oldKey] = nil
+				stampCount -= 1
+			end
+		end
+		stamps[key] = { img = img, used = stampClock }
+		stampCount += 1
+		return img
+	end
+	local STAMP_OPTS = { CombineType = ALPHA }
+	-- 도장을 못 쓸 때: 바깥 → 안쪽 원 6겹으로 비슷하게
+	local RINGS = { { 1.25, 0.1 }, { 1.05, 0.14 }, { 0.88, 0.2 }, { 0.72, 0.26 }, { 0.55, 0.32 }, { 0.36, 0.4 } }
+
+	local function drawOn(side: number, t: Tile, u: number, v: number, rad: number, alpha: number, color: Color3, soft: boolean, rot: number)
+		local reach = if soft then rad * BrushMath.StampExtent else rad
+		if u + reach < t.u0 or u - reach > t.u1 or v + reach < t.v0 or v - reach > t.v1 then
 			return
 		end
 		if t.img then
 			local x, y = CanvasMath.toPixel(side, u, v, t.u0, t.u1, t.v1, PPS, FLIP)
+			if soft then
+				local d = reach * 2 * PPS -- 도장 한 변(픽셀)
+				local stamp = if softOK then getStamp(color, alpha) else nil
+				if stamp then
+					local k = d / STAMP
+					local ok = pcall(t.img.DrawImageTransformed, t.img, V2(x, y), V2(k, k), rot, stamp, STAMP_OPTS)
+					if ok then
+						return
+					end
+					softOK = false
+					warn("[Spray] 부드러운 분사를 쓸 수 없어 원 겹치기로 그립니다")
+				end
+				for _, ring in RINGS do
+					local rp = rad * ring[1] * PPS
+					if rp >= 0.5 then
+						t.img:DrawCircle(V2(x, y), math.max(1, math.floor(rp + 0.5)), color, 1 - alpha * ring[2], ALPHA)
+					end
+				end
+				return
+			end
 			local rp = rad * PPS
 			if rp < 0.7 then
 				alpha *= (rp / 0.7) ^ 2
 				rp = 0.7
 			end
 			if alpha > 0.003 then
-				t.img:DrawCircle(V2(x, y), rp, color, 1 - alpha, ALPHA)
+				t.img:DrawCircle(V2(x, y), math.max(1, math.floor(rp + 0.5)), color, 1 - alpha, ALPHA)
 			end
-		elseif t.frames and rad >= strokeR * 0.99 and t.frameCount < 2500 then
+		elseif t.frames and soft and t.frameCount < 2500 then
 			-- 대체 그리기: 붓 한 번에 동그라미 하나
 			t.frameCount += 1
 			local x, y = CanvasMath.toPixel(side, u, v, t.u0, t.u1, t.v1, PPS, FLIP)
@@ -258,23 +335,23 @@ function SprayClient.Start(GameConfig, BrushMath, CanvasMath, Remotes, Skate, Ui
 			local d = math.max(2, rad * 2 * PPS)
 			f.Size = UDim2.fromOffset(d, d)
 			f.BackgroundColor3 = color
-			f.BackgroundTransparency = 1 - math.min(1, alpha * 5)
+			f.BackgroundTransparency = 1 - math.min(1, alpha * 2)
 			UiKit.round(f)
 			f.Parent = t.frames
 		end
 	end
 
 	local function sideEmitter(sd: Side, st: Stroke)
-		local side, color, r = sd.side, st.color, st.r
-		return function(u: number, v: number, rad: number, alpha: number)
+		local side, color = sd.side, st.color
+		return function(u: number, v: number, rad: number, alpha: number, soft: boolean, rot: number)
 			for _, t in sd.tiles do
 				if not t.dead then
-					drawOn(side, t, u, v, rad, alpha, color, r)
+					drawOn(side, t, u, v, rad, alpha, color, soft, rot)
 				end
 			end
 		end
 	end
-	local function noop(_: number, _: number, _: number, _: number) end
+	local function noop(_: number, _: number, _: number, _: number, _: boolean, _: number) end
 
 	-- 새 점(from..to)을 이어 그림 (지금 있는 칸 전부에)
 	local function feedLive(sd: Side, st: Stroke, from: number, to: number)
@@ -326,10 +403,10 @@ function SprayClient.Start(GameConfig, BrushMath, CanvasMath, Remotes, Skate, Ui
 				if st.removed or t.dead or t.job ~= job then
 					continue
 				end
-				local color, r = st.color, st.r
+				local color = st.color
 				local state = BrushMath.NewState(st.b, st.seed)
-				BrushMath.Feed(state, st.p, 1, count, INV_Q, function(u, v, rad, alpha)
-					drawOn(side, t, u, v, rad, alpha, color, r)
+				BrushMath.Feed(state, st.p, 1, count, INV_Q, function(u, v, rad, alpha, soft, rot)
+					drawOn(side, t, u, v, rad, alpha, color, soft, rot)
 					n += 1
 					if n % 48 == 0 and os.clock() > deadline then
 						coroutine.yield()

@@ -52,6 +52,12 @@ local FacadeClient = require(script.Parent:WaitForChild("FacadeClient"))
 local FacadeKit = require(Shared:WaitForChild("FacadeKit"))
 task.spawn(FacadeClient.Start, FacadeKit, GameConfig.Facade)
 
+-- 거리 행인 (이 화면에만 있는 군중)
+local PedClient = require(script.Parent:WaitForChild("PedClient"))
+local PedLooks = require(Shared:WaitForChild("PedLooks"))
+local PedPaths = require(PropFolder:WaitForChild("PedPaths"))
+task.spawn(PedClient.Start, GameConfig.Peds, PedPaths, PedLooks, MapInfo, ZoneMath, UiKit.isMobile(), Remotes)
+
 -- 효과음
 local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
 task.spawn(SoundFx.Start, GameConfig, Skate, Remotes, SprayClient)

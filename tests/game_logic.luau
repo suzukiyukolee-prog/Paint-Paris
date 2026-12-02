@@ -137,14 +137,15 @@ do
 		table.insert(pts, i * 0.07)
 		table.insert(pts, math.sin(i * 0.3) * 0.5 + 2)
 	end
-	for _ = 1, 12 do -- 한곳에 머묾 → 흘러내림
+	for _ = 1, 30 do -- 한곳에 1초 머묾 → 흘러내림
 		table.insert(pts, pts[#pts - 1])
 		table.insert(pts, pts[#pts - 1])
 	end
 	local function collect(fn)
 		local out = {}
-		fn(function(u, v, r, a)
-			table.insert(out, string.format("%.5f,%.5f,%.5f,%.5f", u, v, r, a))
+		fn(function(u, v, r, a, soft, rot)
+			-- 분사 도장은 반지름의 StampExtent 배까지 퍼짐
+			table.insert(out, string.format("%.5f,%.5f,%.5f,%.5f,%s,%.2f", u, v, if soft then r * BrushMath.StampExtent else r, a, tostring(soft), rot))
 		end)
 		return out
 	end
