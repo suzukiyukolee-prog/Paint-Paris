@@ -256,15 +256,8 @@ def centre(p, pr, pc):
     q = M @ Vector((uc, 0, 0.6))
     statue(p, q.x, q.y, z + 10.0, 2.6, "white")
     vc, r = z + 3.9, 1.9
-    extrude(p, M, kit.circle(uc, vc, r, 20), -0.75, 0.0, "white")
-    ring(p, M, uc, vc, r, r + 0.4, -0.9, 0.0, "gold", 20)
     ring(p, M, uc, vc, r + 0.4, r + 0.7, -0.72, 0.0, "trim", 20)
-    for i in range(12):
-        a_ = i * math.pi / 6
-        ball(p, *(M @ Vector((uc + (r - 0.35) * math.sin(a_), vc + (r - 0.35) * math.cos(a_), -0.78))), 0.13, "gold", 6, 3)
-    extrude(p, M, [(uc - 0.09, vc), (uc + 0.09, vc), (uc + 0.05, vc + 1.4), (uc - 0.05, vc + 1.4)], -0.9, -0.72, "dark")
-    extrude(p, M, [(uc, vc - 0.09), (uc + 1.0, vc + 0.35), (uc + 0.92, vc + 0.5), (uc - 0.07, vc + 0.07)], -0.9, -0.72, "dark")
-    ball(p, *(M @ Vector((uc, vc, -0.9))), 0.2, "gold", 6, 3)
+    kit.disc(p, M, uc, vc, r + 0.42, -0.8, "clock")
     # 종루 (네모 받침 + 기둥 두른 팔각 등탑 + 돔 + 작은 등탑 + 뾰족 지붕)
     cx, cy = q.x, -43.4 + 7.5
     z = H + RH - 1.5

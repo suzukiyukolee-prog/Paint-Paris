@@ -277,7 +277,7 @@ def chimneys(p, R, z, me, step=27.0):
             lbox(p, M, u - 1.7, u + 1.7, z + 2.6, z + 3.0, -0.9, 0.9, "trim", bev=0.1)
 
 
-def hip_glass(p, poly, z0, h, col="glass", rib="white"):
+def hip_glass(p, poly, z0, h, col="curtain", rib="white"):
     """안마당을 덮는 유리 지붕(납작한 꼭대기의 우진각)."""
     poly = ccw(poly)
     xs, ys = [q[0] for q in poly], [q[1] for q in poly]
@@ -560,7 +560,7 @@ def main():
         e = 0.007
         b0, b1, t0_, t1_ = bt(t0 + e), bt(t1 - e), tp(t0 + e), tp(t1 - e)
         mansard_solid(rd, [lerp(b0, t0_, -0.2), lerp(b1, t1_, -0.2), lerp(b1, t1_, 1.2), lerp(b0, t0_, 1.2)], H, 4.9, 2.1, 0.8, 4.5)
-    hip_glass(T, inset(visconti, -1.0), H + 0.3, 2.0, "gold", "trim")
+    hip_glass(T, inset(visconti, -1.0), H + 0.3, 2.0)
     hip_glass(T, inset(sphinx, -1.0), H + 0.3, 3.2)
     O = inset(RB, 1.5)
     R, I, z = mansard_ring(rr, O, 17.0 - 2.5, H, 5.0, 2.1, 0.9)

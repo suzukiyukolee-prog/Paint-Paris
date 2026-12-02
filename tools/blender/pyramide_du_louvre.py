@@ -48,7 +48,7 @@ def main():
     corners = [Vector((-hx, -hy, 0.3)), Vector((hx, -hy, 0.3)), Vector((hx, hy, 0.3)), Vector((-hx, hy, 0.3))]
     for i in range(4):
         a, b = corners[i], corners[(i + 1) % 4]
-        glass.face([a, b, apex], "glass")
+        glass.face([a, b, apex], "curtain")
         n = (b - a).cross(apex - a).normalized()
         for k in range(1, N):
             t = k / N
@@ -61,7 +61,7 @@ def main():
         # 모서리 굵은 살 (두 면에 걸침)
         up = (a.normalized() + Vector((0, 0, 1.2))).normalized()
         rail(grid, a, apex, up, 0.5, -0.25, 0.26, "white")
-    glass.face(list(reversed(corners)), "glass")
+    glass.face(list(reversed(corners)), "curtain")
     ball(grid, 0, 0, H - 0.12, 0.42, "white", 8, 4)
     # 바닥 테두리: 낮은 돌 받침 + 흰 강철 띠
     box(base, -HW, HW, -HD, HD, 0, 0.3, "zinc")
@@ -76,8 +76,8 @@ def main():
     box(base, xf - 0.4, xb, -dw - 0.35, dw + 0.35, zt - 0.1, zt + 0.3, "zinc")  # 차양
     box(base, xf - 0.06, xf + 0.3, -dw + 0.45, dw - 0.45, 0.3, zt - 0.45, "dark")
     for s in (-1, 1):
-        box(base, xf - 0.14, xf + 0.2, s * 0.1, s * (dw - 0.7), 0.32, zt - 0.7, "glass") if s > 0 else box(
-            base, xf - 0.14, xf + 0.2, -(dw - 0.7), -0.1, 0.32, zt - 0.7, "glass"
+        box(base, xf - 0.14, xf + 0.2, s * 0.1, s * (dw - 0.7), 0.32, zt - 0.7, "curtain") if s > 0 else box(
+            base, xf - 0.14, xf + 0.2, -(dw - 0.7), -0.1, 0.32, zt - 0.7, "curtain"
         )
         ball(base, xf - 0.2, s * 0.42, 1.45, 0.12, "pink", 6, 3)
     kit.finish({"Glass": glass, "Grid": grid, "Base": base}, ID, views={"door": ((-46, -14, 9), (-10, 0, 5), 50)})

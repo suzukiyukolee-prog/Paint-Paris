@@ -360,7 +360,7 @@ TEXTURES = {
     "clock": ("clock.png", None),
     "window": ("window.png", None),
     "big_door": ("big_door.png", None),
-    "awning": ("awning.png", None),
+    "awning": ("awning.png", 4.0),
 }
 TEX_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "assets", "textures"))
 

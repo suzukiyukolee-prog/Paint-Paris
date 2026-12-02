@@ -81,20 +81,9 @@ def win(p, M, uc, v0, W, hs, n=5, fw=0.3, tr=True, sill=True, glass="glass"):
 
 def rose(p, M, uc, vc, r, nsp=12, col="trim", acc="gold"):
     """장미창: 유리 원판 + 테 + 살 + 바깥 작은 고리 줄."""
-    extrude(p, M, circle(uc, vc, r, 24), -0.03, 0.2, "glass")
     fring(p, M, uc, vc, r, r + 0.7, -0.6, 0.2, "trim", 24)
     fring(p, M, uc, vc, r + 0.7, r + 0.95, -0.4, 0.2, "stone", 24)
-    fring(p, M, uc, vc, r - 0.3, r, -0.36, 0.1, acc, 24)
-    fring(p, M, uc, vc, r * 0.1, r * 0.22, -0.4, 0.1, acc, 10)
-    fring(p, M, uc, vc, r * 0.5, r * 0.56, -0.3, 0.1, col, 24)
-    for i in range(nsp):
-        a = 2 * math.pi * i / nsp
-        c, s = math.cos(a), math.sin(a)
-        t = 0.09
-        r0, r1 = r * 0.22, r - 0.25
-        extrude(p, M, [(uc + c * r0 - s * t, vc + s * r0 + c * t), (uc + c * r0 + s * t, vc + s * r0 - c * t), (uc + c * r1 + s * t, vc + s * r1 - c * t), (uc + c * r1 - s * t, vc + s * r1 + c * t)], -0.32, 0.1, col)
-        b = a + math.pi / nsp
-        fring(p, M, uc + r * 0.77 * math.cos(b), vc + r * 0.77 * math.sin(b), r * 0.085, r * 0.15, -0.3, 0.1, acc, 8)
+    kit.disc(p, M, uc, vc, r + 0.05, -0.12, "rose_window")
 
 
 def fig(p, P, h, col="trim", n=6):

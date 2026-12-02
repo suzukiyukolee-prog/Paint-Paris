@@ -95,7 +95,7 @@ def dome(p, cx, cy, z0, r, h, col, n=16, k=5):
 def awning(p, M, u0, u1, v, out=1.7, drop=1.1):
     """분홍 차양: 벽에서 비스듬히 내려오는 쐐기 + 앞 드림."""
     Mp = M @ PERP
-    extrude(p, Mp, [(-0.05, v), (out, v - drop), (out, v - drop - 0.45), (-0.05, v - 0.5)], u0, u1, "pink")
+    extrude(p, Mp, [(-0.05, v), (out, v - drop), (out, v - drop - 0.45), (-0.05, v - 0.5)], u0, u1, "awning")
     lbox(p, M, u0 - 0.08, u1 + 0.08, v - 0.05, v + 0.22, -0.3, 0.1, "trim", bev=0.06)
 
 
@@ -170,7 +170,7 @@ def deco_wall(p, M, u0, bays, door=None):
             um = uc - gw / 2 + (i + 1) * gw / (nm + 1)
             lbox(p, M, um - 0.11, um + 0.11, 8.9, 22.6, -0.2, 0.2, "trim")
         for v in (13.2, 17.9):  # 층 사이 금빛 판
-            lbox(p, M, uc - gw / 2, uc + gw / 2, v, v + 0.9, -0.14, 0.2, "gold")
+            lbox(p, M, uc - gw / 2, uc + gw / 2, v, v + 0.9, -0.14, 0.2, "gilt")
         for v in (11.0, 15.6, 20.3):
             lbox(p, M, uc - gw / 2, uc + gw / 2, v, v + 0.14, -0.1, 0.2, "trim")
         a = segarc(gw + 0.6, 22.6, 0.9, 5, uc, base=22.6)
@@ -295,8 +295,8 @@ def nouveau_wall(p, M, L, n, door=None):
     lbox(p, M, 0, L, 0, 0.7, -0.3, 0.2, "green", bev=0.12)
     lbox(p, M, 0, L, 6.3, 6.7, -0.55, 0.2, "green", bev=0.1)
     lbox(p, M, 0, L, 8.3, 8.75, -0.5, 0.2, "green", bev=0.1)
-    lbox(p, M, 0, L, 6.7, 8.3, -0.12, 0.2, "trim")  # 꽃무늬 띠 바탕
-    lbox(p, M, 0, L, 22.6, 24.9, -0.12, 0.2, "gold")  # 위 꽃무늬 띠 바탕
+    lbox(p, M, 0, L, 6.7, 8.3, -0.12, 0.2, "floral")  # 꽃무늬 띠 (받은 그림)
+    lbox(p, M, 0, L, 22.6, 24.9, -0.12, 0.2, "floral")  # 위 꽃무늬 띠 (받은 그림)
     lbox(p, M, 0, L, 24.9, 25.4, -0.6, 0.2, "green", bev=0.1)
     lbox(p, M, 0, L, 25.4, H_N, -0.95, 0.2, "green", bev=0.16)
     for k in range(n + 1):

@@ -454,8 +454,8 @@ def logis(p, pb, pr):
 def court(p):
     for s in (-1, 1):
         for x0, x1 in ((-30.0, -13.0), (-9.0, 5.0)):
-            box(p, x0, x1, YC + s * 2.2 - (10.0 if s < 0 else 0), YC + s * 2.2 + (10.0 if s > 0 else 0), 0, 0.2, "green", bev=0.08)
-    prism(p, XC - 3.0, YC, 0, 0.22, 7.0, "green", 16)
+            box(p, x0, x1, YC + s * 2.2 - (10.0 if s < 0 else 0), YC + s * 2.2 + (10.0 if s > 0 else 0), 0, 0.2, "pave", bev=0.08)
+    prism(p, XC - 3.0, YC, 0, 0.22, 7.0, "pave", 16)
 
 
 def main():

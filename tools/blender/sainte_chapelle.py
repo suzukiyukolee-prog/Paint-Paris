@@ -70,7 +70,7 @@ def big_window(p, M, uc, v0, W, hs):
     """위 예배당의 큰 창: 창살 셋으로 네 칸, 위쪽에 작은 아치 둘과 동그란 장미 셋."""
     outer = arch(W, v0, hs, uc=uc)
     top = arch_top(W, hs)
-    extrude(p, M, outer, -0.02, 0.3, "glass")
+    extrude(p, M, outer, -0.02, 0.3, "stained")
     strip(p, M, outer, arch(W + 0.64, v0, hs, W + 0.32, uc=uc), -0.34, 0.15, "trim")
     strip(p, M, arch(W - 0.26, v0, hs, W - 0.13, uc=uc), outer, -0.17, 0.15, "trim")
     lbox(p, M, uc - W / 2 - 0.45, uc + W / 2 + 0.45, v0 - 0.45, v0, -0.55, 0.15, "trim", bev=0.1)
@@ -218,7 +218,7 @@ def roof(p):
             yb = s * 3.6
             Md = wf((x - 0.8, yb), (x + 0.8, yb)) if s > 0 else wf((x + 0.8, yb), (x - 0.8, yb))
             lbox(p, Md, 0.1, 1.5, 34.2, 35.9, 0.0, 1.6, "roof")
-            extrude(p, Md, arch(0.8, 34.4, 35.0, uc=0.8, n=4), -0.1, 0.05, "glass")
+            extrude(p, Md, arch(0.8, 34.4, 35.0, uc=0.8, n=4), -0.1, 0.05, "stained")
             extrude(p, Md, [(-0.15, 35.8), (1.75, 35.8), (0.8, 37.1)], -0.2, 1.8, "roof", cap_col="lead")
             ball(p, x, yb + s * 0.1, 37.2, 0.15, "gold", 6, 3)
 
@@ -296,33 +296,16 @@ def west_front(p):
     Mc = wf((XW, 0), (XW, 1))  # u = +y, 바깥은 -x
     Mf = wf((XW, -HW), (XW, HW))
     vc, r = 22.4, 4.25
-    extrude(p, Mc, kit.circle(0, vc, r, 32), -0.02, 0.3, "glass")
     ring(p, Mc, 0, vc, r, r + 0.75, -0.6, 0.2, "trim", 32)
     ring(p, Mc, 0, vc, r + 0.75, r + 1.0, -0.4, 0.2, "stone", 32)
-    ring(p, Mc, 0, vc, r - 0.36, r, -0.38, 0.1, "gold", 32)
-    ring(p, Mc, 0, vc, 0.45, 0.85, -0.42, 0.1, "gold", 12)
-    for i in range(6):  # 불꽃 모양 살을 고리와 살로 단순화
-        a = math.pi / 2 + i * math.pi / 3
-        ca, sa = math.cos(a), math.sin(a)
-        ring(p, Mc, 1.75 * ca, vc + 1.75 * sa, 0.55, 0.86, -0.36, 0.1, "gold", 12)
-        for b in (a + math.pi / 12, a - math.pi / 12, a + math.pi / 4):
-            cb, sb = math.cos(b), math.sin(b)
-            if b != a + math.pi / 4:
-                ring(p, Mc, 3.28 * cb, vc + 3.28 * sb, 0.36, 0.6, -0.33, 0.1, "gold", 8)
-        b = a + math.pi / 6
-        cb, sb, t = math.cos(b), math.sin(b), 0.09
-        extrude(p, Mc, [(cb * 0.85 - sb * t, vc + sb * 0.85 + cb * t), (cb * 0.85 + sb * t, vc + sb * 0.85 - cb * t), (cb * 3.9 + sb * t, vc + sb * 3.9 - cb * t), (cb * 3.9 - sb * t, vc + sb * 3.9 + cb * t)], -0.3, 0.1, "gold")
+    kit.disc(p, Mc, 0, vc, r + 0.05, -0.12, "rose_window")
     lbox(p, Mf, 0, 2 * HW, ZC, ZC + 0.6, -0.5, 0.2, "trim", bev=0.12)
     balustrade(p, Mf, 1.2, 2 * HW - 1.2, ZC + 0.6, -0.45, ZB - ZC - 0.6)
     # 박공 벽
     extrude(p, Mc, [(-6.4, ZC + 0.6), (6.4, ZC + 0.6), (0, ZR + 1.2)], 0.05, 1.0, "stone")
     gable(p, Mc, 0, ZC + 0.9, 6.5, ZR + 1.7, w0=-0.3, w1=1.1, crockets=6, t=0.7)
-    extrude(p, Mc, kit.circle(0, 34.6, 1.55, 16), -0.03, 0.2, "glass")
     ring(p, Mc, 0, 34.6, 1.55, 2.05, -0.35, 0.2, "trim", 16)
-    ring(p, Mc, 0, 34.6, 0.5, 0.8, -0.2, 0.1, "gold", 10)
-    for i in range(6):
-        a = i * math.pi / 3
-        ring(p, Mc, 1.08 * math.cos(a), 34.6 + 1.08 * math.sin(a), 0.22, 0.42, -0.18, 0.1, "gold", 8)
+    kit.disc(p, Mc, 0, 34.6, 1.6, -0.1, "rose_window", 20)
     kit.cross(p, XW + 0.5, 0, ZR + 2.6, 3.4)
 
 
@@ -362,7 +345,7 @@ def porch(p):
                 strip(p, M, mid, arch(W, v0, hs, uc=uc), -0.28, 0.5, "trim")
                 strip(p, M, inner, mid, 0.1, 0.8, "trim")
                 if k == 1:  # 가운데: 문 + 유리 팀파눔 + 가운데 기둥의 상
-                    extrude(p, M, inner, 0.95, 1.25, "glass")
+                    extrude(p, M, inner, 0.95, 1.25, "stained")
                     dw = W * 0.34
                     lbox(p, M, uc - dw, uc + dw, v0, hs + 0.2, 0.6, 1.0, "pink")
                     lbox(p, M, uc - 0.05, uc + 0.05, v0, hs + 0.2, 0.56, 0.7, "dark")
@@ -373,7 +356,7 @@ def porch(p):
                     top = arch_top(W, hs)
                     ring(p, M, uc, hs + 0.62 + (top - hs - 0.62) * 0.4, 0.36, 0.66, 0.7, 1.0, "gold", 10)
                 else:
-                    extrude(p, M, inner, 0.95, 1.25, "glass")
+                    extrude(p, M, inner, 0.95, 1.25, "stained")
                     lbox(p, M, uc - 0.06, uc + 0.06, v0, hs + 0.5, 0.8, 1.0, "trim")
                 if lo:  # 위층 아치 아래 고리 난간
                     balustrade(p, M, uc - W / 2, uc + W / 2, lo + 0.1, 0.1, 1.3)

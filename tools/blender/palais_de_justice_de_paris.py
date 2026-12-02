@@ -290,14 +290,7 @@ def clock_tower(p):
     uc, vc, r = W / 2, 13.4, 2.1
     lbox(p, M, uc - 3.0, uc + 3.0, vc - 3.6, vc + 3.2, -0.3, 0.1, "trim", bev=0.15)
     lbox(p, M, uc - 2.6, uc + 2.6, vc - 2.6, vc + 2.6, -0.42, 0.1, "blue", bev=0.1)
-    extrude(p, M, kit.circle(uc, vc, r, 20), -0.52, 0.0, "white")
-    ring(p, M, uc, vc, r, r + 0.38, -0.66, 0.0, "gold", 20)
-    ring(p, M, uc, vc, 0.0001, 0.3, -0.72, 0.0, "gold", 8)
-    for i in range(12):
-        a = i * math.pi / 6
-        ball(p, *(M @ Vector((uc + (r - 0.38) * math.sin(a), vc + (r - 0.38) * math.cos(a), -0.56))), 0.15, "gold", 6, 3)
-    extrude(p, M, [(uc - 0.1, vc), (uc + 0.1, vc), (uc + 0.06, vc + 1.5), (uc - 0.06, vc + 1.5)], -0.66, -0.5, "gold")
-    extrude(p, M, [(uc, vc - 0.1), (uc + 1.05, vc + 0.5), (uc + 0.95, vc + 0.66), (uc - 0.08, vc + 0.08)], -0.66, -0.5, "gold")
+    kit.disc(p, M, uc, vc, r + 0.4, -0.6, "clock")
     for s in (-1, 1):
         q = M @ Vector((uc + s * 2.55, vc - 3.2, -0.75))
         lbox(p, M, uc + s * 2.55 - 0.5, uc + s * 2.55 + 0.5, vc - 4.2, vc - 3.2, -1.2, 0.0, "trim", bev=0.12)

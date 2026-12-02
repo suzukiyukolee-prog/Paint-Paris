@@ -50,7 +50,7 @@ def rod(p, a, b, r0, col, r1=None, n=6):
 
 def body(p):
     """유리 상자 + 층 띠 + 창살 + 큰 기둥."""
-    box(p, GE, GW, -GY, GY, 0, H, "glass")
+    box(p, GE, GW, -GY, GY, 0, H, "curtain")
     walls = [(wf((GE, GY), (GE, -GY)), 2 * GY), (wf((GW, -GY), (GW, GY)), 2 * GY), (wf((GE, -GY), (GW, -GY)), GW - GE), (wf((GW, GY), (GE, GY)), GW - GE)]
     for M, L in walls:
         for k in range(NF + 1):
@@ -159,7 +159,7 @@ def escalator(p):
     for a, b in zip(path, path[1:]):
         M, L = tube_frame(a, b)
         slope = abs(b[1] - a[1]) > 0.1
-        extrude(p, M, half(TR, 8), -L - 0.25, 0.25, "glass")
+        extrude(p, M, half(TR, 8), -L - 0.25, 0.25, "curtain")
         lbox(p, M, -TR - 0.12, TR + 0.12, -0.75, 0.05, -L - 0.3, 0.3, "red", bev=0.15)
         for s in (-1, 1):
             lbox(p, M, s * (TR + 0.05) - 0.14, s * (TR + 0.05) + 0.14, -0.05, 0.3, -L - 0.3, 0.3, "white")
@@ -190,7 +190,7 @@ def escalator(p):
             pass
     # 1층 승강장 상자 (윤곽의 돌출부)
     box(p, XW - 0.4, 32.4, -68.0, -56.4, 0, 1.6, "white", bev=0.15)
-    box(p, XW, 32.0, -67.6, -62.0, 1.6, 4.4, "glass")
+    box(p, XW, 32.0, -67.6, -62.0, 1.6, 4.4, "curtain")
     box(p, XW - 0.3, 32.3, -67.9, -61.7, 4.4, 4.9, "red", bev=0.15)
     for x in (XW + 0.2, 31.9):
         for yy in (-67.6, -62.0):
@@ -267,7 +267,7 @@ def pipes(pa, pb):
                     box(p, xp - 1.5, xp + 1.5, y + dy - 1.5, y + dy + 1.5, f * FL - 0.2, f * FL + 0.1, "red")
                 zc = (9.0 if dy < 5 else 24.0) + (k % 4) * 3.5
                 box(p, xp - 1.25, xp + 1.25, y + dy - 1.25, y + dy + 1.25, zc, zc + 3.6, "red", bev=0.25)
-                box(p, xp - 1.35, xp - 1.1, y + dy - 0.8, y + dy + 0.8, zc + 1.0, zc + 2.8, "glass")
+                box(p, xp - 1.35, xp - 1.1, y + dy - 0.8, y + dy + 0.8, zc + 1.0, zc + 2.8, "curtain")
             vpipe(p, xp, y + 6.3, 1.2, "blue")
             vpipe(p, xp - 2.0, y + 6.3, 0.45, "green", z1=H + 1.2, over=False, n=8)
         # 1층: 파란 공기 흡입 상자
