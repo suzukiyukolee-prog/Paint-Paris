@@ -19,6 +19,10 @@ ID = "Palais_de_Justice_de_Paris"
 H = 19.0  # 처마 높이
 RH = 7.0  # 지붕 높이
 
+if os.environ.get("PP_FAST"):  # 빠른 확인용 렌더 (작게, 샘플 적게)
+    _render = kit.render
+    kit.render = lambda path, pos, target, lens=40: _render(path, pos, target, lens=lens, res=(1200, 800), samples=10)
+
 
 # ------------------------------------------------------------------ 공용 도우미
 def oface(p, pts, col, inside):
@@ -87,7 +91,7 @@ def dormer(pr, M, uc, z, s=1.0, front="trim"):
     extrude(pr, M, [(uc - 1.25 * s, z + 2.4 * s), (uc + 1.25 * s, z + 2.4 * s), (uc, z + 3.5 * s)], 0.26, 3.0, "roof", cap_col=front)
 
 
-def bays(p, pr, M, L, Hh=H, mod=4.6, m=1.0, dorm=True, u0=0.0, u1=None, pil=True, big=False, cont=True):
+def bays(p, pr, M, L, Hh=H, mod=4.6, m=1.0, dorm=True, u0=0.0, u1=None, pil=True, big=False, cont=True, dz=(0, 0)):
     """고전 양식 칸 반복: 1층 창, 띠, 2층 긴 창 + 덮개돌, 3층 작은 창, 벽기둥, 받침돌 줄 처마, 난간벽, 지붕창."""
     u1 = L if u1 is None else u1
     n = max(1, round((u1 - u0 - 2 * m) / mod))
@@ -122,7 +126,7 @@ def bays(p, pr, M, L, Hh=H, mod=4.6, m=1.0, dorm=True, u0=0.0, u1=None, pil=True
         lbox(p, M, uc - ww * 0.8, uc + ww * 0.8, 7.0 + 7.85 * k, 7.0 + 10.15 * k, -0.17, 0.1, "glass")
         for s in (-1, 1):
             lbox(p, M, uc + s * bw * 0.22 - 0.2, uc + s * bw * 0.22 + 0.2, Hh - 1.5, Hh - 0.95, -0.48, 0.1, "trim")
-        if dorm and pr is not None:
+        if dorm and pr is not None and dz[0] < uc < L - dz[1]:
             dormer(pr, M, uc, Hh + 0.7)
 
 
@@ -143,12 +147,13 @@ def wing(p, pr, a, b, D, Hh=H, rh=RH, hip=(1, 1), style="cl", inner=True, **kw):
     lbox(p, M, 0, L, 0, Hh, 0, D, "stone")
     s = rh * 0.42
     hroof(pr, M, -0.3, L + 0.3, -0.3, D + 0.3, Hh, rh, su=(s * hip[0], s * hip[1]), sw=(s, s))
+    dz = ((s + 1.2) * hip[0], (s + 1.2) * hip[1])
     if style == "cl":
-        bays(p, pr, M, L, Hh, **kw)
+        bays(p, pr, M, L, Hh, dz=dz, **kw)
     elif style == "big":
-        bays(p, pr, M, L, Hh, big=True, mod=5.6, **kw)
+        bays(p, pr, M, L, Hh, big=True, mod=5.6, dz=dz, **kw)
     elif style == "goth":
-        gothic(p, pr, M, L, Hh)
+        gothic(p, pr, M, L, Hh, dz)
     if inner:
         back(p, M, L, D, Hh)
     return M, L
@@ -184,7 +189,7 @@ def iwing(p, pr, x0, x1, y0, y1, Hh=18.0, rh=6.0, skip="", gable=False):
 
 
 # ------------------------------------------------------------------ 콩시에르주리 (센강 쪽)
-def gothic(p, pr, M, L, Hh):
+def gothic(p, pr, M, L, Hh, dz=(0, 0)):
     """신고딕 강변 벽: 버팀 띠, 아래층 뾰족 창, 위층 십자 창살 창, 받침돌 처마, 총안 난간, 지붕창."""
     mod = 5.0
     n = max(1, round((L - 2) / mod))
@@ -212,7 +217,8 @@ def gothic(p, pr, M, L, Hh):
         lbox(p, M, uc - 0.09, uc + 0.09, 9.65, 14.55, -0.24, 0.1, "trim")
         lbox(p, M, uc - 1.15, uc + 1.15, 12.6, 12.8, -0.24, 0.1, "trim")
         lbox(p, M, uc - 1.6, uc + 1.6, 14.8, 15.25, -0.36, 0.1, "trim", bev=0.1)
-        dormer(pr, M, uc, Hh + 0.6, 1.1)
+        if dz[0] < uc < L - dz[1]:
+            dormer(pr, M, uc, Hh + 0.6, 1.1)
 
 
 def tframe(cx, cy, r, a):
@@ -323,9 +329,9 @@ def river(p, pr, pt):
     lbox(p, Mg, 1.6, 3.7, 9.0, 14.0, -0.12, 0.1, "trim")
     lbox(p, Mg, 1.85, 3.45, 9.25, 13.75, -0.18, 0.1, "glass")
     wing(p, pr, (-107.7, 39.7), (-110.6, 86.6), 16, style="goth", hip=(0, 0))
-    rtower(pt, -98.4, -15.8, 4.3, 19.5, 10.5, cren=True)  # 투르 봉벡
-    rtower(pt, -106.8, 21.8, 4.4, 22.0, 11.5)  # 투르 드 세자르
-    rtower(pt, -107.4, 35.3, 4.4, 22.0, 11.5)  # 투르 다르장
+    rtower(pt, -98.4, -15.8, 4.3, 19.5, 12.0, cren=True)  # 투르 봉벡
+    rtower(pt, -106.8, 21.8, 4.4, 22.0, 13.5)  # 투르 드 세자르
+    rtower(pt, -107.4, 35.3, 4.4, 22.0, 13.5)  # 투르 다르장
 
 
 # ------------------------------------------------------------------ 쿠르 뒤 메 (동쪽 입구)

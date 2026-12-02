@@ -129,7 +129,7 @@ def balus(p, M, u0, u1, v, h=1.0, step=1.0, col="trim", w0=-0.1, w1=0.25, rings=
             lbox(p, M, u - 0.13, u + 0.13, v + 0.18, v + h - 0.22, w0 + 0.03, w1 - 0.03, col)
 
 
-def statue(p, x, y, z, h=2.2, col="trim"):
+def statue(p, x, y, z, h=2.2, col="white"):
     """조각상을 단순한 둥근 덩어리로: 옷자락 + 어깨 + 머리."""
     r = h * 0.2
     prism(p, x, y, z, z + h * 0.62, r * 1.15, col, 6, r1=r * 0.78)
@@ -233,7 +233,7 @@ def centre(p):
     for k in range(5):
         uc = 12.7 + (k - 2) * 4.6
         a = arch(3.0, 0.35, 4.1, 1.5, 7, uc)
-        extrude(p, Mp, a, -0.03, 0.4, "pink" if k == 2 else "dark")
+        extrude(p, Mp, a, -0.03, 0.4, "pink" if k == 2 else "glass")
         strip(p, Mp, a, arch(3.7, 0.35, 4.1, 1.85, 7, uc), -0.25, 0.3, "trim")
         lbox(p, Mp, uc - 0.32, uc + 0.32, 5.5, 6.3, -0.4, 0.2, "trim", bev=0.07)
         if k == 2:
@@ -242,7 +242,9 @@ def centre(p):
                 lbox(p, Mp, uc + s * 0.75 - 0.5, uc + s * 0.75 + 0.5, 1.0, 3.6, -0.12, 0.1, "pink", bev=0.05)
                 ball(p, s * 0.3, -2.42, 2.4, 0.15, "gold", 6, 3)
         else:
-            extrude(p, Mp, arch(2.2, 0.35, 3.6, 1.1, 5, uc), 0.25, 0.5, "glass")
+            lbox(p, Mp, uc - 0.07, uc + 0.07, 0.35, 5.6, -0.12, 0.1, "white")
+            lbox(p, Mp, uc - 1.5, uc + 1.5, 4.0, 4.16, -0.12, 0.1, "white")
+            lbox(p, Mp, uc - 1.5, uc + 1.5, 0.35, 1.3, -0.14, 0.1, "trim", bev=0.06)
         uw = CW + (k - 2) * 4.6
         rwin(p, Mw, uw, 8.2, 2.0, 4.6)
         lbox(p, Mw, uw - 1.5, uw + 1.5, 13.2, 13.5, -0.4, 0.1, "trim", bev=0.06)
@@ -251,15 +253,15 @@ def centre(p):
         column(p, a, -1.7, 7.0, 17.2, 0.68, n=10)
         for s in (-1, 1):
             ball(p, a + s * 0.78, -1.75, 16.75, 0.36, "trim", 6, 3)
-        box(p, a - 0.6, a + 0.6, -2.3, -1.2, HA - 4.1 + 0.6, HA - 3.3, "trim", bev=0.1)
-        statue(p, a, -1.75, HA - 3.3, 3.0)
+        box(p, a - 0.65, a + 0.65, -2.35, -1.1, 19.4, 20.1, "trim", bev=0.1)
+        statue(p, a, -1.72, 20.1, 2.7, "white")
     box(p, -12.7, 12.7, -2.4, -1.0, 17.2, 19.0, "trim", bev=0.14)  # 엔타블러처
     box(p, -13.0, 13.0, -2.8, -1.0, 19.0, 19.5, "trim", bev=0.12)
     for k in range(18):
         lbox(p, Mp, 0.6 + k * 1.42, 1.1 + k * 1.42, 18.5, 19.0, -0.35, 0.1, "trim")
     for k in range(5):  # 다락층 판
         uw = CW + (k - 2) * 4.6
-        lbox(p, Mw, uw - 1.5, uw + 1.5, HA - 3.2, HA - 1.2, -0.12, 0.1, "trim", bev=0.08)
+        lbox(p, Mw, uw - 1.45, uw + 1.45, 20.3, 22.5, -0.12, 0.1, "trim", bev=0.08)
     lbox(p, Mw, -0.3, 2 * CW + 0.3, HA - 0.6, HA, -0.5, 0.2, "trim", bev=0.12)
     for sx in (-1, 1):  # 돌출부 옆면과 안뜰 쪽
         Ms = wfo((sx * CW, -1.0), (sx * CW, 0.0), (sx * 500, 0))

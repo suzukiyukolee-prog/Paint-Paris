@@ -118,7 +118,7 @@ def base(p):
 
 def level(p, lo, hi, proj, kind):
     """가운데 층: 몸통 + 굵은 모서리 버팀벽 + 면 가운데의 좁고 긴 첨두창 한 쌍 (kind: plain / glass / belfry)."""
-    box(p, -BX, BX, -BY, BY, lo - 0.2, hi, "stone", bev=0.2)
+    box(p, -BX + 0.05, BX - 0.05, -BY + 0.05, BY - 0.05, lo - 0.2, hi, "stone", bev=0.2)  # 유리판이 묻히지 않게 살짝 안으로
     for i, M, L in faces():
         uc = L / 2
         f0, f1 = BW + 0.12, L - BW - 0.12  # 버팀벽 사이 벽면

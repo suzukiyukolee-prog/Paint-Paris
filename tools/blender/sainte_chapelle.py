@@ -157,17 +157,17 @@ def sides(pn, ps):
             bay(p, M, x1 - x0, 4.3)
         for i in range(4):  # 후진이 시작하는 곳의 버팀벽은 apse() 가 세움
             buttress(p, BAYS[i], s * HW, 0, s)
-    box(pn, XW + 0.5, XA, -HW, HW, 0, ZC + 0.6, "stone")
+    box(pn, XW + 0.5, XA, -HW + 0.05, HW - 0.05, 0, ZC + 0.6, "stone")  # 유리판이 묻히지 않게 벽을 살짝 안으로
     # 남쪽 낮은 부속 건물(성 루이의 기도실 자리)과 북쪽 작은 성구실: 지도 윤곽을 따름
     box(ps, 6.7, 10.4, -8.7, -HW, 0, 8.2, "stone", bev=0.15)
     box(ps, 6.6, 10.5, -8.8, -HW, 0, 1.0, "shade", bev=0.12)
     lbox(ps, wf((10.4, -8.7), (6.7, -8.7)), -0.1, 3.8, 7.7, 8.2, -0.1, 0.3, "trim", bev=0.1)
-    window(ps, wf((10.4, -8.7), (6.7, -8.7)), 1.85, 2.6, 1.7, 4.6, fw=0.22, sill=False)
+    window(ps, wf((10.4, -8.75), (6.7, -8.75)), 1.85, 2.6, 1.7, 4.6, fw=0.22, sill=False)
     extrude(ps, wf((6.6, 0), (6.6, 1)), [(-8.85, 8.2), (-HW, 8.2), (-HW, 10.6)], 0, 3.9, "roof")
     box(pn, 11.3, 16.2, 4.2, 8.5, 0, 6.6, "stone", bev=0.15)
     box(pn, 11.2, 16.3, 4.2, 8.6, 0, 1.0, "shade", bev=0.12)
     lbox(pn, wf((11.3, 8.5), (16.2, 8.5)), -0.1, 5.0, 6.1, 6.6, -0.08, 0.3, "trim", bev=0.1)
-    window(pn, wf((11.3, 8.5), (16.2, 8.5)), 2.45, 2.2, 1.7, 3.6, fw=0.22, sill=False)
+    window(pn, wf((11.3, 8.55), (16.2, 8.55)), 2.45, 2.2, 1.7, 3.6, fw=0.22, sill=False)
     extrude(pn, wf((11.2, 0), (11.2, 1)), [(4.2, 6.6), (8.65, 6.6), (4.2, 9.4)], 0, 5.1, "roof")
 
 
@@ -292,7 +292,7 @@ def turret(p, s):
 
 def west_front(p):
     """정면 벽: 큰 플랑부아양 장미창, 난간, 작은 둥근 창이 있는 박공."""
-    box(p, XW, XW + 1.0, -HW, HW, 0, ZC + 0.6, "stone")
+    box(p, XW + 0.05, XW + 1.0, -HW, HW, 0, ZC + 0.6, "stone")
     Mc = wf((XW, 0), (XW, 1))  # u = +y, 바깥은 -x
     Mf = wf((XW, -HW), (XW, HW))
     vc, r = 22.4, 4.25
@@ -315,7 +315,7 @@ def west_front(p):
     lbox(p, Mf, 0, 2 * HW, ZC, ZC + 0.6, -0.5, 0.2, "trim", bev=0.12)
     balustrade(p, Mf, 1.2, 2 * HW - 1.2, ZC + 0.6, -0.45, ZB - ZC - 0.6)
     # 박공 벽
-    extrude(p, Mc, [(-6.4, ZC + 0.6), (6.4, ZC + 0.6), (0, ZR + 1.2)], 0.0, 1.0, "stone")
+    extrude(p, Mc, [(-6.4, ZC + 0.6), (6.4, ZC + 0.6), (0, ZR + 1.2)], 0.05, 1.0, "stone")
     gable(p, Mc, 0, ZC + 0.9, 6.5, ZR + 1.7, w0=-0.3, w1=1.1, crockets=6, t=0.7)
     extrude(p, Mc, kit.circle(0, 34.6, 1.55, 16), -0.03, 0.2, "glass")
     ring(p, Mc, 0, 34.6, 1.55, 2.05, -0.35, 0.2, "trim", 16)

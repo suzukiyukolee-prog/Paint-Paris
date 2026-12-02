@@ -129,7 +129,7 @@ def balus(p, M, u0, u1, v, h=1.0, step=1.0, col="trim", w0=-0.1, w1=0.25, rings=
             lbox(p, M, u - 0.13, u + 0.13, v + 0.18, v + h - 0.22, w0 + 0.03, w1 - 0.03, col)
 
 
-def statue(p, x, y, z, h=2.2, col="trim"):
+def statue(p, x, y, z, h=2.2, col="white"):
     """조각상을 단순한 둥근 덩어리로: 옷자락 + 어깨 + 머리."""
     r = h * 0.2
     prism(p, x, y, z, z + h * 0.62, r * 1.15, col, 6, r1=r * 0.78)

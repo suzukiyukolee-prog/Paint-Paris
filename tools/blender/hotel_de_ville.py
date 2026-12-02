@@ -18,6 +18,10 @@ ID = "Hotel_de_ville"
 H = 19.0  # 처마 높이
 RH = 7.5  # 날개 지붕 높이
 
+if os.environ.get("PP_FAST"):  # 빠른 확인용 렌더 (작게, 샘플 적게)
+    _render = kit.render
+    kit.render = lambda path, pos, target, lens=40: _render(path, pos, target, lens=lens, res=(1200, 800), samples=10)
+
 
 # ------------------------------------------------------------------ 공용 도우미
 def oface(p, pts, col, inside):
@@ -93,7 +97,7 @@ def chimney(pr, M, u, w, z0, z1):
     lbox(pr, M, u - 0.5, u + 0.5, z1, z1 + 0.5, w - 0.35, w + 0.35, "brick")
 
 
-def rbays(p, pr, M, L, Hh=H, mod=4.5, m=0.9, stat=True, dorm=True, u0=0.0, u1=None, bal=False, door=()):
+def rbays(p, pr, M, L, Hh=H, mod=4.5, m=0.9, stat=True, dorm=True, u0=0.0, u1=None, bal=False, door=(), dz=(0, 0)):
     """신르네상스 칸: 1층 반원 아치 창, 2층 십자 창살 긴 창 + 삼각 덮개, 창 사이 벽감과 조각상, 다락층 창, 처마, 난간, 돌 지붕창."""
     u1 = L if u1 is None else u1
     n = max(1, round((u1 - u0 - 2 * m) / mod))
@@ -149,7 +153,7 @@ def rbays(p, pr, M, L, Hh=H, mod=4.5, m=0.9, stat=True, dorm=True, u0=0.0, u1=No
         if bal:
             for k in range(3):
                 ring(p, M, uc + (k - 1) * (bw - 0.9) / 3, Hh + 0.33, 0.28, 0.5, -0.4, -0.1, "trim", 8)
-        if dorm and pr is not None:
+        if dorm and pr is not None and dz[0] < uc < L - dz[1]:
             dormer(pr, M, uc, Hh + 0.7, 1.15, "trim")
             ball(pr, *(M @ Vector((uc, Hh + 0.7 + 3.5 * 1.15 + 0.2, 0.4))), 0.24, "gold", 6, 3)
 
@@ -169,16 +173,16 @@ def wing(p, pr, a, b, D, Hh=H, rh=RH, hip=(0, 0), inner=True, chim=True, **kw):
     M = wf(a, b)
     L = math.dist(a, b)
     lbox(p, M, 0, L, 0, Hh, 0, D, "stone")
-    s = rh * 0.42
+    s = min(D / 2 - 0.9, rh * 0.75)
     hroof(pr, M, -0.3, L + 0.3, -0.3, D + 0.3, Hh, rh, su=(s * hip[0], s * hip[1]), sw=(s, s))
-    lbox(pr, M, s * hip[0], L - s * hip[1], Hh + rh, Hh + rh + 0.4, s - 0.4, s - 0.2, "gold")  # 용마루 금 장식
-    rbays(p, pr, M, L, Hh, **kw)
+    lbox(pr, M, s * hip[0], L - s * hip[1], Hh + rh - 0.1, Hh + rh + 0.45, s - 0.5, s - 0.25, "gold")  # 용마루 금 장식
+    rbays(p, pr, M, L, Hh, dz=((s + 1.2) * hip[0], (s + 1.2) * hip[1]), **kw)
     if inner:
         back(p, M, L, D, Hh)
     if chim:
         k = max(1, int(L / 11))
         for i in range(k):
-            chimney(pr, M, (i + 0.5) * L / k, D - s + 0.3, Hh + rh - 3.5, Hh + rh + 2.6)
+            chimney(pr, M, (i + 0.5) * L / k, D - s + 1.2, Hh + rh - 3.5, Hh + rh + 2.6)
     return M, L
 
 
@@ -218,7 +222,7 @@ def iwing(p, pr, x0, x1, y0, y1, Hh=18.5, rh=6.5):
     L = y1 - y0
     back(p, wf((x0, y1), (x0, y0)), L, 0.0, Hh)
     back(p, M, L, x1 - x0, Hh)
-    s = rh * 0.42
+    s = (x1 - x0) / 2 - 0.9
     hroof(pr, M, -0.3, L + 0.3, -0.3, x1 - x0 + 0.3, Hh, rh, su=(0, 0), sw=(s, s))
     for i in range(3):
         chimney(pr, M, (i + 0.5) * L / 3, (x1 - x0) / 2, Hh + rh - 1.0, Hh + rh + 2.4)
@@ -230,8 +234,8 @@ def centre(p, pr, pc):
     M = wf(a, b)
     L = math.dist(a, b)
     lbox(p, M, 0, L, 0, H, 0, 15.0, "stone")
-    hroof(pr, M, -0.3, L + 0.3, -0.3, 15.3, H, RH, su=(0, 0), sw=(3.1, 3.1))
-    lbox(pr, M, 0, L, H + RH, H + RH + 0.4, 2.8, 3.0, "gold")
+    hroof(pr, M, -0.3, L + 0.3, -0.3, 15.3, H, RH, su=(0, 0), sw=(5.6, 5.6))
+    lbox(pr, M, 0, L, H + RH - 0.1, H + RH + 0.45, 5.1, 5.35, "gold")
     rbays(p, pr, M, L, H, mod=4.7, m=0.9, bal=True, door=(2, 3, 4), dorm=True)
     back(p, M, L, 15.0, H)
     uc = L / 2
@@ -261,34 +265,40 @@ def centre(p, pr, pc):
     extrude(p, M, [(uc - 0.09, vc), (uc + 0.09, vc), (uc + 0.05, vc + 1.4), (uc - 0.05, vc + 1.4)], -0.9, -0.72, "dark")
     extrude(p, M, [(uc, vc - 0.09), (uc + 1.0, vc + 0.35), (uc + 0.92, vc + 0.5), (uc - 0.07, vc + 0.07)], -0.9, -0.72, "dark")
     ball(p, *(M @ Vector((uc, vc, -0.9))), 0.2, "gold", 6, 3)
-    # 종루
+    # 종루 (네모 받침 + 기둥 두른 팔각 등탑 + 돔 + 작은 등탑 + 뾰족 지붕)
     cx, cy = q.x, -43.4 + 7.5
-    z = H + RH - 1.0
-    box(pc, cx - 2.9, cx + 2.9, cy - 2.9, cy + 2.9, z, z + 5.5, "stone", bev=0.25)
-    box(pc, cx - 3.3, cx + 3.3, cy - 3.3, cy + 3.3, z + 5.0, z + 5.8, "trim", bev=0.2)
-    for Mf in (wf((cx + 2.9, cy - 2.9), (cx - 2.9, cy - 2.9)), wf((cx - 2.9, cy + 2.9), (cx + 2.9, cy + 2.9)), wf((cx - 2.9, cy - 2.9), (cx - 2.9, cy + 2.9)), wf((cx + 2.9, cy + 2.9), (cx + 2.9, cy - 2.9))):
-        a_ = arch(2.0, z + 1.2, z + 3.2, 1.0, 4, 2.9)
+    z = H + RH - 1.5
+    hb = 3.6
+    box(pc, cx - hb, cx + hb, cy - hb, cy + hb, z, z + 7.0, "stone", bev=0.3)
+    box(pc, cx - hb - 0.4, cx + hb + 0.4, cy - hb - 0.4, cy + hb + 0.4, z + 6.4, z + 7.3, "trim", bev=0.2)
+    for Mf in (wf((cx + hb, cy - hb), (cx - hb, cy - hb)), wf((cx - hb, cy + hb), (cx + hb, cy + hb)), wf((cx - hb, cy - hb), (cx - hb, cy + hb)), wf((cx + hb, cy + hb), (cx + hb, cy - hb))):
+        a_ = arch(2.6, z + 2.0, z + 4.2, 1.3, 4, hb)
         extrude(pc, Mf, a_, -0.08, 0.2, "dark")
-        strip(pc, Mf, a_, arch(2.6, z + 1.2, z + 3.2, 1.3, 4, 2.9), -0.22, 0.1, "trim")
+        strip(pc, Mf, a_, arch(3.3, z + 2.0, z + 4.2, 1.65, 4, hb), -0.24, 0.1, "trim")
+        for k in range(4):
+            lbox(pc, Mf, 0.9 + k * (2 * hb - 1.8) / 3 - 0.2, 0.9 + k * (2 * hb - 1.8) / 3 + 0.2, z + 5.8, z + 6.4, -0.3, 0.1, "trim")
     for s in (-1, 1):
         for t in (-1, 1):
-            statue(pc, cx + s * 2.8, cy + t * 2.8, z + 5.8, 2.2, "white")
-    z += 5.8
-    prism(pc, cx, cy, z, z + 0.6, 2.6, "trim", 8)
+            statue(pc, cx + s * (hb - 0.1), cy + t * (hb - 0.1), z + 7.3, 2.6, "white")
+    z += 7.3
+    prism(pc, cx, cy, z, z + 0.7, 3.2, "trim", 8)
     for i in range(8):
         a_ = (i + 0.5) * math.pi / 4
-        column(pc, cx + 2.05 * math.cos(a_), cy + 2.05 * math.sin(a_), z + 0.6, z + 6.2, 0.26)
-    prism(pc, cx, cy, z + 0.6, z + 6.2, 1.35, "dark", 8)
-    prism(pc, cx, cy, z + 6.2, z + 6.9, 2.7, "trim", 8)
-    dome(pc, cx, cy, z + 6.9, 2.45, 3.0, "roof", 8, 4, r_top=0.8)
-    prism(pc, cx, cy, z + 9.8, z + 10.2, 1.25, "gold", 8)
+        column(pc, cx + 2.6 * math.cos(a_), cy + 2.6 * math.sin(a_), z + 0.7, z + 7.0, 0.32)
+    prism(pc, cx, cy, z + 0.7, z + 7.0, 1.8, "dark", 8)
+    prism(pc, cx, cy, z + 7.0, z + 7.8, 3.3, "trim", 8)
+    for i in range(8):
+        a_ = (i + 0.5) * math.pi / 4
+        ball(pc, cx + 3.0 * math.cos(a_), cy + 3.0 * math.sin(a_), z + 8.1, 0.32, "gold", 6, 3)
+    dome(pc, cx, cy, z + 7.8, 2.9, 3.4, "roof", 8, 4, r_top=1.0)
+    prism(pc, cx, cy, z + 11.1, z + 11.5, 1.5, "gold", 8)
     for i in range(6):
         a_ = i * math.pi / 3
-        prism(pc, cx + 0.8 * math.cos(a_), cy + 0.8 * math.sin(a_), z + 10.2, z + 12.4, 0.13, "trim", 6)
-    prism(pc, cx, cy, z + 10.2, z + 12.4, 0.5, "dark", 6)
-    prism(pc, cx, cy, z + 12.4, z + 12.8, 1.2, "trim", 8)
-    cone(pc, cx, cy, z + 12.8, 1.05, 3.6, "roof", 8)
-    finial(pc, cx, cy, z + 16.0, 3.2)
+        prism(pc, cx + 1.0 * math.cos(a_), cy + 1.0 * math.sin(a_), z + 11.5, z + 13.6, 0.15, "trim", 6)
+    prism(pc, cx, cy, z + 11.5, z + 13.6, 0.65, "dark", 6)
+    prism(pc, cx, cy, z + 13.6, z + 14.0, 1.45, "trim", 8)
+    cone(pc, cx, cy, z + 14.0, 1.3, 3.8, "roof", 8)
+    finial(pc, cx, cy, z + 17.4, 2.6)
 
 
 def main():
