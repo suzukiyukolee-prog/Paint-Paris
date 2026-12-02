@@ -109,7 +109,7 @@ def shop(p, M, uc, W, door=False):
     """1층 진열창: 활꼴 아치 유리 + 테두리 + 받침."""
     v0, hs, rise = 0.9, 4.9, 1.3
     a = segarc(W, hs, rise, 6, uc, base=v0)
-    extrude(p, M, a, -0.02, 0.3, "glass")
+    extrude(p, M, a, -0.07, 0.3, "glass")
     strip(p, M, a, segarc(W + 0.7, hs, rise + 0.3, 6, uc, base=v0), -0.28, 0.15, "trim")
     lbox(p, M, uc - W / 2, uc + W / 2, v0 - 0.1, v0 + 0.75, -0.12, 0.2, "dark")
     for du in ((-W / 6, W / 6) if not door else (-W / 4, 0, W / 4)):
@@ -161,7 +161,7 @@ def deco_wall(p, M, u0, bays, door=None):
             awning(p, M, uc - W / 2 - 0.25, uc + W / 2 + 0.25, 5.0)
         # 세로창 (3개 층을 하나로 묶음)
         gw = bw - 2.2
-        lbox(p, M, uc - gw / 2, uc + gw / 2, 8.9, 22.6, -0.02, 0.3, "glass")
+        lbox(p, M, uc - gw / 2, uc + gw / 2, 8.9, 22.6, -0.07, 0.3, "glass")
         lbox(p, M, uc - gw / 2 - 0.3, uc + gw / 2 + 0.3, 8.5, 8.95, -0.5, 0.2, "trim", bev=0.1)
         for s in (-1, 1):
             lbox(p, M, uc + s * (gw / 2 + 0.15) - 0.15, uc + s * (gw / 2 + 0.15) + 0.15, 8.9, 22.6, -0.3, 0.2, "trim")
@@ -311,7 +311,7 @@ def nouveau_wall(p, M, L, n, door=None):
         uc = u + bw / 2
         W = bw - 1.5
         # 1층 진열창
-        lbox(p, M, uc - W / 2, uc + W / 2, 0.7, 6.3, -0.02, 0.3, "glass")
+        lbox(p, M, uc - W / 2, uc + W / 2, 0.7, 6.3, -0.07, 0.3, "glass")
         lbox(p, M, uc - W / 2, uc + W / 2, 0.7, 1.3, -0.12, 0.2, "dark")
         if door == k:
             lbox(p, M, uc - 1.5, uc + 1.5, 0.2, 4.4, -0.2, 0.2, "pink", bev=0.08)
@@ -328,7 +328,7 @@ def nouveau_wall(p, M, L, n, door=None):
             extrude(p, M, kit.circle(uc + s * W * 0.43, 7.5, 0.22, 6), -0.2, 0.1, "pink")
         # 큰 유리 칸 (활꼴 아치)
         a = segarc(W, 19.6, 2.3, 6, uc, base=8.75)
-        extrude(p, M, a, -0.02, 0.3, "glass")
+        extrude(p, M, a, -0.07, 0.3, "glass")
         strip(p, M, a, segarc(W + 0.7, 19.6, 2.6, 6, uc, base=8.75), -0.36, 0.15, "green")
         lbox(p, M, uc - W / 2 - 0.3, uc + W / 2 + 0.3, 19.6, 22.6, 0.12, 0.3, "trim")  # 아치 옆 삼각 벽
         for du in (-W / 6, W / 6):

@@ -40,7 +40,7 @@ def bay(p, M, uc, bw, door=False):
     v0, hs = 0.55, 3.3
     top = hs + W / 2
     a = arch(W, v0, hs, W / 2, 4, uc)
-    extrude(p, M, a, -0.02, 0.3, "glass")
+    extrude(p, M, a, -0.08, 0.3, "glass")
     strip(p, M, arch(W, v0, hs, W / 2, 4, uc, jamb=False), arch(W + 0.8, v0, hs, W / 2 + 0.4, 4, uc, jamb=False), -0.3, 0.15, "trim")
     lbox(p, M, uc - W / 2, uc + W / 2, hs - 0.12, hs + 0.12, -0.16, 0.2, "green")  # 아치 밑 가로 철
     if door:
@@ -49,6 +49,10 @@ def bay(p, M, uc, bw, door=False):
         for s in (-1, 1):
             ball(p, *(M @ kit.Vector((uc + s * 0.3, 1.7, -0.3))), 0.13, "gold", 6, 3)
         lbox(p, M, uc - 0.07, uc + 0.07, hs, top, -0.14, 0.2, "green")
+        # 문 위 작은 박공과 금 구슬
+        extrude(p, M, [(uc - bw / 2 + 0.2, HW + 0.5), (uc + bw / 2 - 0.2, HW + 0.5), (uc, HW + 2.3)], -0.3, 0.3, "trim")
+        extrude(p, M, kit.circle(uc, HW + 1.15, 0.42, 8), -0.42, 0.0, "pink")
+        ball(p, *(M @ kit.Vector((uc, HW + 2.5, 0.0))), 0.33, "gold", 6, 3)
     else:
         lbox(p, M, uc - W / 2, uc + W / 2, v0, v0 + 0.55, -0.12, 0.2, "green")  # 아랫단
         for du in (-W / 6, W / 6):

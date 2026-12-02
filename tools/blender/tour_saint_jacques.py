@@ -137,7 +137,7 @@ def level(p, lo, hi, proj, kind):
         else:
             W = 1.35
             v0 = lo + 1.5
-            hs = hi - (6.4 if kind == "belfry" else 3.6)
+            hs = hi - (5.4 if kind == "belfry" else 3.6)
             for s in (-1, 1):
                 ucw = uc + s * (W / 2 + 0.38)
                 window(p, M, ucw, v0, W, hs, fw=0.24, tracery=False, sill=False)
@@ -240,7 +240,7 @@ def turret(p):
     prism(p, x, y, top_z + 1.0, top_z + 1.3, r + 0.25, "trim", 8)
     for k in range(8):  # 꼭대기를 두른 작은 첨탑 여덟
         a = k * math.pi / 4
-        pinnacle(p, x + (r + 0.02) * math.cos(a), y + (r + 0.02) * math.sin(a), top_z + 1.3, 0.34, 0.5, 1.0, ball_top=False)
+        pinnacle(p, x + (r + 0.02) * math.cos(a), y + (r + 0.02) * math.sin(a), top_z + 1.3, 0.5, 0.6, 1.5, ball_top=False)
     prism(p, x, y, top_z + 1.3, top_z + 2.6, 1.0, "trim", 8, r1=0.65)
     prism(p, x, y, top_z + 2.6, top_z + 2.9, 0.8, "trim", 8)
     statue(p, x, y, top_z + 2.9, 3.4, "trim")

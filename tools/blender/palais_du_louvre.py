@@ -127,7 +127,6 @@ def add_pav(part, i0, i1, s0, s1, out, D, kind, faces=(0,), Hp=None, dome=9.5, c
     d = (b - a).normalized()
     L = (b - a).length
     s1 = L + s1 if s1 <= 0 else s1
-    s0 = L + s0 if s0 < -50 else s0
     nl = Vector((-d.y, d.x))
     A, B = a + d * s0 + nl * out, a + d * s1 + nl * out
     M = wf(A, B)
@@ -330,10 +329,10 @@ def decor(p, M, W, Hp, kind, clock=False):
     sz = (W - cz) / 2
     aw = min(4.6, cz - 5.6)
     for u0 in (0.0, W - 1.4):  # 모서리 붙임기둥
-        lbox(p, M, u0, u0 + 1.4, 1.1, Hp - 0.9, -0.4, 0.3, "stone", bev=0.2)
+        box5(p, M, u0, u0 + 1.4, 1.1, Hp - 0.9, -0.4, "stone")
     # 아치문
-    strip(p, M, arch(aw, 1.1, 4.8, aw / 2, 6, cu), arch(aw + 1.3, 1.1, 4.8, aw / 2 + 0.65, 6, cu), -0.45, 0.1, "trim")
-    panel(p, M, arch(aw, 1.1, 4.8, aw / 2, 6, cu), -0.07, "dark")
+    strip(p, M, arch(aw, 1.1, 4.8, aw / 2, 5, cu), arch(aw + 1.3, 1.1, 4.8, aw / 2 + 0.65, 5, cu), -0.45, 0.1, "trim")
+    panel(p, M, arch(aw, 1.1, 4.8, aw / 2, 5, cu), -0.07, "dark")
     lbox(p, M, cu - aw * 0.4, cu + aw * 0.4, 1.1, 4.7, -0.22, 0.0, "pink", bev=0.08)
     rect(p, M, cu - 0.05, cu + 0.05, 1.1, 4.7, -0.26, "dark")
     for s in (-1, 1):
@@ -344,21 +343,21 @@ def decor(p, M, W, Hp, kind, clock=False):
     c1, c2 = aw / 2 + 1.15, aw / 2 + 2.35
     for s in (-1, 1):
         ua, ub = sorted((cu + s * (c1 - 0.6), cu + s * (c2 + 0.6)))
-        lbox(p, M, ua, ub, 1.0, 2.0, -1.5, 0.0, "stone", bev=0.12)
+        box5(p, M, ua, ub, 1.0, 2.0, -1.5, "stone")
         lbox(p, M, ua, ub, Z1 - 0.5, Z1 + 0.75, -1.55, 0.0, "trim", bev=0.14)
         lbox(p, M, ua, ub, ZC - 0.4, ZC + 1.0, -1.55, 0.0, "trim", bev=0.14)
         for c in (c1, c2):
             x, y = W3(M, cu + s * c, -0.9)
-            prism(p, x, y, 2.0, Z1 - 0.5, 0.42, "trim", 8)
-            prism(p, x, y, Z1 + 0.75, ZC - 0.4, 0.4, "trim", 8)
-            prism(p, x, y, ZC - 1.0, ZC - 0.4, 0.5, "trim", 8, r1=0.62)
+            prism(p, x, y, 2.0, Z1 - 0.5, 0.42, "trim", 6)
+            prism(p, x, y, Z1 + 0.75, ZC - 0.4, 0.4, "trim", 6)
+            prism(p, x, y, ZC - 1.0, ZC - 0.4, 0.5, "trim", 6, r1=0.62)
         if kind == "dome":
             x, y = W3(M, cu + s * (c1 + c2) / 2, -0.85)
             statue(p, x, y, ZC + 1.0, 1.55)
     # 2층 큰 아치창 + 발코니
     a2 = aw * 0.9
-    strip(p, M, arch(a2, 9.0, 12.4, a2 / 2, 6, cu), arch(a2 + 1.0, 9.0, 12.4, a2 / 2 + 0.5, 6, cu), -0.35, 0.1, "trim")
-    panel(p, M, arch(a2, 9.0, 12.4, a2 / 2, 6, cu), -0.08, "glass")
+    strip(p, M, arch(a2, 9.0, 12.4, a2 / 2, 5, cu), arch(a2 + 1.0, 9.0, 12.4, a2 / 2 + 0.5, 5, cu), -0.35, 0.1, "trim")
+    panel(p, M, arch(a2, 9.0, 12.4, a2 / 2, 5, cu), -0.08, "glass")
     lbox(p, M, cu - a2 / 2 - 0.8, cu + a2 / 2 + 0.8, Z1 + 0.6, 9.0, -0.8, 0.0, "trim", bev=0.12)
     rect(p, M, cu - a2 * 0.42, cu + a2 * 0.42, 16.2, 18.7, -0.08, "trim")
     rect(p, M, cu - a2 * 0.42 + 0.3, cu + a2 * 0.42 - 0.3, 16.5, 18.4, -0.16, "glass")
@@ -372,8 +371,8 @@ def decor(p, M, W, Hp, kind, clock=False):
     if zb - za > 5.5:
         vc = (za + zb) / 2 + 0.1
         r = min(1.9, (zb - za) * 0.3)
-        ring(p, M, cu, vc, r, r + 0.5, -0.45, 0.1, "gold" if clock else "trim", 16)
-        panel(p, M, kit.circle(cu, vc, r, 16), -0.1, "white" if clock else "glass")
+        ring(p, M, cu, vc, r, r + 0.5, -0.45, 0.1, "gold" if clock else "trim", 12)
+        panel(p, M, kit.circle(cu, vc, r, 12), -0.1, "white" if clock else "glass")
         if clock:
             box5(p, M, cu - 0.09, cu + 0.09, vc, vc + r * 0.8, -0.2, "dark")
             box5(p, M, cu, cu + r * 0.55, vc - 0.09, vc + 0.09, -0.2, "dark")
@@ -420,9 +419,17 @@ def pavilion(pv):
     for i in range(4):
         if i in pv["faces"]:
             decor(p, F[i], Wd[i], Hp, kind, pv["clock"] and i == 0)
-        else:
+        else:  # 장식 없는 면: 보통 창 칸 + 다락 창
             for u0 in (0.0, Wd[i] - 1.4):
-                lbox(p, F[i], u0, u0 + 1.4, 1.1, Hp - 0.9, -0.4, 0.3, "stone", bev=0.2)
+                box5(p, F[i], u0, u0 + 1.4, 1.1, Hp - 0.9, -0.4, "stone")
+            n = max(1, round((Wd[i] - 2.8) / 5.6))
+            bw = (Wd[i] - 2.8) / n
+            for k in range(n):
+                uc = 1.4 + (k + 0.5) * bw
+                bay(p, F[i], uc, bw, "std")
+                if Hp - ZC > 7:
+                    rect(p, F[i], uc - 1.1, uc + 1.1, ZC + 2.2, Hp - 2.0, -0.08, "trim")
+                    rect(p, F[i], uc - 0.75, uc + 0.75, ZC + 2.6, Hp - 2.4, -0.16, "glass")
     if kind == "dome":
         h = pv["dome"]
         sqdome(p, M, W, D, Hp, h)
@@ -433,7 +440,7 @@ def pavilion(pv):
                     if i in pv["faces"] and du == 0.0:
                         continue  # 가운데는 박공이 가림 → 양옆에만
                     lbox(p, F[i], uc + du - 1.5, uc + du + 1.5, Hp, Hp + 3.0, 0.7, 3.2, "stone", bev=0.25)
-                    ring(p, F[i], uc + du, Hp + 1.55, 0.7, 1.1, 0.5, 0.8, "trim", 10)
+                    ring(p, F[i], uc + du, Hp + 1.55, 0.7, 1.1, 0.5, 0.8, "trim", 8)
                     panel(p, F[i], kit.circle(uc + du, Hp + 1.55, 0.7, 10), 0.62, "glass")
                 if i in pv["faces"] and Wd[i] <= 20:
                     for du in (-Wd[i] * 0.3, Wd[i] * 0.3):
@@ -462,7 +469,7 @@ def pavilion(pv):
 
 def main():
     kit.reset_scene()
-    names = ["Denon_Court", "Denon_Seine", "CC_West", "Rich_Court", "Rich_Rivoli", "CC_North", "CC_East", "CC_South", "CC_Court", "Roof_CC", "Roof_Denon", "Roof_Rich", "Terrace", "Pav_Denon", "Pav_Rich", "Pav_Horloge", "Pav_CC_East", "Pav_CC_NS", "Pav_Outer"]
+    names = ["Denon_Court", "Denon_Seine", "CC_West", "Rich_Court", "Rich_Rivoli", "CC_North", "CC_East", "CC_South", "CC_Court", "Roof_CC", "Roof_Denon", "Roof_Rich", "Terrace", "Pav_Denon", "Pav_Rich", "Pav_Horloge", "Pav_CC_East", "Pav_CC_N", "Pav_CC_S", "Pav_Rivoli", "Pav_Seine"]
     P = {n: Part(n) for n in names}
 
     # 파비용 자리 (윤곽 꼭짓점 번호 기준)
@@ -471,23 +478,23 @@ def main():
     add_pav(P["Pav_Denon"], 41, 54, 0.0, 0.0, 2.5, 18, "dome")  # 다뤼
     add_pav(P["Pav_Rich"], 88, 98, 0.0, 0.0, 3.0, 18, "dome")  # 콜베르
     add_pav(P["Pav_Rich"], 99, 116, 0.0, 0.0, 4.3, 18, "dome", dome=10.5)  # 리슐리외
-    add_pav(P["Pav_Rich"], 116, 117, -124.0, 0.0, 2.3, 21, "dome", faces=(0, 1, 2))  # 튀르고
-    add_pav(P["Pav_Horloge"], 64, 78, 5.0, -5.0, 0.9, 23.5, "dome", faces=(0, 2), Hp=30.0, dome=12.0, clock=True)  # 시계관(쉴리)
+    add_pav(P["Pav_Rich"], 116, 117, math.dist(RING[116], RING[117]) - 24.0, 0.0, 2.3, 21, "dome", faces=(0, 1, 2))  # 튀르고
+    add_pav(P["Pav_Horloge"], 64, 78, 6.0, -6.0, 6.3, 22.8, "dome", faces=(0, 2), Hp=30.0, dome=12.0, clock=True)  # 시계관(쉴리)
     add_pav(P["Pav_CC_East"], 144, 159, 0.0, 0.0, 3.8, 22.5, "ped", faces=(0, 2))  # 열주랑 가운데
     add_pav(P["Pav_CC_East"], 141, 142, 0.0, 0.0, 0.6, 20.2, "corner", faces=(0, 3))
     add_pav(P["Pav_CC_East"], 162, 163, 0.0, 0.0, 0.6, 20.0, "corner", faces=(0, 1))
-    add_pav(P["Pav_CC_NS"], 167, 169, -1.6, 22.0, 0.7, 22.5, "ped", faces=(0, 2))
-    add_pav(P["Pav_CC_NS"], 133, 134, -1.0, 23.4, 0.7, 22.5, "ped", faces=(0, 2))
-    add_pav(P["Pav_CC_NS"], 174, 175, 0.0, 0.0, 0.6, 20.0, "corner", faces=(0, 1))
-    add_pav(P["Pav_CC_NS"], 127, 128, 0.0, 0.0, 0.6, 20.0, "corner", faces=(0, 3))
+    add_pav(P["Pav_CC_S"], 167, 169, -1.6, 22.0, 0.7, 22.5, "ped", faces=(0, 2))
+    add_pav(P["Pav_CC_N"], 133, 134, -1.0, 23.4, 0.7, 22.5, "ped", faces=(0, 2))
+    add_pav(P["Pav_CC_S"], 174, 175, 0.0, 0.0, 0.6, 20.0, "corner", faces=(0, 1))
+    add_pav(P["Pav_CC_N"], 127, 128, 0.0, 0.0, 0.6, 20.0, "corner", faces=(0, 3))
     L = math.dist(RING[123], RING[124])
-    add_pav(P["Pav_Outer"], 123, 124, L / 2 - 11, L / 2 + 11, 1.5, 17, "dome")  # 리볼리 쪽 가운데
-    add_pav(P["Pav_Outer"], 123, 124, L - 19, L + 0.6, 0.8, 18, "dome", faces=(0, 1))
+    add_pav(P["Pav_Rivoli"], 123, 124, -0.6, 19.0, 0.8, 18, "dome", faces=(0, 3))  # 리볼리 쪽 두 모서리
+    add_pav(P["Pav_Rivoli"], 123, 124, L - 19, L + 0.6, 0.8, 18, "dome", faces=(0, 1))
     L = math.dist(RING[184], RING[185])
-    add_pav(P["Pav_Outer"], 184, 185, L - 6, L + 12, 2.2, 17, "dome")  # 센 강 쪽 문
-    add_pav(P["Pav_Outer"], 182, 183, -1.6, 19.0, 0.7, 18, "dome", faces=(0, 3))
+    add_pav(P["Pav_Seine"], 184, 185, L - 6, L + 12, 2.2, 17, "dome")  # 센 강 쪽 문
+    add_pav(P["Pav_Seine"], 182, 183, -1.6, 19.0, 0.7, 18, "dome", faces=(0, 3))
     L = math.dist(RING[190], RING[191])
-    add_pav(P["Pav_Outer"], 190, 191, L - 20, L + 5.8, 0.7, 19, "dome", faces=(0, 1))
+    add_pav(P["Pav_Seine"], 190, 191, L - 20, L + 5.8, 0.7, 19, "dome", faces=(0, 1))
 
     # 덩어리(지붕) 윤곽
     OC = [(34.5, -82.5), (199.8, -70.9), (187.2, 90.8), (25.6, 79.6)]  # 쿠르 카레 바깥
@@ -578,6 +585,8 @@ def main():
         P,
         ID,
         views={
+            "front": ((-300, -370, 250), (0, -15, 0), 42),
+            "back": ((330, 350, 250), (10, 10, 0), 42),
             "court": ((-215, -8, 55), (20, 4, 10), 30),  # 피라미드 마당에서 시계관 쪽
             "close": ((-70, -5, 20), (-96, -66, 15), 32),  # 드농 파비용 가까이
             "east": ((300, 60, 45), (190, 15, 12), 32),  # 열주랑
