@@ -231,7 +231,8 @@ function SprayClient.Start(GameConfig, BrushMath, CanvasMath, Remotes, Skate, Ui
 
 	------------------------------------------------------------ 그림판에 원 찍기
 	local V2 = Vector2.new
-	local ALPHA = Enum.ImageCombineType.AlphaBlend
+	-- BlendSourceOver: 투명한 그림판 위에 덧칠할수록 진해짐 (AlphaBlend 는 투명 픽셀의 색까지 섞어서 물감이 흐려짐)
+	local ALPHA = Enum.ImageCombineType.BlendSourceOver
 	local function drawOn(side: number, t: Tile, u: number, v: number, rad: number, alpha: number, color: Color3, strokeR: number)
 		if u + rad < t.u0 or u - rad > t.u1 or v + rad < t.v0 or v - rad > t.v1 then
 			return
@@ -307,7 +308,7 @@ function SprayClient.Start(GameConfig, BrushMath, CanvasMath, Remotes, Skate, Ui
 			end
 		end
 		if t.img then
-			t.img:DrawRectangle(Vector2.zero, t.img.Size, C.white, 1, Enum.ImageCombineType.Overwrite)
+			t.img:DrawRectangle(Vector2.zero, t.img.Size, Color3.new(0, 0, 0), 1, Enum.ImageCombineType.Overwrite)
 		elseif t.frames then
 			t.frames:ClearAllChildren()
 			t.frameCount = 0
@@ -381,7 +382,7 @@ function SprayClient.Start(GameConfig, BrushMath, CanvasMath, Remotes, Skate, Ui
 		gui.Face = Enum.NormalId.Front
 		gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
 		gui.CanvasSize = Vector2.new(w, h)
-		gui.LightInfluence = 1
+		gui.LightInfluence = 0.55 -- 그늘에서도 물감 색이 살아 보이게
 		gui.MaxDistance = P.CanvasHide + 40
 		gui.ClipsDescendants = true
 		gui.Parent = cp
@@ -489,7 +490,7 @@ function SprayClient.Start(GameConfig, BrushMath, CanvasMath, Remotes, Skate, Ui
 		gui.Face = Enum.NormalId.Front
 		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 		gui.PixelsPerStud = 20
-		gui.LightInfluence = 1
+		gui.LightInfluence = 0.55 -- 그늘에서도 물감 색이 살아 보이게
 		gui.Parent = board
 		local label = Instance.new("TextLabel")
 		label.Size = UDim2.fromScale(1, 1)
