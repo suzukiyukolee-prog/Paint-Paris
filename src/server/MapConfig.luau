@@ -54,4 +54,27 @@ return {
 		WaveSize = 0.05,
 		WaveSpeed = 4,
 	},
+	-- 코드로 지은 랜드마크(assets/landmarks)를 로블록스에 올린 에셋 번호. 서버가 시작할 때 불러와 제자리에 놓음.
+	-- 올리기: tools/blender/upload_landmark.sh <id> … 가 출력한 줄을 여기에 붙여 넣기. 비어 있으면 회색 상자 그대로.
+	-- ServerStorage/ParisAssets 에 같은 이름의 Model 이 이미 있으면 그쪽이 우선.
+	LandmarkAssetIds = {
+		Eglise_Saint_Germain_l_Auxerrois = 129805114509047,
+		Pyramide_du_Louvre = 81508768365765,
+		Tour_Saint_Jacques = 79186847709089,
+		Centre_Georges_Pompidou = 109697177890054,
+		Grands_Depots = 124633283552228,
+		Eglise_Saint_Gervais = 71818232945086,
+		Eglise_Saint_Sulpice = 120003451807907,
+		Hotel_de_la_Monnaie = 108863551466269,
+		Institut_de_France = 105689206061881,
+		Theatre_de_la_Ville = 92842361468766,
+		Theatre_du_Chatelet = 70380651787794,
+		Hotel_de_ville = 88186972923391,
+		Hotel_de_Soubise = 101026952458958,
+		Sainte_Chapelle = 90957234739926,
+		Palais_de_Justice_de_Paris = 106996014731586,
+		Palais_du_Louvre = 118572203466424,
+		Cathedrale_Notre_Dame_de_Paris = 89258573757259,
+		La_Samaritaine = 138561093227535,
+	},
 }

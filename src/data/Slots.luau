@@ -11,7 +11,7 @@ return {
 {id="Centre_Georges_Pompidou",name="Centre Georges Pompidou",x=1189.2,z=-1671.4,sx=198,sz=501.8,h=126,yaw=2.8},
 {id="Cathedrale_Notre_Dame_de_Paris",name="Cathédrale Notre-Dame de Paris",x=623.2,z=863.4,sx=405.8,sz=236.6,h=99,yaw=2.7},
 {id="Grands_Depots",name="Grands Dépôts",x=2499,z=-1685.8,sx=250.2,sz=294.7,h=23.7,yaw=0.9},
-{id="La_Samaritaine",name="La Samaritaine",x=-937.2,z=-1482.1,sx=230.2,sz=127.4,h=96,yaw=-0.4},
+{id="La_Samaritaine",name="La Samaritaine",x=-1006.8,z=-1243.9,sx=352.6,sz=202.9,h=96,yaw=1.3003},
 {id="Pyramide_du_Louvre",name="Pyramide du Louvre",x=-2449.5,z=-1828.3,sx=111.2,sz=109.6,h=64.8,yaw=-0.4},
 {id="Hotel_de_ville",name="Hôtel de ville",x=1215.2,z=-307.4,sx=430.6,sz=267.5,h=84,yaw=-1.9},
 {id="Palais_de_Justice_de_Paris",name="Palais de Justice de Paris",x=-580.4,z=-83.8,sx=663,sz=634.4,h=90,yaw=-2.1},

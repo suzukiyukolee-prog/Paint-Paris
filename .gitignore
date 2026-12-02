@@ -24,3 +24,6 @@ data/facades.json
 *.rbxlx
 *.rbxlx.lock
 *.rbxl
+assets/landmarks/palette.png
+__pycache__/
+assets/landmarks/fbx/
