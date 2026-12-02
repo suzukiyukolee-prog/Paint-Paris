@@ -51,7 +51,7 @@ function BrushMath.seed(authorId: number, strokeId: number): number
 end
 
 -- 부드러운 원 한 번(덧칠할수록 진해짐): 바깥 → 안쪽 4겹
-local RINGS = { { 1.0, 0.07 }, { 0.78, 0.11 }, { 0.55, 0.17 }, { 0.32, 0.28 } }
+local RINGS = { { 1.0, 0.1 }, { 0.78, 0.16 }, { 0.55, 0.26 }, { 0.32, 0.4 } }
 
 export type State = {
 	r: number,
