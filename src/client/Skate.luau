@@ -14,6 +14,10 @@ local Skate = {
 	spraying = false, -- PaintClient 가 켬 (칠하는 중엔 최고속도 7 m/s)
 	boostHeld = false, -- 모바일/패드 부스트 버튼
 	root = nil :: BasePart?,
+	enabled = false, -- 시작 화면에서 "시작하기"를 누르면 켜짐
+	cameraOverride = nil :: ((number) -> CFrame)?, -- 시작 전 카메라 (GameFlow)
+	shake = 0, -- 화면 흔들림 세기 (원본: 벽에 세게 부딪히면 0.35m)
+	onImpact = nil :: ((number) -> ())?,
 }
 
 function Skate.Start(GameConfig, SkateMath)
@@ -56,6 +60,43 @@ function Skate.Start(GameConfig, SkateMath)
 			camParams.FilterDescendantsInstances = { char, cops }
 		end
 	end
+	-- 부스트 꼬리 (내 화면, 보드 양 끝에서 빛 줄기)
+	local trail: Trail? = nil
+	local function addTrail(char: Model)
+		trail = nil
+		local board = char:WaitForChild("Skateboard", 10)
+		local part = board and (if board:IsA("BasePart") then board else board:FindFirstChildWhichIsA("BasePart", true))
+		if not part then
+			return
+		end
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a0.Position = Vector3.new(-0.6, 0.2, 1.8)
+		a1.Position = Vector3.new(0.6, 0.2, 1.8)
+		a0.Parent = part
+		a1.Parent = part
+		local t = Instance.new("Trail")
+		t.Attachment0 = a0
+		t.Attachment1 = a1
+		t.Lifetime = 0.35
+		t.LightEmission = 0.6
+		t.Color = ColorSequence.new(Color3.fromRGB(63, 214, 224), Color3.fromRGB(255, 61, 127))
+		t.Transparency = NumberSequence.new(0.2, 1)
+		t.Enabled = false
+		t.Parent = part
+		trail = t
+	end
+	RunService.Heartbeat:Connect(function()
+		if trail then
+			trail.Enabled = Skate.boosting
+		end
+	end)
+	player.CharacterAdded:Connect(function(char)
+		task.spawn(addTrail, char)
+	end)
+	if player.Character then
+		task.spawn(addTrail, player.Character)
+	end
+
 	player.CharacterAdded:Connect(onCharacter)
 	if player.Character then
 		task.spawn(onCharacter, player.Character)
@@ -68,6 +109,12 @@ function Skate.Start(GameConfig, SkateMath)
 			return
 		end
 		dt = math.min(dt, 0.1)
+		if not Skate.enabled then
+			state.speed = 0
+			h.WalkSpeed = 0
+			h:Move(Vector3.zero, false)
+			return
+		end
 		local busted = player:GetAttribute("Busted") == true
 		local mv = controls:GetMoveVector()
 		local shift = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
@@ -86,7 +133,15 @@ function Skate.Start(GameConfig, SkateMath)
 		local v = r.AssemblyLinearVelocity
 		local actual = Vector3.new(v.X, 0, v.Z).Magnitude
 		if h.FloorMaterial ~= Enum.Material.Air and math.abs(state.speed) > actual + 10 then
+			local before = math.abs(state.speed)
 			state.speed = math.sign(state.speed) * (actual + 10)
+			-- 원본: 벽에 9 m/s 넘게 박으면 화면 흔들림
+			if before - math.abs(state.speed) > 9 * 3 then
+				Skate.shake = 0.35 * 3
+				if Skate.onImpact then
+					Skate.onImpact(before)
+				end
+			end
 		end
 
 		local fx, fz = SkateMath.forward(state.heading)
@@ -106,6 +161,11 @@ function Skate.Start(GameConfig, SkateMath)
 			return
 		end
 		camera.CameraType = Enum.CameraType.Scriptable
+		if not Skate.enabled and Skate.cameraOverride then
+			camera.CFrame = Skate.cameraOverride(dt)
+			camera.FieldOfView = 60
+			return
+		end
 		local fx, fz = SkateMath.forward(state.heading)
 		local f = Vector3.new(fx, 0, fz)
 		local speedK = math.clamp(math.abs(state.speed) / S.BoostSpeed, 0, 1)
@@ -123,6 +183,11 @@ function Skate.Start(GameConfig, SkateMath)
 			if hit then
 				pos = head + dir.Unit * math.max(1.5, hit.Distance - 1)
 			end
+		end
+		if Skate.shake > 0 then
+			local s = Skate.shake
+			pos += Vector3.new((math.random() - 0.5) * s, (math.random() - 0.5) * s, 0)
+			Skate.shake = math.max(0, s - dt * 1.5 * 3)
 		end
 		camera.CFrame = CFrame.lookAt(pos, head + f * 10)
 		local fov = CAM.Fov + speedK * CAM.FovSpeed

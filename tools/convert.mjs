@@ -876,6 +876,217 @@ const propStats = {};
 mkdirSync("../src/props", { recursive: true });
 writeFileSync("../src/props/PropData.luau", HEADER + "-- 거리 소품 위치: 종류 = {x, z, yaw, ...} (y는 PropCatalog 의 baseY)\nreturn " + lua(propOut) + "\n");
 stats.props = propStats;
+
+// ======================================================================
+// 구역 · 지도 이미지 · 스케이트 스팟 · 그라인드 선
+// ======================================================================
+// 건물 안 판정 (블록 바깥선 + 랜드마크)
+const SOLIDS = [...blocksMP.map((p) => p[0]), ...heroes.flatMap((h) => h.mp.map((p) => p[0]))];
+const SOLID_B = 64, solidIdx2 = new Map();
+SOLIDS.forEach((ring) => {
+  const bb = bboxOf(ring);
+  for (let gx = Math.floor(bb[0] / SOLID_B); gx <= Math.floor(bb[2] / SOLID_B); gx++)
+    for (let gz = Math.floor(bb[1] / SOLID_B); gz <= Math.floor(bb[3] / SOLID_B); gz++) {
+      const k = gx + "," + gz;
+      if (!solidIdx2.has(k)) solidIdx2.set(k, []);
+      solidIdx2.get(k).push(ring);
+    }
+});
+const isSolid = (x, z) => (solidIdx2.get(Math.floor(x / SOLID_B) + "," + Math.floor(z / SOLID_B)) || []).some((r) => pointInRing(x, z, r));
+const gridAt = (x, z) => {
+  const ix = Math.floor((x - x0) / CELL), iz = Math.floor((z - z0) / CELL);
+  if (ix < 0 || iz < 0 || ix >= NX || iz >= NZ) return 255;
+  return grid[iz * NX + ix];
+};
+
+// ---------- 구역 (64스터드 칸) ----------
+const ZC = 64;
+const ZNX = Math.ceil((2 * HALF_X) / ZC), ZNZ = Math.ceil((2 * HALF_Z) / ZC);
+const zgrid = new Int8Array(ZNX * ZNZ).fill(-1);
+const ZONES = [
+  { id: "cite", name: "Île de la Cité", ko: "시테섬", color: "#ff3d7f" },
+  { id: "stlouis", name: "Île Saint-Louis", ko: "생루이섬", color: "#a66bff" },
+  { id: "louvre", name: "Louvre · Châtelet", ko: "루브르 · 샤틀레", color: "#ffd23f" },
+  { id: "marais", name: "Hôtel de Ville · Marais", ko: "시청 · 마레", color: "#3fd6e0" },
+  { id: "germain", name: "Saint-Germain", ko: "생제르맹", color: "#7cf06b" },
+  { id: "latin", name: "Quartier Latin", ko: "라탱 지구", color: "#ff8a3d" },
+];
+const zIndex = Object.fromEntries(ZONES.map((z, i) => [z.id, i]));
+const SPLIT_NORTH_X = 500, SPLIT_SOUTH_X = -700;
+const cellCenter = (ix, iz) => [-HALF_X + (ix + 0.5) * ZC, -HALF_Z + (iz + 0.5) * ZC];
+const zoneOf = (x, z) => {
+  const ix = Math.floor((x + HALF_X) / ZC), iz = Math.floor((z + HALF_Z) / ZC);
+  if (ix < 0 || iz < 0 || ix >= ZNX || iz >= ZNZ) return -1;
+  return zgrid[iz * ZNX + ix];
+};
+{
+  // 섬 = 센강 다각형의 구멍. 노트르담이 들어 있는 섬이 시테섬
+  const holes = water.flatMap((poly) => poly.slice(1));
+  const nd = slots.find((x) => /Notre_Dame/.test(x.id));
+  const landKind = new Int8Array(ZNX * ZNZ); // 0 물, 1 땅
+  for (let iz = 0; iz < ZNZ; iz++) for (let ix = 0; ix < ZNX; ix++) {
+    const [cx, cz] = cellCenter(ix, iz);
+    const hole = holes.find((h) => pointInRing(cx, cz, h));
+    if (hole) {
+      zgrid[iz * ZNX + ix] = nd && pointInRing(nd.x, nd.z, hole) ? zIndex.cite : zIndex.stlouis;
+      landKind[iz * ZNX + ix] = 1;
+      continue;
+    }
+    landKind[iz * ZNX + ix] = pointInMulti(water, cx, cz) ? 0 : 1;
+  }
+  // 북쪽(우안) = 지도 위쪽 가장자리에서 이어진 땅
+  const north = new Uint8Array(ZNX * ZNZ);
+  const q = [];
+  for (let ix = 0; ix < ZNX; ix++) if (landKind[ix] === 1 && zgrid[ix] < 0) { north[ix] = 1; q.push(ix); }
+  while (q.length) {
+    const k = q.pop(), ix = k % ZNX, iz = (k - ix) / ZNX;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = ix + dx, nz = iz + dz;
+      if (nx < 0 || nz < 0 || nx >= ZNX || nz >= ZNZ) continue;
+      const nk = nz * ZNX + nx;
+      if (!north[nk] && landKind[nk] === 1 && zgrid[nk] < 0) { north[nk] = 1; q.push(nk); }
+    }
+  }
+  for (let k = 0; k < ZNX * ZNZ; k++) {
+    if (zgrid[k] >= 0 || landKind[k] !== 1) continue;
+    const [cx] = cellCenter(k % ZNX, 0);
+    zgrid[k] = north[k] ? (cx < SPLIT_NORTH_X ? zIndex.louvre : zIndex.marais) : (cx < SPLIT_SOUTH_X ? zIndex.germain : zIndex.latin);
+  }
+  // 물 칸(다리 포함)은 가장 가까운 땅 구역으로
+  let frontier = [];
+  for (let k = 0; k < ZNX * ZNZ; k++) if (zgrid[k] >= 0) frontier.push(k);
+  while (frontier.length) {
+    const next = [];
+    for (const k of frontier) {
+      const ix = k % ZNX, iz = (k - ix) / ZNX;
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = ix + dx, nz = iz + dz;
+        if (nx < 0 || nz < 0 || nx >= ZNX || nz >= ZNZ) continue;
+        const nk = nz * ZNX + nx;
+        if (zgrid[nk] < 0) { zgrid[nk] = zgrid[k]; next.push(nk); }
+      }
+    }
+    frontier = next;
+  }
+  // 구역별 중심·범위·시작 지점(구역 안 도로 점 중 중심에 가까운 곳)
+  const acc = ZONES.map(() => ({ n: 0, sx: 0, sz: 0, x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity }));
+  for (let k = 0; k < ZNX * ZNZ; k++) {
+    const zi = zgrid[k];
+    if (zi < 0 || landKind[k] === 0) continue;
+    const [cx, cz] = cellCenter(k % ZNX, (k - (k % ZNX)) / ZNX);
+    const a = acc[zi];
+    a.n++; a.sx += cx; a.sz += cz;
+    a.x0 = Math.min(a.x0, cx - ZC / 2); a.z0 = Math.min(a.z0, cz - ZC / 2); a.x1 = Math.max(a.x1, cx + ZC / 2); a.z1 = Math.max(a.z1, cz + ZC / 2);
+  }
+  ZONES.forEach((zn, i) => {
+    const a = acc[i];
+    zn.center = [r1(a.sx / Math.max(1, a.n)), r1(a.sz / Math.max(1, a.n))];
+    zn.bounds = a.n ? [r1(a.x0), r1(a.z0), r1(a.x1), r1(a.z1)] : [zn.center[0], zn.center[1], zn.center[0], zn.center[1]];
+    zn.cells = a.n;
+    let best = null;
+    for (const r of roads) for (let j = 0; j + 1 < r.p.length; j += 2) {
+      const x = r.p[j], z = r.p[j + 1];
+      if (zoneOf(x, z) !== i || pointInMulti(water, x, z) || isSolid(x, z)) continue;
+      const d = Math.hypot(x - zn.center[0], z - zn.center[1]);
+      if (!best || d < best.d) best = { x, z, d };
+    }
+    zn.spawn = best ? [r1(best.x), r1(best.z)] : zn.center;
+  });
+  ZONES[zIndex.cite].spawn = spawn; // 게임 시작 위치(퐁뇌프)
+}
+let zstr = "";
+for (let k = 0; k < ZNX * ZNZ; k++) zstr += String.fromCharCode(97 + Math.max(0, zgrid[k]));
+
+// ---------- 지도 이미지 (8스터드 = 1픽셀, 줄마다 반복 길이 압축) ----------
+// 0 땅 1 도로 2 공원 3 물 4 강변 산책로 5 건물 6 랜드마크
+const MPX = 8;
+const MW = Math.ceil((2 * HALF_X) / MPX), MH = Math.ceil((2 * HALF_Z) / MPX);
+const heroRings = heroes.flatMap((h) => h.mp.map((p) => p[0]));
+const heroBB = heroRings.map((r) => bboxOf(r));
+const mapPix = new Uint8Array(MW * MH);
+for (let py = 0; py < MH; py++) for (let px = 0; px < MW; px++) {
+  const x = -HALF_X + (px + 0.5) * MPX, z = -HALF_Z + (py + 0.5) * MPX;
+  const g = gridAt(x, z);
+  let v = g === 2 ? 3 : g === 1 ? 4 : g === 4 ? 1 : g === 3 ? 2 : 0;
+  if (v === 0 || v === 2) {
+    let hero = false;
+    for (let i = 0; i < heroRings.length; i++) {
+      const bb = heroBB[i];
+      if (x >= bb[0] && x <= bb[2] && z >= bb[1] && z <= bb[3] && pointInRing(x, z, heroRings[i])) { hero = true; break; }
+    }
+    if (hero) v = 6;
+    else if (isSolid(x, z)) v = 5;
+  }
+  mapPix[py * MW + px] = v;
+}
+const mapRows = [];
+for (let py = 0; py < MH; py++) {
+  let row = "", px = 0;
+  while (px < MW) {
+    const v = mapPix[py * MW + px];
+    let n = 1;
+    while (px + n < MW && mapPix[py * MW + px + n] === v) n++;
+    row += String.fromCharCode(65 + v) + n.toString(36);
+    px += n;
+  }
+  mapRows.push(row);
+}
+
+// ---------- 스케이트 스팟 (광장 빈자리에 렛지·레일·킥커·매뉴얼 패드) ----------
+const SPOT_ANCHORS = [
+  { id: "parvis_notre_dame", name: "Parvis Notre-Dame", ko: "노트르담 앞 광장", near: () => { const s = slots.find((x) => /Notre_Dame/.test(x.id)); return s && [s.x - 260, s.z]; } },
+  { id: "hotel_de_ville", name: "Place de l'Hotel de Ville", ko: "시청 앞 광장", near: () => { const s = slots.find((x) => x.id === "Hotel_de_ville"); return s && [s.x - 300, s.z + 40]; } },
+  { id: "chatelet", name: "Place du Chatelet", ko: "샤틀레 광장", near: () => { const a = slots.find((x) => x.id === "Theatre_du_Chatelet"), b = slots.find((x) => x.id === "Theatre_de_la_Ville"); return a && b && [(a.x + b.x) / 2, (a.z + b.z) / 2]; } },
+  { id: "saint_michel", name: "Place Saint-Michel", ko: "생미셸 광장", near: () => [-300, 1350] },
+  { id: "saint_sulpice", name: "Place Saint-Sulpice", ko: "생쉴피스 광장", near: () => { const s = slots.find((x) => x.id === "Eglise_Saint_Sulpice"); return s && [s.x + 330, s.z]; } },
+  { id: "pompidou", name: "Place Georges-Pompidou", ko: "퐁피두 광장", near: () => { const s = slots.find((x) => x.id === "Centre_Georges_Pompidou"); return s && [s.x - 230, s.z]; } },
+];
+function clearanceAt(x, z, maxR) {
+  for (let r = 8; r <= maxR; r += 8) {
+    for (let a = 0; a < 16; a++) {
+      const px = x + Math.cos((a / 16) * Math.PI * 2) * r, pz = z + Math.sin((a / 16) * Math.PI * 2) * r;
+      const g = gridAt(px, pz);
+      if ((g !== 0 && g !== 3) || isSolid(px, pz)) return r - 8;
+    }
+  }
+  return maxR;
+}
+const spots = [];
+for (const sp of SPOT_ANCHORS) {
+  const c = sp.near();
+  if (!c) continue;
+  let best = null;
+  for (let r = 0; r <= 260; r += 16) {
+    for (let a = 0; a < (r === 0 ? 1 : 12); a++) {
+      const x = c[0] + Math.cos((a / 12) * Math.PI * 2) * r, z = c[1] + Math.sin((a / 12) * Math.PI * 2) * r;
+      if (Math.abs(x) > HALF_X - 60 || Math.abs(z) > HALF_Z - 60) continue;
+      const g = gridAt(x, z);
+      if ((g !== 0 && g !== 3) || isSolid(x, z)) continue;
+      const cl = clearanceAt(x, z, 64);
+      if (!best || cl > best.cl + 4 || (cl >= best.cl && r < best.r)) best = { x, z, cl, r };
+    }
+    if (best && best.cl >= 64) break;
+  }
+  if (!best || best.cl < 24) { console.log(`스케이트 스팟 ${sp.id}: 빈자리 부족 → 생략`); continue; }
+  const zi = zoneOf(best.x, best.z);
+  spots.push({ id: sp.id, name: sp.name, ko: sp.ko, x: r1(best.x), z: r1(best.z), s: Math.round(Math.min(1, best.cl / 56) * 100) / 100, zone: zi >= 0 ? ZONES[zi].id : undefined });
+}
+console.log(`스케이트 스팟 ${spots.length}개: ${spots.map((s) => s.ko + "(" + s.s + ")").join(", ")}`);
+
+// ---------- 그라인드 선 (클라이언트 스케이트용): 강둑·다리 난간 위. 스팟 레일·렛지와 벤치는 런타임에 더함 ----------
+const grindLines = [];
+for (const p of [...parapets, ...bridgeParapets.map((b) => b.p)]) {
+  const L = Math.hypot(p[2] - p[0], p[3] - p[1]);
+  if (L >= 6) grindLines.push(p[0], p[1], p[2], p[3], 3);
+}
+
+writeFileSync("../src/props/MapInfo.luau", HEADER + "-- 구역·지도 이미지·스케이트 스팟·그라인드 선 (클라이언트·서버 공용)\nreturn " + lua({
+  zoneCell: ZC, zoneNX: ZNX, zoneNZ: ZNZ, zones: ZONES, zoneGrid: zstr,
+  mapScale: MPX, mapW: MW, mapH: MH, mapRows,
+  spots, grindLines,
+}) + "\n");
+stats.zones = ZONES.map((z) => z.ko);
+stats.spots = spots.length;
 writeFileSync("../data/stats.json", JSON.stringify(stats, null, 2));
 writeFileSync(`${outDir}/Terrain.luau`, HEADER + "-- {종류, x0, z0, x1, z1}  1=강변 산책로 2=물 3=잔디 4=도로\nreturn {\n" + terrain.map(lua).join(",\n") + "\n}\n");
 writeFileSync(`${outDir}/Slots.luau`, HEADER + "-- 랜드마크 슬롯: ServerStorage.ParisAssets 안에 같은 id 이름의 Model을 넣으면 회색 박스 대신 배치됩니다.\nreturn {\n" + slots.map(lua).join(",\n") + "\n}\n");
