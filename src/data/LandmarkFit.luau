@@ -13,10 +13,10 @@ return {
 	Institut_de_France = { sizeX = 706.03, sizeZ = 332.95, ox = -2.9, oz = -6.76 }, -- 삼각형 65298
 	La_Samaritaine = { sizeX = 358.48, sizeZ = 206.86, ox = -1.04, oz = -0.31 }, -- 삼각형 57120
 	Palais_de_Justice_de_Paris = { sizeX = 667.03, sizeZ = 648.63, ox = -9.47, oz = 4.33 }, -- 삼각형 74624
-	Palais_du_Louvre = { sizeX = 1185.57, sizeZ = 0, ox = 11.52, oz = 15.75 }, -- 삼각형 115785
-	Pyramide_du_Louvre = { sizeX = 111.39, sizeZ = 0, ox = 0.02, oz = -0.02 }, -- 삼각형 1902
-	Sainte_Chapelle = { sizeX = 125.74, sizeZ = 0, ox = 0.09, oz = 0.31 }, -- 삼각형 68766
-	Theatre_de_la_Ville = { sizeX = 137.8, sizeZ = 0, ox = 0.03, oz = -0.15 }, -- 삼각형 55952
-	Theatre_du_Chatelet = { sizeX = 137.91, sizeZ = 0, ox = 0.48, oz = -0.82 }, -- 삼각형 69726
-	Tour_Saint_Jacques = { sizeX = 40.72, sizeZ = 0, ox = 0.3, oz = 0.32 }, -- 삼각형 53308
+	Palais_du_Louvre = { sizeX = 1185.67, sizeZ = 854.13, ox = 11.57, oz = 15.75 }, -- 삼각형 116051
+	Pyramide_du_Louvre = { sizeX = 111.39, sizeZ = 109.8, ox = 0.02, oz = -0.02 }, -- 삼각형 1902
+	Sainte_Chapelle = { sizeX = 125.74, sizeZ = 53.78, ox = 0.09, oz = 0.31 }, -- 삼각형 68768
+	Theatre_de_la_Ville = { sizeX = 137.97, sizeZ = 144.79, ox = 0.0, oz = -0.19 }, -- 삼각형 56122
+	Theatre_du_Chatelet = { sizeX = 137.91, sizeZ = 276.04, ox = 0.48, oz = -0.86 }, -- 삼각형 69994
+	Tour_Saint_Jacques = { sizeX = 40.72, sizeZ = 37.43, ox = 0.3, oz = 0.32 }, -- 삼각형 53308
 }
