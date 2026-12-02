@@ -29,8 +29,8 @@ JOINTS = {
     "Root": ("HumanoidRootPart", "LowerTorso", (0, 0, 0.35)),
     "Waist": ("LowerTorso", "UpperTorso", (0, 0, 0.42)),
     "Neck": ("UpperTorso", "Head", (0, 0, 0.615)),
-    "LeftShoulder": ("UpperTorso", "LeftUpperArm", (-0.18, 0, 0.55)),
-    "RightShoulder": ("UpperTorso", "RightUpperArm", (0.18, 0, 0.55)),
+    "LeftShoulder": ("UpperTorso", "LeftUpperArm", (-0.176, 0, 0.54)),
+    "RightShoulder": ("UpperTorso", "RightUpperArm", (0.176, 0, 0.54)),
     "LeftElbow": ("LeftUpperArm", "LeftLowerArm", (-0.19, 0, 0.47)),
     "RightElbow": ("RightUpperArm", "RightLowerArm", (0.19, 0, 0.47)),
     "LeftWrist": ("LeftLowerArm", "LeftHand", (-0.19, 0, 0.385)),
@@ -342,7 +342,7 @@ def capsule(seg, name, slot, pts, x=0.0, y=0.0, ball_bottom=True, ball_top=True,
 TORSO = [(0.392, 0.143, 0.105), (0.43, 0.145, 0.106), (0.48, 0.148, 0.107), (0.53, 0.151, 0.107), (0.565, 0.147, 0.101), (0.59, 0.128, 0.09), (0.606, 0.095, 0.072)]
 HIPS = [(0.288, 0.108, 0.086), (0.305, 0.13, 0.096), (0.335, 0.138, 0.1), (0.38, 0.14, 0.102), (0.428, 0.138, 0.101)]
 ARM_X = 0.19
-SHOULDER = (0.18, 0.55)
+SHOULDER = (0.176, 0.54)
 ELBOW_Z, WRIST_Z = 0.47, 0.385
 R_SH, R_EL, R_WR = 0.047, 0.045, 0.041
 LEG_X, HIP_Z, KNEE_Z, ANKLE_Z = 0.072, 0.30, 0.185, 0.078
@@ -356,9 +356,9 @@ def shoulder_balls(slot, grow=0.0015):
         r = R_SH + grow
         out.append(raw(ball("UpperTorso", "sh", slot, (s * SHOULDER[0], 0, SHOULDER[1]), (r, r, r), u=20, v=14)))
         # 소매 머리: 팔 윗부분을 덮는 짧은 통. 몸통에서 팔로 넘어가는 자리가 어깨가 아니라 팔 위에서 부드럽게 끝남
-        out.append(raw(capsule("UpperTorso", "sc", slot, [(0.505, r + 0.0015, s * ARM_X - s * 0.003), (SHOULDER[1], r + 0.001, s * SHOULDER[0])], ball_bottom=False)))
+        out.append(raw(capsule("UpperTorso", "sc", slot, [(0.5, r + 0.0005, s * ARM_X - s * 0.003), (SHOULDER[1], r, s * SHOULDER[0])], ball_bottom=False)))
         # 어깨에서 목 쪽으로 이어지는 비탈
-        out.append(raw(ball("UpperTorso", "tr", slot, (s * 0.118, 0, 0.574), (0.082, 0.066, 0.036), rot=(0, s * 20, 0), u=16, v=10)))
+        out.append(raw(ball("UpperTorso", "tr", slot, (s * 0.112, 0, 0.568), (0.085, 0.07, 0.036), rot=(0, s * 26, 0), u=16, v=10)))
     return out
 
 
@@ -416,8 +416,8 @@ def build_arms():
         cuff = raw(loft(f"{n}LowerArm", "c", "top", [(WRIST_Z - 0.006, R_WR + 0.006, R_WR + 0.006, ax, 0), (WRIST_Z + 0.02, R_WR + 0.0065, R_WR + 0.0065, ax, 0)], segs=16, bulge=0.25))
         fuse(f"{n}LowerArm", "Sleeve", "top", [lower, cuff], voxel=0.003, smooth=4, tris=700)
         # 반소매: 윗팔 위쪽만 소매
-        capsule(f"{n}UpperArm", "ShortSleeve", "top", [(0.512, 0.054, ax - s * 0.002), (0.53, 0.054, ax - s * 0.004), (SHOULDER[1], R_SH + 0.004, sx)], ball_bottom=False)
-        capsule(f"{n}UpperArm", "Skin", "skin", [(ELBOW_Z, R_EL - 0.002, ax), (0.51, 0.045, ax - s * 0.002), (0.54, 0.045, sx)])
+        capsule(f"{n}UpperArm", "ShortSleeve", "top", [(0.512, 0.054, ax - s * 0.002), (0.525, 0.0525, ax - s * 0.004), (SHOULDER[1], R_SH + 0.003, sx)], ball_bottom=False)
+        capsule(f"{n}UpperArm", "Skin", "skin", [(ELBOW_Z, R_EL - 0.002, ax), (0.505, 0.045, ax - s * 0.002), (0.53, 0.045, sx)])
         capsule(f"{n}LowerArm", "Skin", "skin", [(WRIST_Z, R_WR - 0.001, ax), (0.43, 0.042, ax), (ELBOW_Z, R_EL - 0.002, ax)])
         # 손: 손목 구 + 손바닥 + 엄지를 한 덩어리로
         wrist = ball(f"{n}Hand", "w", "skin", (ax, 0, WRIST_Z), (R_WR - 0.002, R_WR - 0.002, R_WR - 0.002), u=14, v=10)
@@ -695,13 +695,12 @@ def build_hats():
     stalk = raw(ball("Head", "s", "hat", (0.035, 0.0, 1.004), (0.012, 0.012, 0.02), u=10, v=8))
     band = raw(loft("Head", "r", "hat", [(0.9, 0.146, 0.135, 0, 0.005), (0.935, 0.138, 0.128, 0.006, 0.005)], segs=24, bulge=0.15))
     fuse("Head", "Beret", "hat", [b, stalk, band], voxel=0.004, smooth=6, tris=2200)
-    # 야구모자: 통과 챙이 이어진 한 덩어리
-    dome = raw(loft("Head", "d", "hat", [(0.855, 0.174, 0.16), (0.9, 0.167, 0.154), (0.945, 0.136, 0.127), (0.972, 0.085, 0.08)], segs=24, bulge=0.5))
-    brim = raw(loft("Head", "b", "hat", [(0.862, 0.118, 0.09, 0, -0.18), (0.878, 0.112, 0.084, 0, -0.176)], segs=20, bulge=0.4))
-    btn = raw(ball("Head", "k", "hat", (0, 0, 1.012), (0.016, 0.016, 0.01), u=10, v=8))
-    cut = wedge([(-0.3, 0.6), (0.3, 0.6), (0.3, 0.856), (-0.3, 0.856)], -0.4, 0.4)
-    fuse("Head", "Cap", "hat", [dome, brim, btn], voxel=0.004, smooth=5, cutters=[cut], tris=2200)
-    bpy.data.objects.remove(cut)
+    # 야구모자: 둥근 통 + 앞으로 뻗은 챙 + 꼭지 단추
+    dome = loft("Head", "d", "hat", [(0.858, 0.175, 0.161), (0.9, 0.169, 0.156), (0.94, 0.142, 0.132), (0.968, 0.092, 0.086)], segs=28, bulge=0.45, cap_bottom=False)
+    brim = loft("Head", "b", "hat", [(0.0, 0.118, 0.1), (0.014, 0.114, 0.096)], segs=24, bulge=0.5)
+    brim.matrix_world = Matrix.Translation((0, -0.165, 0.862)) @ Matrix.Rotation(math.radians(-8), 4, "X")
+    btn = ball("Head", "k", "hat", (0, 0, 1.006), (0.016, 0.016, 0.009), u=10, v=8)
+    join("Head", "Cap", "hat", [dome, brim, btn])
     # 버킷햇
     crown = raw(loft("Head", "c", "hat", [(0.86, 0.174, 0.16), (0.92, 0.16, 0.148), (0.962, 0.13, 0.122)], segs=24, bulge=0.35))
     rim = loft("Head", "r", "hat", [(0.838, 0.258, 0.24), (0.858, 0.228, 0.212), (0.88, 0.176, 0.162)], segs=28, cap_bottom=False, cap_top=False)
@@ -787,10 +786,10 @@ def build_accessories():
 def build_variety():
     """기준 품질에 맞춘 추가 부품: 모자·옷·신발·소품"""
     # 보터(밀짚모자): 납작한 통 + 평평한 챙 + 리본
-    crown = raw(loft("Head", "c", "hat", [(0.872, 0.158, 0.148), (0.94, 0.154, 0.144)], segs=28, power=2.2, bulge=0.12))
-    brim = raw(loft("Head", "b", "hat", [(0.868, 0.252, 0.238), (0.882, 0.252, 0.238)], segs=32, bulge=0.3))
-    fuse("Head", "Boater", "hat", [crown, brim], voxel=0.0034, smooth=3, tris=2400)
-    loft("Head", "BoaterBand", "hat2", [(0.884, 0.161, 0.151), (0.912, 0.16, 0.15)], segs=28, power=2.2, bulge=0.05)
+    crown = loft("Head", "c", "hat", [(0.872, 0.162, 0.152), (0.9, 0.16, 0.15), (0.95, 0.158, 0.148)], segs=28, power=2.2, bulge=0.1)
+    brim = loft("Head", "b", "hat", [(0.866, 0.255, 0.24), (0.874, 0.258, 0.243), (0.882, 0.255, 0.24)], segs=32, bulge=0.2)
+    join("Head", "Boater", "hat", [crown, brim])
+    loft("Head", "BoaterBand", "hat2", [(0.884, 0.1645, 0.1545), (0.912, 0.1635, 0.1535)], segs=28, power=2.2, bulge=0.05)
     # 머리띠 · 리본
     tube("Head", "Headband", "accent", [surf(-90, 0.83, 1.09), surf(-90, 0.9, 1.1), (0, 0.004, 0.972), surf(90, 0.9, 1.1), surf(90, 0.83, 1.09)], 0.012)
     bow = [raw(ball("Head", "b", "accent", (0.1 + s * 0.04, -0.02, 0.965 + abs(s) * 0.004), (0.04, 0.02, 0.03), rot=(0, s * -25, 0), u=14, v=10)) for s in (-1, 1)]
@@ -803,7 +802,7 @@ def build_variety():
     cut = wedge([(0, 0.47), (0.07, 0.64), (-0.07, 0.64)], -0.3, -0.03)
     arm_cuts = []
     for s in (-1, 1):
-        c = ball("UpperTorso", "cut", "none", (s * 0.19, 0, 0.545), (0.06, 0.2, 0.062), u=16, v=12)
+        c = ball("UpperTorso", "cut", "none", (s * 0.19, 0, 0.535), (0.06, 0.2, 0.064), u=16, v=12)
         PARTS[:] = [p for p in PARTS if p[0] is not c]
         arm_cuts.append(c)
     fuse("UpperTorso", "Vest", "vest", [shell], voxel=0.003, smooth=6, cutters=[cut] + arm_cuts, tris=3600)
@@ -1185,7 +1184,8 @@ def assemble(sample, objs_by_key, offset_x, yaw_deg):
     full, under = HAIRS[style]
     if hat:
         names += HATS[hat]
-        names.append(full if hat == "beret" else under)  # 베레모는 머리 위에 얹음
+        # 베레모는 머리 위에 얹지만, 위로 솟은 머리(번·곱슬·양갈래)는 모자 밑 머리로 바꿈
+        names.append(full if hat == "beret" and style in ("short", "bangs", "bob", "long", "longBangs", "wavy", "slick", "buzz") else under)
     else:
         names.append(full)
     root = bpy.data.objects.new("person", None)
