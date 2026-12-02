@@ -9,6 +9,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Ground = require(script.Parent:WaitForChild("Ground"))
+
 local PropClient = {}
 
 local CELL = 96
@@ -125,17 +127,38 @@ function PropClient.Start(catalog, placeholders, data)
 	local function spawnBucket(key: string)
 		local f = Instance.new("Folder")
 		f.Name = key
+		local pending = {}
 		for _, it in buckets[key] do
 			local t = template(it.kind)
 			if t then
 				local m = t:Clone()
-				m:PivotTo(CFrame.new(it.x, it.y, it.z) * CFrame.Angles(0, it.yaw, 0))
+				-- 땅에 놓는 소품(baseY 0)은 실제 바닥 높이에 맞춤 (다리·에셋 바닥에서 묻히지 않게)
+				local gy, found = 0, true
+				if it.y == 0 then
+					gy, found = Ground.At(it.x, it.z)
+				end
+				m:PivotTo(CFrame.new(it.x, it.y + gy, it.z) * CFrame.Angles(0, it.yaw, 0))
 				m.Parent = f
 				PropClient.LiveCount += 1
+				if not found then
+					table.insert(pending, { m = m, it = it }) -- 바닥이 아직 안 불러와졌으면 나중에 다시
+				end
 			end
 		end
 		f.Parent = folder
 		live[key] = f
+		if #pending > 0 then
+			task.delay(3, function()
+				for _, e in pending do
+					if e.m.Parent then
+						local gy, found = Ground.At(e.it.x, e.it.z)
+						if found and math.abs(gy) > 0.05 then
+							e.m:PivotTo(CFrame.new(e.it.x, e.it.y + gy, e.it.z) * CFrame.Angles(0, e.it.yaw, 0))
+						end
+					end
+				end
+			end)
+		end
 	end
 
 	-- 0.4초마다 가까운 칸 확인
