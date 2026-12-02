@@ -13,6 +13,15 @@
     },
     "MaterialService": {
       "$className": "MaterialService",
+      "$properties": {
+        "Use2022Materials": true,
+        "LimestoneName": "ParisPierre",
+        "PavementName": "ParisTrottoir",
+        "AsphaltName": "ParisAsphalte",
+        "CobblestoneName": "ParisPave",
+        "SlateName": "ParisZinc",
+        "MetalName": "ParisMetal"
+      },
       "ParisPierre": {
         "$className": "MaterialVariant",
         "$properties": { "BaseMaterial": "Limestone", "ColorMap": "rbxassetid://138828394936194", "StudsPerTile": 8 }
