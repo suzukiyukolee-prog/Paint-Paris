@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>생제르맹 로세루아 3D 미리보기</title>
+<style>
+  :root {
+    /* 한 화면 3D 뷰어: 모델이 주인공, 왼쪽 위에 작은 정보판 */
+    --bg: #eef0f6; --ink: #1b1e3a; --panel: rgba(255,255,255,.92); --line: rgba(27,30,58,.16); --accent: #ff3d7f;
+    --body: system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    color-scheme: light;
+  }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 var(--body); overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #panel { position: fixed; top: 12px; left: 12px; max-width: min(300px, calc(100% - 24px)); box-sizing: border-box; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; }
+  h1 { font-size: 15px; margin: 0; text-wrap: balance; }
+  #stats { font-size: 12.5px; font-variant-numeric: tabular-nums; opacity: .8; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  button { font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: inherit; cursor: pointer; }
+  button:hover, button:focus-visible { border-color: var(--accent); outline: none; }
+  button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  #hint { position: fixed; bottom: 12px; left: 12px; right: 12px; font-size: 12.5px; opacity: .7; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="panel">
+  <h1>생제르맹 로세루아 성당</h1>
+  <div id="stats">불러오는 중…</div>
+  <div class="row" id="views">
+    <button data-v="front">정면 비스듬히</button>
+    <button data-v="west">정면</button>
+    <button data-v="back">뒤쪽</button>
+    <button data-v="top">위</button>
+  </div>
+  <div class="row">
+    <button id="spin" aria-pressed="true">자동 회전</button>
+    <button id="wire" aria-pressed="false">면 구조 보기</button>
+  </div>
+</div>
+<div id="hint">끌어서 돌리기 · 휠이나 두 손가락으로 확대 · 오른쪽 버튼(두 손가락 끌기)으로 이동</div>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#eef0f6");
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 2000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.8;
+controls.maxPolarAngle = Math.PI / 2 - 0.02;
+
+scene.add(new THREE.HemisphereLight("#ffffff", "#b9b3c9", 1.5));
+const sun = new THREE.DirectionalLight("#fff3dd", 2.2);
+sun.position.set(-60, 90, 70);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 300 });
+sun.shadow.bias = -0.0015;
+scene.add(sun);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(110, 64), new THREE.ShadowMaterial({ opacity: 0.16 }));
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// glTF 좌표: 모델의 X(동서)는 그대로, 위는 Y, 모델의 Y(북)는 -Z
+const center = new THREE.Vector3(35, 12, 3);
+const VIEWS = { front: [-58, 42, 74], west: [-95, 16, 3], back: [125, 48, -62], top: [34, 150, 4] };
+function setView(name) {
+  camera.position.set(...VIEWS[name]);
+  controls.target.copy(center);
+  controls.update();
+}
+setView("front");
+sun.target.position.copy(center);
+scene.add(sun.target);
+ground.position.set(center.x, 0, center.z);
+
+const meshes = [];
+new GLTFLoader().load("Eglise_Saint_Germain_l_Auxerrois.glb", (gltf) => {
+  let tris = 0;
+  gltf.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = o.receiveShadow = true;
+    o.material.map.magFilter = THREE.LinearFilter;
+    tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
+    meshes.push(o);
+  });
+  scene.add(gltf.scene);
+  const size = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3());
+  document.getElementById("stats").textContent =
+    `삼각형 ${Math.round(tris).toLocaleString("ko-KR")}개 · 메시 ${meshes.length}개 · ${size.x.toFixed(0)} × ${size.z.toFixed(0)} × ${size.y.toFixed(0)} m`;
+}, undefined, () => { document.getElementById("stats").textContent = "모델 파일을 불러오지 못했어요. 페이지를 새로 고쳐 보세요."; });
+
+document.getElementById("views").addEventListener("click", (e) => { if (e.target.dataset.v) setView(e.target.dataset.v); });
+const toggle = (id, fn) => document.getElementById(id).addEventListener("click", (e) => {
+  const on = e.currentTarget.getAttribute("aria-pressed") !== "true";
+  e.currentTarget.setAttribute("aria-pressed", on);
+  fn(on);
+});
+toggle("spin", (on) => (controls.autoRotate = on));
+toggle("wire", (on) => meshes.forEach((m) => (m.material.wireframe = on)));
+renderer.domElement.addEventListener("pointerdown", () => {
+  controls.autoRotate = false;
+  document.getElementById("spin").setAttribute("aria-pressed", "false");
+});
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize);
+resize();
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+</script>
+</body>
+</html>

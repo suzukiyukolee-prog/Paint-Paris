@@ -104,6 +104,20 @@ Studio에서 `ServerStorage` 안에 `ParisAssets` 폴더를 만들고 Model 이�
 - 한 칸 삼각형 예산 600 이하. 텍스처는 세 모듈이 한 장(1024)을 같이 쓰기.
 - 모서리를 깎은 모듈과 아르누보 같은 다른 양식은 다음에 추가할 수 있어요.
 
+### 코드로 직접 지은 랜드마크 (Tripo 없이)
+
+장식이 많아 Tripo가 뭉개는 건물은 Blender 파이썬 스크립트로 직접 지어요. 결과물은 `assets/landmarks/<id>.glb`.
+
+| id | 스크립트 | 삼각형 | 메시 |
+|---|---|---|---|
+| `Eglise_Saint_Germain_l_Auxerrois` | `tools/blender/eglise_saint_germain_l_auxerrois.py` | 약 2.4만 | 6개 (가장 큰 것 1.2만) |
+
+- 다시 만들기: `pip install bpy` 후 `python tools/blender/eglise_saint_germain_l_auxerrois.py` (`--render 폴더` 를 붙이면 확인용 그림도 저장)
+- 미리보기: `assets/landmarks/index.html` 을 아무 정적 서버로 열기
+- Studio에 넣기: GLB를 3D Importer로 가져와 Model 이름을 id로 바꾸고 `ServerStorage/ParisAssets` 에 넣기. 정면이 반대로 서면 `YawOffset = 180`
+- 색은 팔레트 텍스처 한 장으로 칠해요(`tools/blender/kit.py` 의 `PALETTE`). 공용 조각(첨두창·첨탑·버팀 아치 등)도 `kit.py` 에 있어 다른 건물에 다시 써요.
+
+
 ---
 
 ## 5. 효과음 — `src/shared/GameConfig.luau`의 `Sounds`
