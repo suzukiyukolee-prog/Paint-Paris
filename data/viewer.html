@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paint Paris 맵 미리보기</title>
+<style>
+  :root { --bg:#dcd6ca; --fg:#1b1530; --panel:rgba(255,252,246,.9); --line:rgba(27,21,48,.18); --accent:#ff3d7f; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#15131d; --fg:#f3efe6; --panel:rgba(27,21,48,.88); --line:rgba(243,239,230,.2); } }
+  :root[data-theme="dark"] { --bg:#15131d; --fg:#f3efe6; --panel:rgba(27,21,48,.88); --line:rgba(243,239,230,.2); }
+  html, body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--fg); font:14px/1.4 system-ui, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; }
+  canvas { display:block; }
+  #ui { position:fixed; top:12px; left:12px; width:270px; max-height:calc(100% - 60px); overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px; display:grid; gap:8px; box-sizing:border-box; }
+  #ui h1 { font-size:15px; margin:0; }
+  #stats { font-size:12px; opacity:.8; font-variant-numeric:tabular-nums; }
+  .row { display:flex; flex-wrap:wrap; gap:6px; }
+  button { font:inherit; font-size:13px; padding:5px 9px; border-radius:8px; border:1px solid var(--line); background:transparent; color:inherit; cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  label { font-size:13px; display:flex; gap:6px; align-items:center; }
+  #places { display:grid; gap:4px; }
+  #places button { text-align:left; }
+  #hint { position:fixed; bottom:10px; left:12px; right:12px; font-size:12px; opacity:.75; }
+  #loading { position:fixed; inset:0; display:grid; place-items:center; font-size:16px; }
+  @media (max-width:600px) { #ui { width:auto; right:12px; max-height:45%; } }
+</style>
+</head>
+<body>
+<div id="loading">맵 데이터 불러오는 중…</div>
+<div id="ui" hidden>
+  <h1>Paint Paris · 센강 맵</h1>
+  <div id="stats"></div>
+  <div class="row">
+    <button id="overview">전체 보기</button>
+    <button id="street">퐁뇌프 거리 시점</button>
+  </div>
+  <label><input type="checkbox" id="roofs" checked> 블록 지붕 표시 <span style="opacity:.6">(로블록스 기본값은 꺼짐)</span></label>
+  <div style="font-size:12px;opacity:.7">랜드마크 슬롯으로 이동</div>
+  <div id="places"></div>
+</div>
+<div id="hint">왼쪽 드래그 회전 · 오른쪽 드래그 이동 · 휠 확대 · 같은 데이터로 그린 근사 화면이에요(로블록스 실제 렌더 아님). 지도 데이터 © OpenStreetMap contributors (ODbL)</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const d = await (await fetch("viewer.json")).json();
+const L = d.meta.levels;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const sky = new THREE.Color(0xc9d6e3);
+scene.background = sky;
+scene.fog = new THREE.Fog(sky, 2500, 11000);
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 1, 30000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.495;
+
+scene.add(new THREE.HemisphereLight(0xfff4e2, 0x8a8070, 1.1));
+const sun = new THREE.DirectionalLight(0xffe2b8, 1.6);
+sun.position.set(-2000, 2600, 1400);
+scene.add(sun);
+
+// ---------- 지면 (4스터드 격자: 0=보도 1=강변 산책로 2=물 3=잔디 4=도로) ----------
+const g = d.grid;
+const grid = Uint8Array.from(atob(g.b64), (c) => c.charCodeAt(0));
+function gridTexture(colorOf) {
+  const data = new Uint8Array(g.nx * g.nz * 4);
+  for (let iz = 0; iz < g.nz; iz++)
+    for (let ix = 0; ix < g.nx; ix++) {
+      const c = colorOf(grid[iz * g.nx + ix]);
+      const o = ((g.nz - 1 - iz) * g.nx + ix) * 4; // 텍스처 아래쪽 = 남쪽(+Z)
+      data[o] = c[0]; data[o + 1] = c[1]; data[o + 2] = c[2]; data[o + 3] = c[3];
+    }
+  const t = new THREE.DataTexture(data, g.nx, g.nz, THREE.RGBAFormat);
+  t.magFilter = THREE.NearestFilter;
+  t.minFilter = THREE.LinearFilter;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.needsUpdate = true;
+  return t;
+}
+function groundPlane(tex, y) {
+  const geo = new THREE.PlaneGeometry(g.nx * g.cell, g.nz * g.cell);
+  geo.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5 }));
+  m.position.set(g.x0 + (g.nx * g.cell) / 2, y, g.z0 + (g.nz * g.cell) / 2);
+  scene.add(m);
+}
+const COL = { 0: [196, 189, 176, 255], 3: [112, 150, 82, 255], 4: [72, 74, 80, 255] };
+groundPlane(gridTexture((v) => COL[v] || [0, 0, 0, 0]), L.street);
+groundPlane(gridTexture((v) => (v === 1 ? [150, 141, 126, 255] : [0, 0, 0, 0])), L.berge);
+{
+  const geo = new THREE.PlaneGeometry(g.nx * g.cell, g.nz * g.cell);
+  geo.rotateX(-Math.PI / 2);
+  const water = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x3e6062 }));
+  water.position.set(0, L.water, 0);
+  scene.add(water);
+}
+
+// ---------- 상자 여러 개를 한 번에 (InstancedMesh) ----------
+const unitBox = new THREE.BoxGeometry(1, 1, 1);
+function boxes(list, material) {
+  const mesh = new THREE.InstancedMesh(unitBox, material, list.length);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3();
+  list.forEach((b, i) => {
+    q.setFromEuler(e.set(0, b.yaw, 0));
+    m.compose(p.set(b.x, b.y, b.z), q, s.set(b.sx, b.sy, b.sz));
+    mesh.setMatrixAt(i, m);
+    if (b.color) mesh.setColorAt(i, b.color);
+  });
+  scene.add(mesh);
+  return mesh;
+}
+// 선분 벽 → 상자 (로블록스 빌더와 같은 규칙: 양 끝 t/2 연장)
+function wallBox(ax, az, bx, bz, y0, y1, t, color) {
+  const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
+  return { x: (ax + bx) / 2, y: (y0 + y1) / 2, z: (az + bz) / 2, sx: t, sy: y1 - y0, sz: len + t, yaw: Math.atan2(dx, dz), color };
+}
+const FACADES = [0xe9dfc9, 0xe3d5ba, 0xefe6d2, 0xddd0b6].map((c) => new THREE.Color(c));
+const hash01 = (x, z) => {
+  let n = Math.floor(x * 7.13 + z * 3.71);
+  n = ((n * 1103515245 + 12345) % 2147483648 + 2147483648) % 2147483648;
+  return n / 2147483648;
+};
+
+const blockWalls = [];
+for (const b of d.blocks)
+  for (let i = 0; i < b.w.length; i += 5)
+    blockWalls.push(wallBox(b.w[i], b.w[i + 1], b.w[i + 2], b.w[i + 3], 0, b.w[i + 4], 1.5, FACADES[Math.floor(hash01(b.w[i], b.w[i + 1]) * 4) % 4]));
+boxes(blockWalls, new THREE.MeshLambertMaterial());
+
+const heroWalls = [];
+for (const b of d.heroes)
+  for (let i = 0; i < b.w.length; i += 5)
+    heroWalls.push(wallBox(b.w[i], b.w[i + 1], b.w[i + 2], b.w[i + 3], b.m || 0, b.w[i + 4], 1.5));
+boxes(heroWalls, new THREE.MeshLambertMaterial({ color: 0xc9b68c }));
+
+const quay = d.river.quayWalls.map((q) => wallBox(q[0], q[1], q[2], q[3], L.berge, 0, 3));
+const parapets = d.river.parapets.map((q) => wallBox(q[0], q[1], q[2], q[3], 0, 3, 1.5));
+boxes([...quay, ...parapets], new THREE.MeshLambertMaterial({ color: 0xcdc4b0 }));
+
+const decks = d.river.decks.map((dk) => {
+  const [ax, az, bx, bz] = dk.p;
+  const b = wallBox(ax, az, bx, bz, -3, 0, dk.w);
+  b.sz += 2 - dk.w; // 길이 = len + 2
+  return b;
+});
+boxes(decks, new THREE.MeshLambertMaterial({ color: 0xd6ccb6 }));
+
+const ramps = d.river.ramps.map((r) => {
+  const top = new THREE.Vector3(r.a[0], 0, r.a[1]), bot = new THREE.Vector3(r.b[0], L.berge, r.b[1]);
+  const o = new THREE.Object3D();
+  o.position.copy(top).add(bot).multiplyScalar(0.5);
+  o.lookAt(bot);
+  o.translateY(-0.5);
+  o.scale.set(10, 1, top.distanceTo(bot));
+  o.updateMatrix();
+  return o.matrix.clone();
+});
+{
+  const mesh = new THREE.InstancedMesh(unitBox, new THREE.MeshLambertMaterial({ color: 0xaaa091 }), ramps.length);
+  ramps.forEach((m, i) => mesh.setMatrixAt(i, m));
+  scene.add(mesh);
+}
+
+// ---------- 평평한 다각형 (지붕·다리 상판) ----------
+function flatMesh(items, color, y) {
+  const pos = [];
+  for (const it of items) {
+    const flat = Array.isArray(it.r[0]) ? it.r.flat() : it.r;
+    const h = y ?? it.h;
+    for (const i of it.t) pos.push(flat[(i - 1) * 2], h, flat[(i - 1) * 2 + 1]);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }));
+  scene.add(mesh);
+  return mesh;
+}
+const blockRoofs = flatMesh(d.blocks.filter((b) => b.t.length), 0x6e7b8b);
+flatMesh(d.heroes.filter((b) => b.t.length), 0x5f6b78);
+flatMesh(d.river.shapes, 0xd6ccb6, 0.05);
+
+// 시작 지점 표시
+{
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, 1, 24), new THREE.MeshBasicMaterial({ color: 0xff3d7f }));
+  m.position.set(d.meta.spawn[0], 0.6, d.meta.spawn[1]);
+  scene.add(m);
+}
+
+// ---------- UI ----------
+const s = d.stats;
+document.getElementById("stats").innerHTML =
+  `블록 ${s.blocks}개 · 랜드마크 조각 ${s.heroShapes}개<br>로블록스 파트 약 ${s.partsDefault.toLocaleString()}개 (지붕 모두 켜면 ${s.partsWithAllRoofs.toLocaleString()})`;
+document.getElementById("roofs").onchange = (e) => (blockRoofs.visible = e.target.checked);
+
+function fly(pos, target) {
+  camera.position.copy(pos);
+  controls.target.copy(target);
+  controls.update();
+}
+const overview = () => fly(new THREE.Vector3(0, 3800, 3400), new THREE.Vector3(0, 0, 0));
+document.getElementById("overview").onclick = overview;
+document.getElementById("street").onclick = () => {
+  const [x, z] = d.meta.spawn;
+  fly(new THREE.Vector3(x, 7, z + 20), new THREE.Vector3(x + 120, 10, z - 140));
+};
+const places = document.getElementById("places");
+for (const sl of [...d.slots].sort((a, b) => a.name.localeCompare(b.name, "fr"))) {
+  const btn = document.createElement("button");
+  btn.textContent = sl.name;
+  btn.onclick = () => {
+    const r = Math.max(sl.sx, sl.sz, sl.h * 2) * 1.4;
+    fly(new THREE.Vector3(sl.x + r * 0.7, sl.h + r * 0.45, sl.z + r * 0.7), new THREE.Vector3(sl.x, sl.h * 0.4, sl.z));
+  };
+  places.appendChild(btn);
+}
+
+overview();
+document.getElementById("loading").remove();
+document.getElementById("ui").hidden = false;
+
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+renderer.setAnimationLoop(() => {
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

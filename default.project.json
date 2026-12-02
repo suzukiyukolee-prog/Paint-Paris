@@ -1,0 +1,31 @@
+{
+  "name": "paint-paris",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "ParisShared": {
+        "$path": "src/shared"
+      }
+    },
+    "ServerStorage": {
+      "ParisMapData": {
+        "$path": "src/data"
+      }
+    },
+    "ServerScriptService": {
+      "ParisMap": {
+        "$path": "src/server"
+      },
+      "ParisGame": {
+        "$path": "src/game"
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "ParisClient": {
+          "$path": "src/client"
+        }
+      }
+    }
+  }
+}

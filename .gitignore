@@ -1,0 +1,19 @@
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/
+
+# Claude 앱 로컬 설정
+.claude/
+
+# tools 의존성 (cd tools && npm install)
+tools/node_modules/
+
+# OSM 원본 9.6MB (cd tools && node fetch_osm.mjs 로 다시 받음)
+data/osm_raw.json
+
+# 다시 만들 수 있는 결과물
+#   out/            → rojo build / lune run tests/build_map.luau
+#   data/viewer.json, preview.svg, stats.json → cd tools && node convert.mjs
+out/
+data/viewer.json
+data/preview.svg
+data/stats.json

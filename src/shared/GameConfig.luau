@@ -1,0 +1,104 @@
+--[[
+	게임 수치. 원본 웹 게임의 값(미터 단위)을 그대로 쓰고 M(=3)을 곱해 스터드로 바꿉니다.
+	괄호 안 주석이 원본 값입니다.
+]]
+local M = 3 -- 1m = 3스터드
+
+return {
+	M = M,
+
+	Skate = {
+		MaxSpeed = 13 * M, -- (13 m/s)
+		BoostSpeed = 22 * M, -- (22 m/s)
+		SprayMaxSpeed = 7 * M, -- 칠하는 중 최고속도 (7 m/s)
+		Accel = 15 * M, -- (15 m/s²)
+		BoostAccel = 30 * M, -- (30 m/s²)
+		Brake = 28 * M, -- 앞으로 가다 S (28 m/s²)
+		ReverseAccel = 8 * M, -- 멈춘 뒤 S (8 m/s²)
+		ReverseMax = 4 * M, -- 후진 최고 (4 m/s)
+		CoastDamping = 0.7, -- 손 떼면 초당 감속 비율 (0.7)
+		OverSpeedDecel = 24 * M, -- 최고속도 넘었을 때 줄어드는 속도 (24 m/s²)
+		BoostDrain = 0.32, -- 부스트 게이지 초당 소모 (0.32)
+		BoostRegen = 0.11, -- 초당 회복 (0.11)
+		TurnRate = 2.7, -- 회전 (2.7 rad/s)
+		TurnSpeedLoss = 0.055, -- 빠를수록 덜 돎 (속도 m/s × 0.055, 최대 22 m/s 기준)
+		TurnSmoothing = 10,
+		JumpVelocity = 7.2 * M, -- (7.2 m/s)
+		Gravity = 22 * M, -- (22 m/s²) → workspace.Gravity
+	},
+
+	Camera = {
+		Back = 6.5 * M, -- 뒤 거리 (6.5m + 속도비율×2.5m)
+		BackSpeed = 2.5 * M,
+		Up = 3.3 * M, -- 높이 (3.3m + 속도비율×0.6m)
+		UpSpeed = 0.6 * M,
+		Fov = 65, -- 시야각 (65° + 속도비율×12°)
+		FovSpeed = 12,
+	},
+
+	Paint = {
+		Cell = 1.5, -- 칸 크기 0.5m (원본 CELL 12px / 24px per m)
+		Reach = 5.2 * M, -- 칠할 수 있는 거리 (5.2m)
+		PaintHeight = 15, -- 바닥에서 이 높이(스터드)까지만 칠함 (1층 셔터·강둑 벽)
+		BrushRadius = { 0.75, 1.4, 2.3 }, -- 굵기 Q/E (원본 9·17·28px → 칸 단위)
+		ClaimCells = 20, -- 벽 점령 (20칸)
+		CellScore = 5, -- 칸당 (+5)
+		ClaimScore = 300, -- 점령 (+300)
+		TagCooldown = 3, -- F 태그 (3초)
+		TagNoiseRadius = 20 * M, -- 태그 소리 들리는 거리 (20m)
+		TagSearchTime = 6, -- (6초)
+		TagHeight = { 1.7 * M * 0.75, 1.7 * M * 1.5, 1.7 * M * 2.25 }, -- 글자 높이 (1.7m × 굵기 단계 × 0.75)
+		TagWords = { "WOW", "YO!", "ZAP", "NEON", "LUV", "KAPOW", "CITY", "FLY", "POP!", "GLOW", "PARIS", "OUI!" },
+		Palette = {
+			Color3.fromRGB(255, 61, 127),
+			Color3.fromRGB(255, 210, 63),
+			Color3.fromRGB(63, 214, 224),
+			Color3.fromRGB(124, 240, 107),
+			Color3.fromRGB(166, 107, 255),
+			Color3.fromRGB(255, 138, 61),
+			Color3.fromRGB(255, 255, 255),
+			Color3.fromRGB(27, 21, 48),
+		},
+		SendInterval = 0.08, -- 칠한 칸 묶어서 보내는 간격
+		RateLimit = 60, -- 서버: 초당 붓 중심점 허용 수
+		RenderDistance = 350, -- 이 거리 안의 벽만 칠한 자국 표시
+		RenderHide = 450,
+	},
+
+	Cops = {
+		ViewRange = 24 * M, -- 시야 (24m)
+		ViewHalfAngle = 0.85, -- 좌우 각도 (0.85 rad ≈ 49°)
+		ViewNear = 2.5 * M, -- 이 안이면 뒤도 보임 (2.5m)
+		HeatLoudGain = 0.32, -- 시야 안에서 칠할 때 초당 수배 (+0.32, 최대 5)
+		HeatMax = 5,
+		CoolDelay = 5, -- 안 보인 지 5초 지나면
+		HeatDecay = 0.38, -- 초당 수배 감소 (0.38)
+		EscapeBonus = 250, -- 따돌리면 최고 단계 × 250점
+		ChaseSpeed = 9.6 * M, -- 추격 (9.6 + 0.7×수배 m/s)
+		ChasePerHeat = 0.7 * M,
+		SearchSpeed = 6.5 * M, -- (6.5 m/s)
+		ReturnSpeed = 4 * M, -- (4 m/s)
+		PatrolSpeed = 3 * M, -- (3 m/s)
+		LostTime = 1.2, -- 놓친 뒤 1.2초면 수색으로
+		SearchTime = 7,
+		SearchRetry = 5,
+		SpawnSearchTime = 8,
+		WanderRadius = 7 * M,
+		WanderEvery = 1.6,
+		BustDistance = 1.25 * M + 0.5, -- (1.25m) + 몸 두께 보정
+		BustJumpClear = 1.4 * M, -- 이만큼 떠 있으면 못 잡음 (1.4m)
+		BustFine = 0.3, -- 벌금 30%
+		BustTime = 2.4,
+		RadioHeat = 2, -- 수배 2 이상이면 무전
+		RadioRange = 45 * M, -- (45m)
+		RadioSearchTime = 7,
+		BaseCount = 5, -- 경찰 수 5 + 2×수배, 최대 15
+		PerHeat = 2,
+		MaxCount = 15,
+		SpawnInterval = 2.5,
+		SpawnMinDist = 45 * M, -- 플레이어에게서 45m 밖에서 생성
+		SpawnMaxDist = 160 * M, -- 맵이 넓어서 추가: 너무 먼 곳에는 생성하지 않음
+		RelocateDist = 250 * M, -- 모든 플레이어에게서 이보다 멀면 근처로 옮김
+		TickRate = 10, -- 서버 경찰 판단 초당 횟수
+	},
+}
