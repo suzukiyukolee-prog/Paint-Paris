@@ -25,6 +25,10 @@ H_D = 27.0  # 아르데코 처마
 H_N = 26.0  # 아르누보 처마
 TOWERS = [((-53.76, -12.57), (-0.81, -0.586)), ((-50.39, 28.74), (-0.675, 0.7375))]  # (중심, 바깥 방향)
 TR = 5.0
+SX, SY = 0.983, 0.972  # 차양·처마가 튀어나오는 만큼 몸통을 살짝 줄여 슬롯 상자에 맞춤
+DECO = [(x * SX, y * SY) for x, y in DECO]
+NOUV = [(x * SX, y * SY) for x, y in NOUV]
+TOWERS = [((x * SX, y * SY), n) for (x, y), n in TOWERS]
 
 
 def inset(poly, d):
@@ -130,6 +134,7 @@ def deco_wall(p, M, u0, bays, door=None):
         if not bw:
             break
         uc = u + bw / 2
+        u += bw
         W = bw - 2.3
         is_door = door == k
         shop(p, M, uc, W, is_door)
@@ -272,10 +277,11 @@ def towers(p):
         prism(p, cx, cy, 39.2, 40.4, 0.16, "gold", 6, r1=0.05)
 
 
-def flower(p, M, uc, vc, r, w=-0.2):
+def flower(p, M, uc, vc, r, w=-0.2, halo=True):
     extrude(p, M, kit.circle(uc, vc, r, 8), w, 0.1, "pink")
     extrude(p, M, kit.circle(uc, vc, r * 0.42, 6), w - 0.1, 0.1, "gold")
-    ring(p, M, uc, vc, r * 1.2, r * 1.5, w + 0.06, 0.1, "gold", 10)
+    if halo:
+        ring(p, M, uc, vc, r * 1.2, r * 1.5, w + 0.06, 0.1, "gold", 10)
 
 
 def nouveau_wall(p, M, L, n, door=None):
@@ -325,11 +331,11 @@ def nouveau_wall(p, M, L, n, door=None):
         for v in (12.4, 16.0, 19.6):
             lbox(p, M, uc - W / 2, uc + W / 2, v - 0.1, v + 0.1, -0.16, 0.2, "green")
         for s in (-1, 1):  # 아치 어깨의 꽃
-            flower(p, M, uc + s * (W / 2 - 0.55), 21.6, 0.42, w=-0.12)
+            flower(p, M, uc + s * (W / 2 - 0.55), 21.6, 0.42, w=-0.12, halo=False)
         # 위 꽃무늬 띠
         flower(p, M, uc, 23.75, 0.55)
         for s in (-1, 1):
-            flower(p, M, uc + s * W * 0.33, 23.75, 0.36)
+            flower(p, M, uc + s * W * 0.33, 23.75, 0.36, halo=False)
 
 
 def nouveau(pa, pb, pc, pr):

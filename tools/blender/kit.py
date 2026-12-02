@@ -298,10 +298,10 @@ BLOCK = {  # 색마다 줄눈 무늬: (가로 칸, 세로 칸, 줄 굵기, 줄 �
 TEXTURES = {
     "stone": ("stone.png", 3.4),
     "shade": ("stone.png", 3.4),
-    "roof": ("roof.png", 2.0),
+    "roof": ("roof.png", 3.0),
     "zinc": ("zinc.png", 2.5),
     "lead": ("lead.png", 3.0),
-    "glass": ("glass.png", 1.8),
+    "glass": ("glass.png", 2.8),
     "pink": ("door.png", 1.6),
     "green": ("iron.png", 2.0),
 }
