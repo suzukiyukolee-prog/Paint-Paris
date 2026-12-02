@@ -37,13 +37,26 @@ return {
 	},
 
 	Paint = {
-		Cell = 1.5, -- 칸 크기 0.5m (원본 CELL 12px / 24px per m)
-		Reach = 5.2 * M, -- 칠할 수 있는 거리 (5.2m)
-		PaintHeight = 13.5, -- 바닥에서 이 높이(스터드)까지만 칠함 (1층 셔터·강둑 벽, 처마 띠 아래)
-		BrushRadius = { 0.75, 1.4, 2.3 }, -- 굵기 Q/E (원본 9·17·28px → 칸 단위)
-		ClaimCells = 20, -- 벽 점령 (20칸)
-		CellScore = 5, -- 칸당 (+5)
-		ClaimScore = 300, -- 점령 (+300)
+		Reach = 5.2 * M, -- 칠할 수 있는 거리 (5.2m). 모든 벽·높이 OK, 손이 닿아야 함
+		-- 스프레이 v2 (그림판)
+		PixelsPerStud = 24, -- 그림판 해상도 (1픽셀 ≈ 1.4cm)
+		PixelsPerStudMobile = 12,
+		CanvasDistance = 180, -- 이 거리 안의 그림만 그림판으로 그림
+		CanvasHide = 240,
+		MaxCanvases = 48, -- 동시에 만드는 그림판 수 (메모리)
+		MaxCanvasesMobile = 16,
+		CanvasOffset = 0.2, -- 벽 면에서 띄우는 거리 (창 0.12·셔터 0.1 앞, 층 띠·처마·발코니 뒤)
+		CanvasFlipX = false, -- 그림이 좌우로 뒤집혀 보이면 true
+		PointRate = 600, -- 서버: 초당 받는 점 수
+		MaxSegNumbers = 240, -- 한 번에 보내는 숫자 수 (점 120개)
+		MaxStrokeNumbers = 12000, -- 획 하나 최대 (점 6,000개)
+		MaxStrokesPerSide = 3000, -- 벽 한 면 최대 획 수
+		MaxPointsPerSide = 250000,
+		UndoWindow = 90, -- 이 초 안에 그린 내 획만 되돌리기
+		SendInterval = 0.05,
+		DefaultNozzle = 2,
+		DefaultSpread = 0.3,
+		ArtCenterHeight = 6,
 		TagCooldown = 3, -- F 태그 (3초)
 		TagNoiseRadius = 20 * M, -- 태그 소리 들리는 거리 (20m)
 		TagSearchTime = 6, -- (6초)
@@ -56,13 +69,47 @@ return {
 			Color3.fromRGB(124, 240, 107),
 			Color3.fromRGB(166, 107, 255),
 			Color3.fromRGB(255, 138, 61),
-			Color3.fromRGB(255, 255, 255),
-			Color3.fromRGB(27, 21, 48),
+			Color3.fromRGB(255, 244, 224), -- 크림(흰색 역할)
+			Color3.fromRGB(27, 30, 58), -- 남색(검은색 역할)
 		},
-		SendInterval = 0.08, -- 칠한 칸 묶어서 보내는 간격
-		RateLimit = 60, -- 서버: 초당 붓 중심점 허용 수
-		RenderDistance = 350, -- 이 거리 안의 벽만 칠한 자국 표시
-		RenderHide = 450,
+	},
+
+	-- 작품·좋아요
+	Art = {
+		MinArea = 6, -- 이 넓이(스터드²) 이상이어야 작품
+		AreaFull = 60, -- 품질 계산: 이 넓이면 크기 만점
+		ColorsFull = 5, -- 색 5가지면 색 만점
+		StrokesFull = 40,
+		LikeDistance = 80, -- 좋아요 누를 수 있는 거리
+		PlayerLikeScore = 150, -- 플레이어 좋아요 한 번
+		TourLikeScore = 40, -- 관광객 좋아요 한 번
+		TourTick = 6, -- 관광객 반응 확인 간격(초)
+		TourBaseChance = 0.08, -- 품질 1.0 작품이 한 번 확인 때 좋아요 받을 확률
+		TourSoftCap = 8, -- 관광객 좋아요가 이만큼 쌓이면 확률 절반
+		TourLikeCap = 60,
+	},
+
+	-- 스케이트 기술 (TrickMath 와 함께)
+	Tricks = {
+		OllieMin = 5.2 * M * 0.85, -- 짧게 누른 오리 점프 속도
+		OllieMax = 7.2 * M * 1.25, -- 꾹 눌렀다 뗀 오리
+		ChargeTime = 0.4,
+		AirSpinRate = 9, -- 공중 A/D 회전 (rad/s)
+		FlipTime = 0.42, -- 플립 한 번 걸리는 시간
+		GrindSnap = 2.8, -- 이 거리 안 난간으로 붙음
+		GrindMinSpeed = 18,
+		GrindFriction = 2, -- 초당 감속
+		BalanceDrift = 1.6, -- 균형이 흔들리는 세기
+		BalanceFix = 3.2, -- A/D 로 바로잡는 세기
+		WallrideTime = 0.9,
+		SpecialFull = 6000, -- 이만큼 확정하면 특수기 게이지 가득
+		SpecialTime = 10, -- 특수기 동안 기술 점수 2배
+		BailTime = 1.3,
+		BankRateLimit = 400000, -- 서버: 1분에 받는 기술 점수 상한
+	},
+
+	Travel = {
+		MetroRange = 20, -- 지하철 입구 이 거리 안에서 G 로 이동
 	},
 
 	Facade = {

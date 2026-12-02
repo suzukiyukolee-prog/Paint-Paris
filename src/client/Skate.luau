@@ -1,7 +1,11 @@
 --[[
-	스케이트 조작 + 추적 카메라 (원본처럼 A/D 회전, W 가속, S 브레이크, Shift 부스트, Space 점프)
-	키보드·패드·모바일 조이스틱 입력은 로블록스 기본 ControlModule 에서 읽고,
-	실제 이동은 매 프레임 Humanoid:Move 로 덮어씁니다.
+	스케이트: 이동(원본 공식) + 기술 + 추적 카메라
+	땅: W 가속 · S 브레이크 · A/D 방향 · Shift 부스트 · Ctrl 매뉴얼(균형 A/D)
+	오리: Space 를 누르고 있다가 떼면 점프 (오래 누를수록 높이)
+	공중: A/D 회전(180·360·540·720) · Z 킥플립 · X 힐플립 · C 팝 쇼빗 · V 360 플립 · Shift 그랩
+	그라인드: 난간·벤치·레일·렛지 위로 떨어지면 자동으로 붙음, A/D 로 균형, Z 보드슬라이드 · X 노즈그라인드, Space 로 뛰어내림
+	월라이드: 공중에서 빠르게 벽에 닿으면 잠깐 벽을 탐
+	착지: 보드가 진행 방향(또는 뒤)과 맞아야 성공. 플립이 덜 끝났거나 비뚤면 넘어짐 → 콤보 사라짐
 ]]
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -11,22 +15,97 @@ local Workspace = game:GetService("Workspace")
 local Skate = {
 	state = { speed = 0, heading = 0, turn = 0, boost = 1 },
 	boosting = false,
-	spraying = false, -- PaintClient 가 켬 (칠하는 중엔 최고속도 7 m/s)
+	spraying = false, -- 스프레이 중엔 최고속도 7 m/s
 	boostHeld = false, -- 모바일/패드 부스트 버튼
 	root = nil :: BasePart?,
+	enabled = false, -- 시작 화면에서 "시작하기"를 누르면 켜짐
+	lockMove = false, -- 정밀 모드 등에서 이동 멈춤
+	cameraOverride = nil :: ((number) -> CFrame)?, -- 다른 카메라(시작 화면·정밀 모드)
+	shake = 0,
+	-- 기술 상태 (HUD 가 읽음)
+	mode = "ground", -- ground | air | grind | manual | wallride | bail
+	combo = nil :: any, -- TrickMath 콤보
+	comboText = "",
+	comboPoints = 0,
+	balance = 0, -- -1 ~ 1 (그라인드·매뉴얼)
+	special = 0, -- 0 ~ 1
+	specialUntil = 0,
+	charge = 0, -- 오리 힘 0 ~ 1
+	onBank = nil :: ((number, string) -> ())?, -- (점수, 이름) 확정 때
+	onBail = nil :: (() -> ())?,
+	onImpact = nil :: ((number) -> ())?,
+	trickInput = nil :: ((string) -> ())?, -- 모바일 버튼용
 }
 
-function Skate.Start(GameConfig, SkateMath)
+function Skate.Start(GameConfig, SkateMath, TrickMath, MapInfo, SpotLayout, PropData, Remotes)
 	local player = Players.LocalPlayer
-	local S, CAM = GameConfig.Skate, GameConfig.Camera
+	local S, CAM, T = GameConfig.Skate, GameConfig.Camera, GameConfig.Tricks
 	local controls = require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule") :: ModuleScript):GetControls()
 	local camera = Workspace.CurrentCamera
 	local state = Skate.state
 
+	------------------------------------------------------------------ 그라인드 선 (강둑·다리 난간 + 스팟 + 벤치)
+	type Line = { ax: number, az: number, bx: number, bz: number, y: number, len: number, dx: number, dz: number }
+	local lines: { Line } = {}
+	local function addLine(ax, az, bx, bz, y)
+		local len = math.sqrt((bx - ax) ^ 2 + (bz - az) ^ 2)
+		if len > 2 then
+			table.insert(lines, { ax = ax, az = az, bx = bx, bz = bz, y = y, len = len, dx = (bx - ax) / len, dz = (bz - az) / len })
+		end
+	end
+	local g = MapInfo.grindLines or {}
+	for i = 1, #g - 4, 5 do
+		addLine(g[i], g[i + 1], g[i + 2], g[i + 3], g[i + 4])
+	end
+	for _, spot in MapInfo.spots or {} do
+		for _, l in SpotLayout.GrindLines(spot) do
+			addLine(l[1], l[3], l[4], l[5], l[2])
+		end
+	end
+	local benches = PropData.bench or {}
+	for i = 1, #benches - 2, 3 do
+		local x, z, yaw = benches[i], benches[i + 1], benches[i + 2]
+		local cx, cz = math.cos(yaw) * 2.5, -math.sin(yaw) * 2.5
+		addLine(x - cx, z - cz, x + cx, z + cz, 1.45)
+	end
+	-- 64스터드 칸으로 묶기
+	local LB = 64
+	local lineBuckets: { [string]: { number } } = {}
+	for i, l in lines do
+		local x0, x1 = math.min(l.ax, l.bx) - 4, math.max(l.ax, l.bx) + 4
+		local z0, z1 = math.min(l.az, l.bz) - 4, math.max(l.az, l.bz) + 4
+		for gx = math.floor(x0 / LB), math.floor(x1 / LB) do
+			for gz = math.floor(z0 / LB), math.floor(z1 / LB) do
+				local k = gx .. "," .. gz
+				lineBuckets[k] = lineBuckets[k] or {}
+				table.insert(lineBuckets[k], i)
+			end
+		end
+	end
+	local function nearestLine(pos: Vector3): (Line?, number, number)
+		local best, bestD, bestT = nil, math.huge, 0
+		for _, i in lineBuckets[math.floor(pos.X / LB) .. "," .. math.floor(pos.Z / LB)] or {} do
+			local l = lines[i]
+			local t = math.clamp(((pos.X - l.ax) * l.dx + (pos.Z - l.az) * l.dz) / l.len, 0, 1)
+			local px, pz = l.ax + (l.bx - l.ax) * t, l.az + (l.bz - l.az) * t
+			local d = math.sqrt((pos.X - px) ^ 2 + (pos.Z - pz) ^ 2)
+			if d < bestD then
+				best, bestD, bestT = l, d, t
+			end
+		end
+		return best, bestD, bestT
+	end
+
+	------------------------------------------------------------------ 캐릭터
 	local hum: Humanoid?, root: BasePart?, align: AlignOrientation?
+	local boardWeld: Weld?
+	local boardBase: CFrame = CFrame.new()
+	local feetOffset = 3
 	local camPos: Vector3? = nil
 	local camParams = RaycastParams.new()
 	camParams.FilterType = Enum.RaycastFilterType.Exclude
+	local wallParams = RaycastParams.new()
+	wallParams.FilterType = Enum.RaycastFilterType.Include
 
 	local function onCharacter(char: Model)
 		hum = char:WaitForChild("Humanoid") :: Humanoid
@@ -35,6 +114,8 @@ function Skate.Start(GameConfig, SkateMath)
 		local h = hum :: Humanoid
 		local r = root :: BasePart
 		h.AutoRotate = false
+		h:SetStateEnabled(Enum.HumanoidStateType.Jumping, false) -- 점프는 오리가 직접
+		feetOffset = h.HipHeight + r.Size.Y / 2
 		local att = Instance.new("Attachment")
 		att.Name = "SkateAlign"
 		att.Parent = r
@@ -49,46 +130,529 @@ function Skate.Start(GameConfig, SkateMath)
 		state.speed = 0
 		state.turn = 0
 		camPos = nil
+		Skate.mode = "ground"
+		Skate.combo = nil
 		camParams.FilterDescendantsInstances = { char }
-		-- 카메라가 경찰 몸에 걸려 확 당겨지지 않게
+		local map = Workspace:FindFirstChild("ParisMap")
+		if map then
+			wallParams.FilterDescendantsInstances = { map }
+		end
+		task.spawn(function()
+			local br = char:WaitForChild("BoardRoot", 10)
+			local w = br and br:WaitForChild("BoardWeld", 5)
+			if w and w:IsA("Weld") then
+				boardWeld = w
+				boardBase = w.C0
+			end
+		end)
 		local cops = Workspace:WaitForChild("ParisCops", 10)
 		if cops then
 			camParams.FilterDescendantsInstances = { char, cops }
 		end
 	end
-	player.CharacterAdded:Connect(onCharacter)
+
+	-- 부스트 꼬리
+	local trail: Trail? = nil
+	local function addTrail(char: Model)
+		trail = nil
+		local board = char:WaitForChild("Skateboard", 10)
+		local part = board and (if board:IsA("BasePart") then board else board:FindFirstChildWhichIsA("BasePart", true))
+		if not part then
+			return
+		end
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a0.Position = Vector3.new(-0.6, 0.2, 1.8)
+		a1.Position = Vector3.new(0.6, 0.2, 1.8)
+		a0.Parent = part
+		a1.Parent = part
+		local t = Instance.new("Trail")
+		t.Attachment0 = a0
+		t.Attachment1 = a1
+		t.Lifetime = 0.35
+		t.LightEmission = 0.6
+		t.Color = ColorSequence.new(Color3.fromRGB(63, 214, 224), Color3.fromRGB(255, 61, 127))
+		t.Transparency = NumberSequence.new(0.2, 1)
+		t.Enabled = false
+		t.Parent = part
+		trail = t
+	end
+	player.CharacterAdded:Connect(function(char)
+		task.spawn(addTrail, char)
+		onCharacter(char)
+	end)
 	if player.Character then
+		task.spawn(addTrail, player.Character)
 		task.spawn(onCharacter, player.Character)
 	end
 
-	-- 기본 조작 스크립트(Input 단계) 다음에 실행해서 이동을 덮어씀
+	------------------------------------------------------------------ 콤보
+	local function comboRefresh()
+		local c = Skate.combo
+		if not c then
+			Skate.comboText, Skate.comboPoints = "", 0
+			return
+		end
+		Skate.comboText = table.concat(c.names, " + ")
+		Skate.comboPoints = TrickMath.total(c, os.clock() < Skate.specialUntil)
+	end
+	local function addTrick(id: string)
+		Skate.combo = Skate.combo or TrickMath.newCombo()
+		TrickMath.add(Skate.combo, id)
+		comboRefresh()
+	end
+	local function addHold(points: number)
+		if Skate.combo then
+			TrickMath.addHold(Skate.combo, points)
+			comboRefresh()
+		end
+	end
+	local function bank()
+		local c = Skate.combo
+		Skate.combo = nil
+		if not c or #c.parts == 0 then
+			comboRefresh()
+			return
+		end
+		local total = TrickMath.total(c, os.clock() < Skate.specialUntil)
+		Remotes.StyleBank:FireServer(total, #c.parts)
+		if Skate.onBank then
+			Skate.onBank(total, table.concat(c.names, " + "))
+		end
+		Skate.special = math.min(1, Skate.special + total / T.SpecialFull)
+		if Skate.special >= 1 then
+			Skate.special = 0
+			Skate.specialUntil = os.clock() + T.SpecialTime
+			if Skate.onBank then
+				Skate.onBank(0, "SPECIAL! 기술 점수 ×2")
+			end
+		end
+		comboRefresh()
+	end
+
+	------------------------------------------------------------------ 기술 상태
+	local air = { spin = 0, flip = nil :: string?, flipT = 0, grabT = 0, holdAcc = 0 }
+	local grind = { line = nil :: Line?, t = 0, dir = 1, speed = 0, kind = "grind", acc = 0 }
+	local wallride = { normal = Vector3.zero, t = 0 }
+	local manualAcc = 0
+	local chargeStart: number? = nil
+	local pendingTrick: string? = nil
+
+	local function setBoard(cf: CFrame)
+		if boardWeld then
+			boardWeld.C0 = boardBase * cf
+		end
+	end
+
+	local function bail(reason: string)
+		local h = hum
+		if not h then
+			return
+		end
+		Skate.mode = "bail"
+		Skate.combo = nil
+		comboRefresh()
+		state.speed = 0
+		h.PlatformStand = true
+		setBoard(CFrame.new())
+		if Skate.onBail then
+			Skate.onBail()
+		end
+		task.delay(T.BailTime, function()
+			if h.Parent then
+				h.PlatformStand = false
+				h:ChangeState(Enum.HumanoidStateType.GettingUp)
+			end
+			if Skate.mode == "bail" then
+				Skate.mode = "ground"
+			end
+		end)
+		local _ = reason
+	end
+
+	local function ollie(fromMode: string)
+		local h, r = hum, root
+		if not (h and r) then
+			return
+		end
+		local power = T.OllieMin + (T.OllieMax - T.OllieMin) * Skate.charge
+		local v = r.AssemblyLinearVelocity
+		local fx, fz = SkateMath.forward(state.heading)
+		local horiz = if fromMode == "grind" then Vector3.new(grind.line.dx, 0, grind.line.dz) * grind.dir * grind.speed else Vector3.new(v.X, 0, v.Z)
+		if fromMode == "wallride" then
+			horiz += wallride.normal * 20
+		end
+		if horiz.Magnitude < 1 then
+			horiz = Vector3.new(fx, 0, fz) * math.abs(state.speed)
+		end
+		h:ChangeState(Enum.HumanoidStateType.Freefall)
+		r.AssemblyLinearVelocity = horiz + Vector3.new(0, power, 0)
+		Skate.mode = "air"
+		air.spin, air.flip, air.flipT, air.grabT, air.holdAcc = 0, nil, 0, 0, 0
+		if fromMode == "ground" or fromMode == "manual" then
+			addTrick("ollie")
+		end
+		Skate.charge = 0
+	end
+
+	local function startFlip(id: string)
+		if air.flip or Skate.mode ~= "air" then
+			return
+		end
+		air.flip, air.flipT = id, T.FlipTime
+		addTrick(id)
+	end
+
+	local function tryGrind(r: BasePart, v: Vector3): boolean
+		if v.Y > 2 then
+			return false
+		end
+		local feet = r.Position - Vector3.new(0, feetOffset, 0)
+		local line, d, t = nearestLine(feet)
+		if not line or d > T.GrindSnap then
+			return false
+		end
+		local dy = feet.Y - line.y
+		if dy < -1.2 or dy > 2.6 then
+			return false
+		end
+		local along = v.X * line.dx + v.Z * line.dz
+		grind.line, grind.t = line, t
+		grind.dir = if along >= 0 then 1 else -1
+		grind.speed = math.max(T.GrindMinSpeed, math.abs(along), Vector3.new(v.X, 0, v.Z).Magnitude * 0.8)
+		grind.kind, grind.acc = "grind", 0
+		Skate.balance = (math.random() - 0.5) * 0.3
+		Skate.mode = "grind"
+		if hum then
+			hum:ChangeState(Enum.HumanoidStateType.Physics)
+		end
+		-- 공중에서 넘어온 회전·플립 정리
+		local spinId = TrickMath.spinTrick(math.deg(air.spin))
+		if spinId then
+			addTrick(spinId)
+		end
+		air.flip, air.flipT = nil, 0
+		setBoard(CFrame.new())
+		addTrick("grind")
+		return true
+	end
+
+	local function endGrind(jump: boolean)
+		local h, r = hum, root
+		Skate.mode = "air"
+		air.spin, air.flip, air.flipT, air.grabT = 0, nil, 0, 0
+		if h and r then
+			h:ChangeState(Enum.HumanoidStateType.Freefall)
+			if jump then
+				ollie("grind")
+			else
+				local l = grind.line :: Line
+				r.AssemblyLinearVelocity = Vector3.new(l.dx, 0, l.dz) * grind.dir * grind.speed + Vector3.new(0, 4, 0)
+			end
+		end
+		grind.line = nil
+	end
+
+	------------------------------------------------------------------ 입력 (기술 키)
+	local trickKeys = {
+		[Enum.KeyCode.Z] = "kickflip",
+		[Enum.KeyCode.X] = "heelflip",
+		[Enum.KeyCode.C] = "shoveit",
+		[Enum.KeyCode.V] = "treflip",
+	}
+	local function trickPressed(id: string)
+		if Skate.mode == "air" then
+			startFlip(id)
+		elseif Skate.mode == "grind" then
+			local switchTo = if id == "kickflip" then "boardslide" elseif id == "heelflip" then "nosegrind" else nil
+			if switchTo and grind.kind ~= switchTo then
+				grind.kind = switchTo
+				addTrick(switchTo)
+			end
+		else
+			pendingTrick = id -- 오리 직후 플립으로
+		end
+	end
+	Skate.trickInput = trickPressed
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed or not Skate.enabled or Skate.lockMove then
+			return
+		end
+		if input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.ButtonA then
+			if Skate.mode == "grind" then
+				endGrind(true)
+			elseif Skate.mode == "wallride" then
+				ollie("wallride")
+			else
+				chargeStart = os.clock()
+			end
+		elseif trickKeys[input.KeyCode] then
+			trickPressed(trickKeys[input.KeyCode])
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if (input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.ButtonA) and chargeStart then
+			local h = hum
+			chargeStart = nil
+			if h and (Skate.mode == "ground" or Skate.mode == "manual") and h.FloorMaterial ~= Enum.Material.Air then
+				local from = Skate.mode
+				ollie(from)
+				if pendingTrick then
+					local id = pendingTrick
+					pendingTrick = nil
+					task.delay(0.08, startFlip, id)
+				end
+			end
+			Skate.charge = 0
+		end
+	end)
+	function Skate.MobileOllie(down: boolean)
+		if down then
+			if Skate.mode == "grind" then
+				endGrind(true)
+			else
+				chargeStart = os.clock()
+			end
+		elseif chargeStart then
+			chargeStart = nil
+			if hum and Skate.mode == "ground" and hum.FloorMaterial ~= Enum.Material.Air then
+				ollie("ground")
+			end
+		end
+	end
+
+	------------------------------------------------------------------ 매 프레임 이동·기술
 	RunService:BindToRenderStep("ParisSkate", Enum.RenderPriority.Input.Value + 1, function(dt: number)
 		local h, r, a = hum, root, align
 		if not (h and r and a and r.Parent) then
 			return
 		end
 		dt = math.min(dt, 0.1)
+		if trail then
+			trail.Enabled = Skate.boosting
+		end
+		if not Skate.enabled or Skate.lockMove then
+			state.speed = 0
+			h.WalkSpeed = 0
+			h:Move(Vector3.zero, false)
+			return
+		end
+		local now = os.clock()
 		local busted = player:GetAttribute("Busted") == true
 		local mv = controls:GetMoveVector()
-		local shift = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
+		local shift = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) or UserInputService:IsKeyDown(Enum.KeyCode.RightShift) or Skate.boostHeld
+		local ctrl = UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) or UserInputService:IsKeyDown(Enum.KeyCode.RightControl)
+		local turnIn = if busted then 0 else mv.X
+		if chargeStart then
+			Skate.charge = math.clamp((now - chargeStart) / T.ChargeTime, 0, 1)
+		end
+
+		if Skate.mode == "bail" then
+			h:Move(Vector3.zero, false)
+			return
+		end
+
+		local v = r.AssemblyLinearVelocity
+		local grounded = h.FloorMaterial ~= Enum.Material.Air
+
+		-------------------------------------------------- 그라인드
+		if Skate.mode == "grind" then
+			local l = grind.line :: Line
+			grind.speed = math.max(T.GrindMinSpeed * 0.6, grind.speed - T.GrindFriction * dt)
+			grind.t += grind.dir * grind.speed * dt / l.len
+			-- 균형
+			Skate.balance += ((math.random() - 0.5) * T.BalanceDrift + Skate.balance * 1.4) * dt - turnIn * T.BalanceFix * dt
+			if math.abs(Skate.balance) > 1 then
+				h:ChangeState(Enum.HumanoidStateType.Freefall)
+				grind.line = nil
+				bail("balance")
+				return
+			end
+			grind.acc += dt
+			while grind.acc >= 0.25 do
+				grind.acc -= 0.25
+				addHold(25)
+			end
+			if grind.t < 0 or grind.t > 1 then
+				endGrind(false)
+			else
+				local px, pz = l.ax + (l.bx - l.ax) * grind.t, l.az + (l.bz - l.az) * grind.t
+				local dirx, dirz = l.dx * grind.dir, l.dz * grind.dir
+				local yaw = math.atan2(-dirx, -dirz)
+				if grind.kind == "boardslide" then
+					yaw += math.pi / 2
+				end
+				state.heading = yaw
+				r.CFrame = CFrame.new(px, l.y + feetOffset, pz) * CFrame.Angles(0, yaw, 0)
+				r.AssemblyLinearVelocity = Vector3.new(dirx, 0, dirz) * grind.speed
+				a.CFrame = CFrame.Angles(0, yaw, 0)
+				setBoard(CFrame.Angles(0, 0, Skate.balance * 0.4))
+			end
+			return
+		end
+
+		-------------------------------------------------- 월라이드
+		if Skate.mode == "wallride" then
+			wallride.t -= dt
+			local tangent = Vector3.new(v.X, 0, v.Z)
+			r.AssemblyLinearVelocity = Vector3.new(tangent.X, math.max(v.Y, -2), tangent.Z)
+			if wallride.t <= 0 then
+				Skate.mode = "air"
+			end
+			return
+		end
+
+		-------------------------------------------------- 공중
+		if Skate.mode == "air" then
+			if grounded and v.Y <= 1 then
+				-- 착지
+				local landed = true
+				if air.flip then
+					landed = false
+				end
+				local vh = Vector3.new(v.X, 0, v.Z)
+				if landed and vh.Magnitude > 6 then
+					local velYaw = math.atan2(-vh.X, -vh.Z)
+					landed = TrickMath.landingOk(state.heading - velYaw)
+				end
+				setBoard(CFrame.new())
+				if not landed then
+					bail("landing")
+					return
+				end
+				local spinId = TrickMath.spinTrick(math.deg(air.spin))
+				if spinId then
+					addTrick(spinId)
+				end
+				-- 착지 방향으로 진행 정렬 (페이키면 그대로)
+				if vh.Magnitude > 6 then
+					local velYaw = math.atan2(-vh.X, -vh.Z)
+					local diff = math.abs((state.heading - velYaw + math.pi) % (2 * math.pi) - math.pi)
+					state.speed = vh.Magnitude * (if diff > math.pi / 2 then -1 else 1)
+				end
+				if ctrl then
+					Skate.mode = "manual"
+					Skate.balance = 0
+					addTrick("manual")
+				else
+					Skate.mode = "ground"
+					bank()
+				end
+			else
+				-- 공중 회전
+				local spinRate = turnIn * T.AirSpinRate
+				state.heading -= spinRate * dt
+				air.spin += spinRate * dt
+				a.CFrame = CFrame.Angles(0, state.heading, 0)
+				-- 플립 보드 돌리기
+				if air.flip then
+					air.flipT -= dt
+					local k = 1 - math.max(0, air.flipT) / T.FlipTime
+					local spec = TrickMath.Tricks[air.flip].spin
+					setBoard(CFrame.Angles(0, spec[2] * math.pi * k, spec[1] * 2 * math.pi * k))
+					if air.flipT <= 0 then
+						air.flip = nil
+						setBoard(CFrame.new())
+					end
+				end
+				-- 그랩
+				if shift then
+					if air.grabT == 0 then
+						addTrick("grab")
+					end
+					air.grabT += dt
+					air.holdAcc += dt
+					while air.holdAcc >= 0.25 do
+						air.holdAcc -= 0.25
+						addHold(30)
+					end
+					if not air.flip then
+						setBoard(CFrame.Angles(0.35, 0, 0))
+					end
+				end
+				-- 그라인드 붙기
+				if tryGrind(r, v) then
+					return
+				end
+				-- 월라이드: 옆 벽
+				local vh = Vector3.new(v.X, 0, v.Z)
+				if vh.Magnitude > 25 and not air.flip then
+					for _, side in { 1, -1 } do
+						local rv = r.CFrame.RightVector * side
+						local hit = Workspace:Raycast(r.Position, rv * 2.6, wallParams)
+						if hit and math.abs(hit.Normal.Y) < 0.3 then
+							Skate.mode = "wallride"
+							wallride.normal = hit.Normal
+							wallride.t = T.WallrideTime
+							addTrick("wallride")
+							break
+						end
+					end
+				end
+				-- 휴머노이드 공중 제어가 속도를 죽이지 않게: 지금 수평 속도 그대로 계속 움직임
+				if vh.Magnitude > 1 then
+					h.WalkSpeed = vh.Magnitude
+					h:Move(vh.Unit, false)
+				else
+					h:Move(Vector3.zero, false)
+				end
+				return
+			end
+		end
+
+		-------------------------------------------------- 땅에서 떨어짐 (경사 끝·계단 등)
+		if (Skate.mode == "ground" or Skate.mode == "manual") and not grounded and v.Y < -8 then
+			Skate.mode = "air"
+			air.spin, air.flip, air.flipT, air.grabT = 0, nil, 0, 0
+		end
+
+		-------------------------------------------------- 매뉴얼
+		if Skate.mode == "manual" then
+			Skate.balance += ((math.random() - 0.5) * T.BalanceDrift * 0.8 + Skate.balance * 1.2) * dt - turnIn * T.BalanceFix * 0.6 * dt
+			manualAcc += dt
+			while manualAcc >= 0.25 do
+				manualAcc -= 0.25
+				addHold(20)
+			end
+			setBoard(CFrame.Angles(0.25 + Skate.balance * 0.15, 0, 0))
+			if math.abs(Skate.balance) > 1 then
+				bail("manual")
+				return
+			end
+			if not ctrl then
+				Skate.mode = "ground"
+				setBoard(CFrame.new())
+				bank()
+			end
+			turnIn *= 0.3
+		elseif Skate.mode == "ground" and ctrl and math.abs(state.speed) > 10 and grounded then
+			Skate.mode = "manual"
+			Skate.balance = 0
+			manualAcc = 0
+			addTrick("manual")
+		end
+
+		-------------------------------------------------- 땅 이동 (원본 공식)
 		local input = {
 			throttle = if busted then 0 else -mv.Z,
-			turn = if busted then 0 else mv.X,
-			boost = shift or Skate.boostHeld,
+			turn = turnIn,
+			boost = shift,
 			spraying = Skate.spraying,
 		}
 		Skate.boosting = SkateMath.step(state, input, dt, S)
 		if busted then
 			state.speed = 0
 		end
-
-		-- 벽에 부딪히면 실제 속도만큼으로 줄임 (원본: 벽 법선 방향 속도 제거)
-		local v = r.AssemblyLinearVelocity
 		local actual = Vector3.new(v.X, 0, v.Z).Magnitude
-		if h.FloorMaterial ~= Enum.Material.Air and math.abs(state.speed) > actual + 10 then
+		if grounded and math.abs(state.speed) > actual + 10 then
+			local before = math.abs(state.speed)
 			state.speed = math.sign(state.speed) * (actual + 10)
+			if before - math.abs(state.speed) > 9 * 3 then
+				Skate.shake = 0.35 * 3
+				if Skate.onImpact then
+					Skate.onImpact(before)
+				end
+			end
 		end
-
 		local fx, fz = SkateMath.forward(state.heading)
 		a.CFrame = CFrame.Angles(0, state.heading, 0)
 		h.WalkSpeed = math.abs(state.speed)
@@ -99,13 +663,17 @@ function Skate.Start(GameConfig, SkateMath)
 		end
 	end)
 
-	-- 추적 카메라: 속도가 빠를수록 뒤로 빠지고 시야각이 넓어짐
+	------------------------------------------------------------------ 추적 카메라
 	RunService:BindToRenderStep("ParisCamera", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
+		camera.CameraType = Enum.CameraType.Scriptable
+		if Skate.cameraOverride then
+			camera.CFrame = Skate.cameraOverride(dt)
+			return
+		end
 		local r = root
 		if not (r and r.Parent) then
 			return
 		end
-		camera.CameraType = Enum.CameraType.Scriptable
 		local fx, fz = SkateMath.forward(state.heading)
 		local f = Vector3.new(fx, 0, fz)
 		local speedK = math.clamp(math.abs(state.speed) / S.BoostSpeed, 0, 1)
@@ -123,6 +691,11 @@ function Skate.Start(GameConfig, SkateMath)
 			if hit then
 				pos = head + dir.Unit * math.max(1.5, hit.Distance - 1)
 			end
+		end
+		if Skate.shake > 0 then
+			local s = Skate.shake
+			pos += Vector3.new((math.random() - 0.5) * s, (math.random() - 0.5) * s, 0)
+			Skate.shake = math.max(0, s - dt * 1.5 * 3)
 		end
 		camera.CFrame = CFrame.lookAt(pos, head + f * 10)
 		local fov = CAM.Fov + speedK * CAM.FovSpeed

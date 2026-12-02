@@ -42,6 +42,7 @@ local data = {
 	river = loadModule("src/data/River.luau"),
 	terrain = loadModule("src/data/Terrain.luau"),
 	slots = loadModule("src/data/Slots.luau"),
+	mapInfo = loadModule("src/props/MapInfo.luau"),
 	blocks = {},
 }
 for i = 1, data.meta.blockChunks do
@@ -51,7 +52,8 @@ end
 local MapConfig = loadModule("src/server/MapConfig.luau", env)
 local MapBuilder = loadModule("src/server/MapBuilder.luau", env)
 
-local result = MapBuilder.Build(data, { workspace = workspace, terrain = terrainStub }, MapConfig)
+local SpotLayout = loadModule("src/shared/SpotLayout.luau")
+local result = MapBuilder.Build(data, { workspace = workspace, terrain = terrainStub, SpotLayout = SpotLayout }, MapConfig)
 
 -- 검사
 local map = workspace:FindFirstChild("ParisMap")
@@ -178,6 +180,7 @@ do
 	end
 	print(("미리 만든 맵: 지문 %s (데이터 %s), 파트 %d (지금 빌드 %d)"):format(tostring(pre:GetAttribute("DataStamp")), data.meta.stamp, prebuiltParts, parts))
 	assert(pre:GetAttribute("DataStamp") == data.meta.stamp, "미리 만든 맵이 오래됨 → lune run tools/prebuild_map.luau")
+	assert(pre:GetAttribute("SpotStamp") == data.mapInfo.spotStamp, "미리 만든 맵의 스케이트 스팟이 오래됨 → lune run tools/prebuild_map.luau")
 	assert(prebuiltParts == parts, "미리 만든 맵 파트 수가 다름 → lune run tools/prebuild_map.luau")
 end
 

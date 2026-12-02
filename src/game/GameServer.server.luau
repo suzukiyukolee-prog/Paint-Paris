@@ -1,4 +1,4 @@
--- 게임 서버: 플레이어 상태(점수·수배·체포), 칠하기·경찰 서비스 연결
+-- 게임 서버: 플레이어 상태(점수·좋아요·기술·수배·체포), 스프레이·경찰 서비스, 지하철 이동
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
@@ -8,13 +8,19 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("ParisShared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local HeatModel = require(Shared:WaitForChild("HeatModel"))
+local TrickMath = require(Shared:WaitForChild("TrickMath"))
+local ZoneMath = require(Shared:WaitForChild("ZoneMath"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
-local PaintService = require(script.Parent:WaitForChild("PaintService"))
+local SprayService = require(script.Parent:WaitForChild("SprayService"))
 local CopService = require(script.Parent:WaitForChild("CopService"))
 
-local S, C = GameConfig.Skate, GameConfig.Cops
+local PropDataFolder = ReplicatedStorage:WaitForChild("ParisPropData")
+local MapInfo = require(PropDataFolder:WaitForChild("MapInfo"))
+local PropData = require(PropDataFolder:WaitForChild("PropData"))
 
--- 원본 물리: 중력 22 m/s², 점프 7.2 m/s
+local S, C, T = GameConfig.Skate, GameConfig.Cops, GameConfig.Tricks
+
+-- 원본 물리: 중력 22 m/s². 점프(오리)는 클라이언트 스케이트가 직접 줌
 Workspace.Gravity = S.Gravity
 StarterPlayer.CharacterUseJumpPower = true
 StarterPlayer.CharacterJumpPower = S.JumpVelocity
@@ -34,8 +40,10 @@ type State = {
 	busted: boolean,
 	root: BasePart?,
 	score: number,
-	walls: number,
+	likes: number,
+	style: number,
 	waterT: number,
+	bankWindow: { t: number, sum: number },
 }
 local states: { [Player]: State } = {}
 local byUserId: { [number]: State } = {}
@@ -43,11 +51,18 @@ local byUserId: { [number]: State } = {}
 local function setAttrs(st: State)
 	local p = st.player
 	p:SetAttribute("Score", st.score)
-	p:SetAttribute("Walls", st.walls)
+	p:SetAttribute("Likes", st.likes)
+	p:SetAttribute("Style", st.style)
 	local ls = p:FindFirstChild("leaderstats")
 	if ls then
-		(ls :: any).Score.Value = st.score;
-		(ls :: any).Walls.Value = st.walls
+		local sc = ls:FindFirstChild("Score") :: IntValue?
+		local lk = ls:FindFirstChild("Likes") :: IntValue?
+		if sc then
+			sc.Value = st.score
+		end
+		if lk then
+			lk.Value = st.likes
+		end
 	end
 end
 
@@ -95,18 +110,24 @@ end
 
 local hooks = {
 	addScore = addScore,
+	addScoreUser = function(userId: number, n: number)
+		local st = byUserId[userId]
+		if st then
+			addScore(st.player, n)
+		end
+	end,
+	likesChanged = function(userId: number, delta: number)
+		local st = byUserId[userId]
+		if st then
+			st.likes = math.max(0, st.likes + delta)
+			setAttrs(st)
+		end
+	end,
 	toast = toast,
 	toastUser = function(userId: number, text: string)
 		local st = byUserId[userId]
 		if st then
 			toast(st.player, text)
-		end
-	end,
-	wallsChanged = function(userId: number, delta: number)
-		local st = byUserId[userId]
-		if st then
-			st.walls = math.max(0, st.walls + delta)
-			setAttrs(st)
 		end
 	end,
 	markLoud = function(player: Player, seconds: number)
@@ -128,8 +149,83 @@ local hooks = {
 	bust = bust,
 }
 
-PaintService.Init(map, Remotes, hooks)
+SprayService.Init(map, Remotes, hooks)
 CopService.Init(map, roadPoints, hooks)
+
+---------------------------------------------------------------- 스케이트 기술 점수 (클라이언트가 착지 때 확정해서 보냄)
+Remotes.StyleBank.OnServerEvent:Connect(function(player: Player, points, trickCount)
+	local st = states[player]
+	if not st or st.busted then
+		return
+	end
+	if typeof(points) ~= "number" or typeof(trickCount) ~= "number" or points ~= points or points <= 0 then
+		return
+	end
+	points = math.floor(math.min(points, TrickMath.maxPlausible(trickCount)))
+	local now = os.clock()
+	if now - st.bankWindow.t > 60 then
+		st.bankWindow.t, st.bankWindow.sum = now, 0
+	end
+	if st.bankWindow.sum + points > T.BankRateLimit then
+		return
+	end
+	st.bankWindow.sum += points
+	st.style += points
+	addScore(player, points)
+end)
+
+---------------------------------------------------------------- 지하철로 구역 이동
+local metros: { Vector3 } = {}
+do
+	local m = PropData.metro or {}
+	for i = 1, #m - 2, 3 do
+		table.insert(metros, Vector3.new(m[i], 0, m[i + 1]))
+	end
+end
+Remotes.Travel.OnServerEvent:Connect(function(player: Player, zoneIndex)
+	local st = states[player]
+	if not st or not st.root or st.busted then
+		return
+	end
+	local zone = typeof(zoneIndex) == "number" and MapInfo.zones[zoneIndex]
+	if not zone then
+		return
+	end
+	if st.heat > 0 then
+		toast(player, "경찰이 지켜보고 있어! 먼저 따돌려")
+		return
+	end
+	local pos = st.root.Position
+	local near = false
+	for _, mp in metros do
+		if (Vector3.new(pos.X, 0, pos.Z) - mp).Magnitude <= GameConfig.Travel.MetroRange + 6 then
+			near = true
+			break
+		end
+	end
+	if not near then
+		return
+	end
+	-- 그 구역 지하철 입구 중 구역 중심에 가까운 곳으로 (돌아갈 때도 바로 탈 수 있게)
+	local target = Vector3.new(zone.spawn[1], 0, zone.spawn[2])
+	local best, bestD = nil, math.huge
+	for _, mp in metros do
+		if ZoneMath.IndexAt(MapInfo, mp.X, mp.Z) == zoneIndex then
+			local d = (mp - Vector3.new(zone.center[1], 0, zone.center[2])).Magnitude
+			if d < bestD then
+				best, bestD = mp, d
+			end
+		end
+	end
+	if best then
+		target = best + Vector3.new(6, 0, 6)
+	end
+	local char = player.Character
+	if char then
+		char:PivotTo(CFrame.new(target.X, 5, target.Z))
+		toast(player, ("🚇 %s 도착!"):format(zone.ko))
+	end
+end)
 
 ---------------------------------------------------------------- 플레이어
 -- ServerStorage.ParisAssets 의 모델을 크기 맞춰 part0 에 용접 (없으면 nil)
@@ -193,11 +289,29 @@ local function addSprayCan(char: Model)
 	can.Parent = char
 end
 
+-- 보드: 보이지 않는 BoardRoot 를 Weld(C0 바꿀 수 있음)로 몸에 붙이고, 보드 모양은 BoardRoot 에 고정.
+-- 클라이언트가 BoardWeld.C0 를 돌려 킥플립 등을 보여 줌.
 local function addSkateboard(char: Model)
 	local root = char:WaitForChild("HumanoidRootPart") :: BasePart
 	local hum = char:WaitForChild("Humanoid") :: Humanoid
-	local boardCf = root.CFrame * CFrame.new(0, -(hum.HipHeight + root.Size.Y / 2) + 0.15, 0)
-	if attachAsset("Skateboard", root, boardCf, 4.2, char) then
+	local offset = CFrame.new(0, -(hum.HipHeight + root.Size.Y / 2) + 0.15, 0)
+	local boardRoot = Instance.new("Part")
+	boardRoot.Name = "BoardRoot"
+	boardRoot.Size = Vector3.new(0.2, 0.2, 0.2)
+	boardRoot.Transparency = 1
+	boardRoot.CanCollide = false
+	boardRoot.CanQuery = false
+	boardRoot.CanTouch = false
+	boardRoot.Massless = true
+	boardRoot.CFrame = root.CFrame * offset
+	boardRoot.Parent = char
+	local weld = Instance.new("Weld")
+	weld.Name = "BoardWeld"
+	weld.Part0 = root
+	weld.Part1 = boardRoot
+	weld.C0 = offset
+	weld.Parent = boardRoot
+	if attachAsset("Skateboard", boardRoot, boardRoot.CFrame, 4.2, char) then
 		return
 	end
 	local board = Instance.new("Part")
@@ -209,11 +323,11 @@ local function addSkateboard(char: Model)
 	board.CanQuery = false
 	board.CanTouch = false
 	board.Massless = true
-	board.CFrame = root.CFrame * CFrame.new(0, -(hum.HipHeight + root.Size.Y / 2) + 0.15, 0)
-	local weld = Instance.new("WeldConstraint")
-	weld.Part0 = root
-	weld.Part1 = board
-	weld.Parent = board
+	board.CFrame = boardRoot.CFrame
+	local wc = Instance.new("WeldConstraint")
+	wc.Part0 = boardRoot
+	wc.Part1 = board
+	wc.Parent = board
 	board.Parent = char
 end
 
@@ -232,12 +346,11 @@ end
 local function onPlayer(player: Player)
 	local ls = Instance.new("Folder")
 	ls.Name = "leaderstats"
-	local score = Instance.new("IntValue")
-	score.Name = "Score"
-	score.Parent = ls
-	local walls = Instance.new("IntValue")
-	walls.Name = "Walls"
-	walls.Parent = ls
+	for _, n in { "Score", "Likes" } do
+		local v = Instance.new("IntValue")
+		v.Name = n
+		v.Parent = ls
+	end
 	ls.Parent = player
 
 	local st: State = {
@@ -250,8 +363,10 @@ local function onPlayer(player: Player)
 		busted = false,
 		root = nil,
 		score = 0,
-		walls = 0,
+		likes = 0,
+		style = 0,
 		waterT = 0,
+		bankWindow = { t = 0, sum = 0 },
 	}
 	states[player] = st
 	byUserId[player.UserId] = st
@@ -276,7 +391,7 @@ Players.PlayerRemoving:Connect(function(player)
 	if st then
 		byUserId[player.UserId] = nil
 	end
-	PaintService.Forget(player)
+	SprayService.Forget(player)
 	CopService.Forget(player)
 end)
 
@@ -304,7 +419,7 @@ while true do
 			end
 			CopService.Forget(player)
 		end
-		-- 센강에 빠짐 → 잠시 뒤 근처 도로로 (원본에는 없는 파리 맵 전용 처리)
+		-- 센강에 빠짐 → 잠시 뒤 근처 도로로
 		local root = st.root
 		if root and not st.busted then
 			if root.Position.Y < -18 then

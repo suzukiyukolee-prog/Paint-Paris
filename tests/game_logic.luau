@@ -12,7 +12,12 @@ end
 local GameConfig = load("src/shared/GameConfig.luau")
 local SkateMath = load("src/shared/SkateMath.luau")
 local HeatModel = load("src/shared/HeatModel.luau")
-local PaintMath = load("src/shared/PaintMath.luau")
+local BrushMath = load("src/shared/BrushMath.luau")
+local CanvasMath = load("src/shared/CanvasMath.luau")
+local TrickMath = load("src/shared/TrickMath.luau")
+local ZoneMath = load("src/shared/ZoneMath.luau")
+local SpotLayout = load("src/shared/SpotLayout.luau")
+local MapInfo = load("src/props/MapInfo.luau")
 
 local passed, failed = 0, 0
 local function check(name: string, ok: boolean, detail: string?)
@@ -123,58 +128,151 @@ do
 	check("경찰 시야 24m = 72 스터드", C.ViewRange == 72)
 end
 
-print("칠하기 계산")
+print("스프레이 붓 (BrushMath)")
 do
-	local function count(r)
-		return #PaintMath.brush(50, 50, r, 200, 200) // 2
+	local brush = { n = 2, r = 255, g = 61, b = 127, o = 1, s = 0.3 }
+	-- 같은 점 목록 = 같은 무늬 (모든 화면에서 같은 그림)
+	local pts = {}
+	for i = 0, 40 do
+		table.insert(pts, i * 0.07)
+		table.insert(pts, math.sin(i * 0.3) * 0.5 + 2)
 	end
-	check("가는 붓 1칸", count(P.BrushRadius[1]) == 1, tostring(count(P.BrushRadius[1])))
-	check("보통 붓 5칸", count(P.BrushRadius[2]) == 5, tostring(count(P.BrushRadius[2])))
-	check("굵은 붓 21칸", count(P.BrushRadius[3]) == 21, tostring(count(P.BrushRadius[3])))
-	check("벽 가장자리에서 잘림", #PaintMath.brush(0, 0, P.BrushRadius[3], 200, 200) // 2 < 21)
-
-	local okKeys = true
-	for _, v in { { 0, 0, 0 }, { 1, 9, 398 }, { 0, 3, 17 }, { 1, 0, 999 } } do
-		local side, row, col = PaintMath.unkey(PaintMath.key(v[1], v[2], v[3]))
-		okKeys = okKeys and side == v[1] and row == v[2] and col == v[3]
+	for _ = 1, 12 do -- 한곳에 머묾 → 흘러내림
+		table.insert(pts, pts[#pts - 1])
+		table.insert(pts, pts[#pts - 1])
 	end
-	check("칸 번호 ↔ 키 왕복", okKeys)
+	local function collect(fn)
+		local out = {}
+		fn(function(u, v, r, a)
+			table.insert(out, string.format("%.5f,%.5f,%.5f,%.5f", u, v, r, a))
+		end)
+		return out
+	end
+	local seed = BrushMath.seed(12345, 7)
+	local whole = collect(function(emit)
+		BrushMath.Dabs(brush, pts, seed, emit)
+	end)
+	local again = collect(function(emit)
+		BrushMath.Dabs(brush, pts, seed, emit)
+	end)
+	check("같은 획은 언제나 같은 무늬", #whole > 0 and table.concat(whole, ";") == table.concat(again, ";"), tostring(#whole))
+	-- 조각으로 나눠 이어 그려도 한 번에 그린 것과 똑같음 (실시간 그리기 = 다시 그리기)
+	local pieces = collect(function(emit)
+		local st = BrushMath.NewState(brush, seed)
+		local n = #pts // 2
+		local i = 1
+		while i <= n do
+			local to = math.min(n, i + 6)
+			BrushMath.Feed(st, pts, i, to, 1, emit)
+			i = to + 1
+		end
+	end)
+	check("조각으로 이어 그려도 같은 결과", table.concat(whole, ";") == table.concat(pieces, ";"), ("%d vs %d"):format(#whole, #pieces))
+	-- 정수 좌표(1/32)로 넣어도 같은 결과
+	local q = {}
+	for i, x in pts do
+		q[i] = x * 32
+	end
+	local quant = collect(function(emit)
+		local st = BrushMath.NewState(brush, seed)
+		BrushMath.Feed(st, q, 1, #q // 2, 1 / 32, emit)
+	end)
+	check("1/32 정수 좌표도 같은 결과", #quant == #whole)
+	-- 다른 작가·획이면 다른 무늬
+	local other = collect(function(emit)
+		BrushMath.Dabs(brush, pts, BrushMath.seed(999, 7), emit)
+	end)
+	check("다른 획은 다른 튀김 무늬", table.concat(whole, ";") ~= table.concat(other, ";"))
+	-- 흘러내림: 머문 점 아래로 원이 이어짐
+	local lowest = math.huge
+	for _, s in whole do
+		local v = tonumber(string.split(s, ",")[2]) :: number
+		lowest = math.min(lowest, v)
+	end
+	check("오래 머물면 흘러내림", lowest < 1.3, tostring(lowest))
+	-- 노즐: 가는 노즐은 2cm 남짓, 아주 굵은 노즐은 2미터 넘게
+	check("가는 노즐 반지름 < 0.1스터드", BrushMath.radius({ n = 1, s = 0.3 }) < 0.1)
+	check("아주 굵은 노즐 지름 > 3스터드", BrushMath.radius({ n = 4, s = 0.3 }) * 2 > 3)
+	-- 여백: 모든 원이 (점 범위 + 여백) 안
+	local m, down = BrushMath.margins(brush)
+	local okBox = true
+	for _, s in whole do
+		local f = string.split(s, ",")
+		local u, v, r = tonumber(f[1]) :: number, tonumber(f[2]) :: number, tonumber(f[3]) :: number
+		if u - r < -m or u + r > 2.8 + m or v - r < 1.5 - down or v + r > 2.5 + m then
+			okBox = false
+		end
+	end
+	check("모든 원이 계산한 여백 안 (그림판 칸 선택용)", okBox)
+end
 
-	-- 칸 중심 → 로컬 → 다시 칸: 같은 칸이어야 (양쪽 면)
-	local okRound = true
+print("그림판 좌표 (CanvasMath)")
+do
 	local sx, sy, sz = 1.5, 54, 61.5
+	local ok = true
 	for side = 0, 1 do
-		for _, cr in { { 0, 0 }, { 5, 3 }, { 39, 9 } } do
-			local x, y, z = PaintMath.cellToLocal(side, cr[1], cr[2], sx, sy, sz, P.Cell, 0)
-			local s2, c2, r2 = PaintMath.localToCell(x, y, z, if side == 1 then 1 else -1, sy, sz, P.Cell)
-			okRound = okRound and s2 == side and c2 == cr[1] and r2 == cr[2]
+		for _, uv in { { 0, 0 }, { 10.25, 3.5 }, { 61.5, 54 } } do
+			local x, y, z = CanvasMath.uvToLocal(side, uv[1], uv[2], sx, sy, sz, 0)
+			local s2, u2, v2 = CanvasMath.localToUV(x, y, z, if side == 1 then 1 else -1, sy, sz)
+			ok = ok and s2 == side and near(u2, uv[1], 1e-9) and near(v2, uv[2], 1e-9)
 		end
 	end
-	check("칸 중심 좌표 ↔ 칸 왕복 (양쪽 면)", okRound)
-	check("윗면·옆끝은 칠 불가", PaintMath.localToCell(0, 27, 0, 0, sy, sz, P.Cell) == nil)
-	local cols, rows = PaintMath.dims(54, 61.5, P.Cell, P.PaintHeight)
-	check("건물 벽: 처마 아래 13.5스터드까지만 9줄", rows == 9 and cols == 41, ("%d×%d"):format(cols, rows))
+	check("벽 면 좌표 ↔ 로컬 왕복 (양쪽 면)", ok)
+	check("윗면·옆끝은 그림판 아님", CanvasMath.localToUV(0, 27, 0, 0, sy, sz) == nil)
+	local nu, nv = CanvasMath.tileCount(sy, sz)
+	check("61.5×54 벽 = 2×2 칸", nu == 2 and nv == 2, ("%d×%d"):format(nu, nv))
+	local u0, v0, u1, v1 = CanvasMath.tileRect(1, 1, sy, sz)
+	check("마지막 칸은 벽 끝에서 잘림", u0 == 32 and v0 == 32 and u1 == 61.5 and v1 == 54)
+	-- 면 0 은 왼→오, 면 1 은 오→왼 (바깥에서 볼 때 그림이 뒤집히지 않게)
+	local x0 = CanvasMath.toPixel(0, 1, 0, 0, 32, 32, 24)
+	local x1 = CanvasMath.toPixel(1, 1, 0, 0, 32, 32, 24)
+	check("면 0 픽셀은 u 방향, 면 1 은 반대", x0 == 24 and x1 == 31 * 24)
+	local _, y = CanvasMath.toPixel(0, 0, 32, 0, 32, 32, 24)
+	check("그림판 위쪽 = 픽셀 0", y == 0)
+	check("1/32 스터드 정수", CanvasMath.quant(1.5) == 48 and CanvasMath.unquant(48) == 1.5)
+	check("그림판 해상도 24px/스터드 (1px ≈ 1.4cm)", P.PixelsPerStud == 24 and CanvasMath.TILE * P.PixelsPerStud <= 1024)
+end
 
-	local okStroke = true
-	local pts = PaintMath.stroke(0, 0, 20, 7, 1)
-	local pc, pr = 0, 0
-	for i = 1, #pts, 2 do
-		if math.abs(pts[i] - pc) > 1 or math.abs(pts[i + 1] - pr) > 1 then
-			okStroke = false
-		end
-		pc, pr = pts[i], pts[i + 1]
+print("스케이트 기술 (TrickMath)")
+do
+	local c = TrickMath.newCombo()
+	TrickMath.add(c, "ollie")
+	TrickMath.add(c, "kickflip")
+	TrickMath.add(c, "spin360")
+	check("콤보 = 합 × 기술 수 (50+100+250)×3 = 1200", TrickMath.total(c) == 1200, tostring(TrickMath.total(c)))
+	check("특수기 동안 2배", TrickMath.total(c, true) == 2400)
+	TrickMath.add(c, "kickflip")
+	check("같은 기술 반복은 절반", c.base == 450, tostring(c.base))
+	TrickMath.addHold(c, 25)
+	check("유지 점수는 기술 수를 늘리지 않음", #c.parts == 4 and c.base == 475)
+	check("회전: 170° → 180, 350° → 360, 700° → 720, 100° → 없음", TrickMath.spinTrick(170) == "spin180" and TrickMath.spinTrick(-350) == "spin360" and TrickMath.spinTrick(700) == "spin720" and TrickMath.spinTrick(100) == nil)
+	check("착지: 똑바로·페이키 성공, 옆으로 실패", TrickMath.landingOk(math.rad(20)) and TrickMath.landingOk(math.rad(175)) and not TrickMath.landingOk(math.rad(90)) and TrickMath.landingOk(math.rad(-370)))
+	check("서버 상한이 실제 콤보보다 큼", TrickMath.maxPlausible(4) >= TrickMath.total(c, true))
+	local T = GameConfig.Tricks
+	check("오리: 짧게 < 꾹", T.OllieMin < T.OllieMax and T.OllieMax <= S.JumpVelocity * 1.3)
+end
+
+print("구역·스팟 (ZoneMath, SpotLayout)")
+do
+	local counts = {}
+	for _, zn in MapInfo.zones do
+		local i = ZoneMath.IndexAt(MapInfo, zn.spawn[1], zn.spawn[2])
+		counts[zn.id] = MapInfo.zones[i] == zn
 	end
-	check("빠르게 그어도 칸 사이 빈틈 없음", okStroke and pc == 20 and pr == 7)
-	local rect = PaintMath.tagRect(10, 4, "KAPOW", P.TagHeight[2], P.Cell, 41, 10)
-	check("태그 글자 칸이 벽 안에만", #rect > 0 and (function()
-		for i = 1, #rect, 2 do
-			if rect[i] < 0 or rect[i] >= 41 or rect[i + 1] < 0 or rect[i + 1] >= 10 then
-				return false
-			end
-		end
-		return true
-	end)())
-	check("점령 20칸 · 칸당 5점 · 점령 300점", P.ClaimCells == 20 and P.CellScore == 5 and P.ClaimScore == 300)
+	local all = true
+	for _, zn in MapInfo.zones do
+		all = all and counts[zn.id] == true
+	end
+	check("구역마다 시작 위치가 그 구역 안", all)
+	check("구역 6개", #MapInfo.zones == 6)
+	check("지도 그림 줄 수 = 높이", #MapInfo.mapRows == MapInfo.mapH)
+	local spotOk = #MapInfo.spots >= 3
+	for _, sp in MapInfo.spots do
+		local lines = SpotLayout.GrindLines(sp)
+		spotOk = spotOk and #lines == 5
+	end
+	check("스팟마다 그라인드 선 5개 (렛지 4 + 레일 1)", spotOk)
+	check("강둑·다리 난간 그라인드 선", #MapInfo.grindLines >= 50 and #MapInfo.grindLines % 5 == 0, tostring(#MapInfo.grindLines))
 end
 
 print("스크립트 문법")

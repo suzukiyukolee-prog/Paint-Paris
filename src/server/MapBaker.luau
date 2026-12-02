@@ -33,6 +33,7 @@ function MapBaker.Bake(options: { keepTerrain: boolean? }?)
 		workspace = Workspace,
 		terrain = Workspace.Terrain,
 		assets = ServerStorage:FindFirstChild("ParisAssets"),
+		SpotLayout = require(game:GetService("ReplicatedStorage"):WaitForChild("ParisShared"):WaitForChild("SpotLayout")),
 		yield = function()
 			task.wait()
 		end,

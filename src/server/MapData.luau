@@ -1,4 +1,5 @@
--- ServerStorage.ParisMapData 의 자동 생성 모듈들을 한데 모아 돌려줍니다.
+-- ServerStorage.ParisMapData 의 자동 생성 모듈들(+ 공용 MapInfo)을 한데 모아 돌려줍니다.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local folder = ServerStorage:WaitForChild("ParisMapData")
@@ -16,4 +17,5 @@ return {
 	river = require(folder:WaitForChild("River")),
 	terrain = require(folder:WaitForChild("Terrain")),
 	slots = require(folder:WaitForChild("Slots")),
+	mapInfo = require(ReplicatedStorage:WaitForChild("ParisPropData"):WaitForChild("MapInfo")),
 }
