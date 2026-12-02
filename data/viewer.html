@@ -34,6 +34,7 @@
     <button id="street">퐁뇌프 거리 시점</button>
   </div>
   <label><input type="checkbox" id="roofs" checked> 블록 지붕 표시 <span style="opacity:.6">(로블록스 기본값은 꺼짐)</span></label>
+  <label><input type="checkbox" id="props" checked> 거리 소품 표시</label>
   <div style="font-size:12px;opacity:.7">랜드마크 슬롯으로 이동</div>
   <div id="places"></div>
 </div>
@@ -192,6 +193,28 @@ const blockRoofs = flatMesh(d.blocks.filter((b) => b.t.length), 0x6e7b8b);
 flatMesh(d.heroes.filter((b) => b.t.length), 0x5f6b78);
 flatMesh(d.river.shapes, 0xd6ccb6, 0.05);
 
+// ---------- 거리 소품 (근사 모양: 상자, 나무는 공) ----------
+// [폭, 높이, 깊이, 색, 바닥높이] — src/shared/PropCatalog.luau 의 크기
+const PROP_LOOK = {
+  lamp: [0.6, 15, 0.6, 0x2e4a3a, 0], tree: [20, 20, 20, 0x6a8f4e, 16], bench: [5.4, 2.4, 1.8, 0x7a563a, 0],
+  metro: [9, 10.5, 18, 0x26423a, 0], morris: [4.5, 12, 4.5, 0x26423a, 0], wallace: [2.4, 8.1, 2.4, 0x26423a, 0],
+  kiosk: [7.8, 10.8, 7.8, 0x26423a, 0], terrace: [12, 3, 6, 0xb08c5c, 0], bike: [24, 3.3, 3, 0x9aa096, 0],
+  statue: [4.5, 12, 4.5, 0x465c4e, 0], fountain: [12, 6, 12, 0xcdc4b0, 0], bouquiniste: [6, 2.4, 2.25, 0x26423a, 3],
+};
+const propMeshes = [];
+const unitSphere = new THREE.SphereGeometry(0.5, 10, 8);
+for (const [kind, arr] of Object.entries(d.props || {})) {
+  const look = PROP_LOOK[kind];
+  if (!look) continue;
+  const [w, h, dep, color, baseY] = look;
+  const list = [];
+  for (let i = 0; i + 2 < arr.length; i += 3) list.push({ x: arr[i], y: baseY + h / 2, z: arr[i + 1], sx: w, sy: h, sz: dep, yaw: arr[i + 2] });
+  const mesh = kind === "tree"
+    ? (() => { const m = new THREE.InstancedMesh(unitSphere, new THREE.MeshLambertMaterial({ color }), list.length); const mm = new THREE.Matrix4(), q = new THREE.Quaternion(); list.forEach((b, i) => { mm.compose(new THREE.Vector3(b.x, b.y, b.z), q, new THREE.Vector3(b.sx, b.sy, b.sz)); m.setMatrixAt(i, mm); }); scene.add(m); return m; })()
+    : boxes(list, new THREE.MeshLambertMaterial({ color }));
+  propMeshes.push(mesh);
+}
+
 // 시작 지점 표시
 {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, 1, 24), new THREE.MeshBasicMaterial({ color: 0xff3d7f }));
@@ -204,6 +227,11 @@ const s = d.stats;
 document.getElementById("stats").innerHTML =
   `블록 ${s.blocks}개 · 랜드마크 조각 ${s.heroShapes}개<br>로블록스 파트 약 ${s.partsDefault.toLocaleString()}개 (지붕 모두 켜면 ${s.partsWithAllRoofs.toLocaleString()})`;
 document.getElementById("roofs").onchange = (e) => (blockRoofs.visible = e.target.checked);
+document.getElementById("props").onchange = (e) => propMeshes.forEach((m) => (m.visible = e.target.checked));
+{
+  const counts = Object.entries(d.props || {}).map(([k, a]) => `${k} ${a.length / 3}`).join(" · ");
+  document.getElementById("stats").innerHTML += `<br>소품 ${Object.values(d.props || {}).reduce((s, a) => s + a.length / 3, 0).toLocaleString()}개 (내 화면 근처만 생김)<br><span style="font-size:11px">${counts}</span>`;
+}
 
 function fly(pos, target) {
   camera.position.copy(pos);

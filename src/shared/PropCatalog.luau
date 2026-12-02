@@ -1,0 +1,147 @@
+--[[
+	거리 소품 규격 (docs/ASSETS.md 와 같은 값). 코드·규격서 모두 이 표를 기준으로 합니다.
+	- real     : 실제 크기 m {폭, 깊이, 높이}
+	- height   : 게임 안 높이(스터드). 에셋은 이 높이에 맞춰 자동으로 크기가 조절됩니다.
+	- baseY    : 바닥 높이(스터드). 부키니스트는 난간 위(3)
+	- collider : 보이지 않는 충돌 상자 {X, Y, Z} 스터드 (nil = 통과)
+	- shadow   : 그림자 (작은 소품은 꺼서 가볍게)
+	- tris     : 에셋 삼각형 예산 (넘지 않게)
+	- texture  : 텍스처 한 변 최대 px
+	1m = 3스터드
+]]
+local M = 3
+
+return {
+	lamp = {
+		name = "가로등",
+		note = "파리 거리의 주철 가로등(다비우 양식 칸델라브르). 짙은 초록 기둥 + 유리 등",
+		real = { 0.6, 0.6, 5 },
+		height = 5 * M,
+		baseY = 0,
+		collider = { 0.6, 5 * M, 0.6 },
+		shadow = true,
+		tris = 800,
+		texture = 512,
+	},
+	tree = {
+		name = "플라타너스",
+		note = "가로수. 얼룩무늬 줄기, 넓은 잎 덩어리. 잎은 카드(평면) 몇 장으로 면수 절약",
+		real = { 8, 8, 14 },
+		height = 14 * M,
+		baseY = 0,
+		collider = { 1.5, 4 * M, 1.5 },
+		shadow = true,
+		tris = 2500,
+		texture = 1024,
+	},
+	bench = {
+		name = "벤치",
+		note = "주철 다리 + 나무 등받이 벤치(짙은 초록)",
+		real = { 1.8, 0.6, 0.8 },
+		height = 0.8 * M,
+		baseY = 0,
+		collider = { 1.8 * M, 0.5 * M, 0.6 * M },
+		shadow = false,
+		tris = 400,
+		texture = 512,
+	},
+	metro = {
+		name = "지하철 입구 (기마르 양식)",
+		note = "아르누보 주철 난간 + 꽃줄기 모양 가로등 2개 + 'METROPOLITAIN' 간판. 정면(-Z)이 도로 쪽, 계단은 뒤쪽으로 내려감",
+		real = { 3, 6, 3.5 },
+		height = 3.5 * M,
+		baseY = 0,
+		collider = { 3 * M, 1.1 * M, 6 * M },
+		shadow = true,
+		tris = 3000,
+		texture = 1024,
+	},
+	morris = {
+		name = "모리스 기둥 (광고 기둥)",
+		note = "짙은 초록 원기둥 + 돔 지붕. 포스터 면은 그림 없이 단색이나 일반 무늬로",
+		real = { 1.5, 1.5, 4 },
+		height = 4 * M,
+		baseY = 0,
+		collider = { 1.5 * M, 4 * M, 1.5 * M },
+		shadow = true,
+		tris = 1200,
+		texture = 512,
+	},
+	wallace = {
+		name = "월리스 분수",
+		note = "짙은 초록 주철, 여인상 4개가 돔을 받침(1872년 디자인, 공공 영역)",
+		real = { 0.8, 0.8, 2.7 },
+		height = 2.7 * M,
+		baseY = 0,
+		collider = { 0.8 * M, 2.7 * M, 0.8 * M },
+		shadow = true,
+		tris = 2000,
+		texture = 512,
+	},
+	kiosk = {
+		name = "신문 가판대",
+		note = "초록 육각/사각 가판대 + 둥근 지붕. 정면(-Z)이 도로 쪽",
+		real = { 2.6, 2.6, 3.6 },
+		height = 3.6 * M,
+		baseY = 0,
+		collider = { 2.6 * M, 3.6 * M, 2.6 * M },
+		shadow = true,
+		tris = 1500,
+		texture = 512,
+	},
+	terrace = {
+		name = "카페 테라스",
+		note = "작은 원탁 3개 + 등나무 의자 6개 한 세트(도로를 보는 방향). 지나갈 수 있게 충돌 없음",
+		real = { 4, 2.5, 1 },
+		height = 1 * M,
+		baseY = 0,
+		collider = nil,
+		shadow = false,
+		tris = 1500,
+		texture = 512,
+	},
+	bike = {
+		name = "공유 자전거 거치대",
+		note = "자전거 4대 + 거치대. 실제 업체 로고·색은 쓰지 않기",
+		real = { 8, 1.5, 1.1 },
+		height = 1.1 * M,
+		baseY = 0,
+		collider = { 8 * M, 1.1 * M, 1.2 * M },
+		shadow = false,
+		tris = 2000,
+		texture = 512,
+	},
+	statue = {
+		name = "조각상",
+		note = "받침대 + 청동 인물상(범용). 특정 현대 작품을 본뜨지 않기",
+		real = { 1.5, 1.5, 4 },
+		height = 4 * M,
+		baseY = 0,
+		collider = { 1.5 * M, 2 * M, 1.5 * M },
+		shadow = true,
+		tris = 2500,
+		texture = 512,
+	},
+	fountain = {
+		name = "광장 분수",
+		note = "둥근 돌 물받이 + 가운데 기둥",
+		real = { 4, 4, 2 },
+		height = 2 * M,
+		baseY = 0,
+		collider = { 4 * M, 0.7 * M, 4 * M },
+		shadow = true,
+		tris = 2000,
+		texture = 512,
+	},
+	bouquiniste = {
+		name = "부키니스트 상자",
+		note = "센강 난간 위 짙은 초록 헌책방 상자(닫힌 상태). 길이 방향이 X",
+		real = { 2, 0.75, 0.8 },
+		height = 0.8 * M,
+		baseY = 3, -- 난간 높이(1m) 위
+		collider = nil,
+		shadow = false,
+		tris = 300,
+		texture = 512,
+	},
+}

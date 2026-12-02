@@ -22,6 +22,13 @@ Remotes.Toast.OnClientEvent:Connect(Hud.Toast)
 Remotes.Busted.OnClientEvent:Connect(Hud.Busted)
 task.spawn(PaintClient.Start, GameConfig, PaintMath, Remotes, Skate, Hud.Toast)
 
+-- 거리 소품 (이 화면에서 가까운 것만)
+local PropClient = require(script.Parent:WaitForChild("PropClient"))
+local PropPlaceholders = require(script.Parent:WaitForChild("PropPlaceholders"))
+local PropCatalog = require(Shared:WaitForChild("PropCatalog"))
+local PropData = require(ReplicatedStorage:WaitForChild("ParisPropData"):WaitForChild("PropData"))
+task.spawn(PropClient.Start, PropCatalog, PropPlaceholders, PropData)
+
 -- 모바일 터치 버튼 / 게임패드
 local function hold(setter: (boolean) -> ())
 	return function(_, inputState: Enum.UserInputState)
