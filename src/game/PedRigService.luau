@@ -12,6 +12,7 @@
 	원본이 하나도 없으면 임시 블록 인형용 빈 몸 4개를 만들고, 색과 소품은 클라이언트가 PedLooks 로 입힙니다.
 	결과: ReplicatedStorage/ParisPedRigs (속성 Mode = "mixed" | "fixed" | "blank", FeetOffset = 발바닥에서 몸 중심까지)
 ]]
+local InsertService = game:GetService("InsertService")
 local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -163,9 +164,40 @@ function PedRigService.Start(cfg, PedMix, PedLooks)
 		publish(m:Clone(), "fixed", "Fixed" .. i)
 	end
 
-	if ReplicatedStorage:FindFirstChild("ParisPedKit") then
-		-- 부품 키트가 있으면 사람은 각자 화면에서 키트로 조립함 (서버가 만들 몸 없음)
-		print("[Peds] 부품 키트(ParisPedKit)로 행인을 만듭니다")
+	-- 부품 키트: 장소에 이미 들어 있으면 그것을, 없으면 올려 둔 에셋을 불러옴
+	local kitRoot = ReplicatedStorage:FindFirstChild("ParisPedKit")
+	if not kitRoot and (cfg.KitAssetId or 0) ~= 0 then
+		local ok, loaded = pcall(function()
+			return InsertService:LoadAsset(cfg.KitAssetId)
+		end)
+		if ok and loaded then
+			loaded.Name = "ParisPedKit"
+			for _, d in loaded:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.Anchored = true
+					d.CanCollide = false
+					d.CanTouch = false
+					d.CanQuery = false
+				elseif d:IsA("LuaSourceContainer") then
+					d:Destroy()
+				end
+			end
+			loaded.Parent = ReplicatedStorage
+			kitRoot = loaded
+		else
+			warn(("[Peds] 부품 키트 에셋 %d 을(를) 불러오지 못함: %s — 이 장소의 주인이 그 에셋을 쓸 수 있어야 합니다 (docs/PEDS.md)"):format(cfg.KitAssetId, tostring(loaded)))
+		end
+	end
+	if kitRoot then
+		-- 사람은 각자 화면에서 키트로 조립함 (서버가 만들 몸 없음)
+		local n = 0
+		for _, d in kitRoot:GetDescendants() do
+			if d:IsA("MeshPart") then
+				n += 1
+			end
+		end
+		print(("[Peds] 부품 키트(ParisPedKit, 메시 %d개)로 행인을 만듭니다"):format(n))
+		out:SetAttribute("KitParts", n)
 		out:SetAttribute("Ready", true)
 		return
 	end

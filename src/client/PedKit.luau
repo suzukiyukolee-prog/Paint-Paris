@@ -66,6 +66,19 @@ function PedKit.Load(root: Instance, data): Kit?
 	local ez = a2 - ex * a2:Dot(ex)
 	ez = (ez - front * ez:Dot(front)).Unit
 	local ey = -(front - ez * front:Dot(ez)).Unit
+	-- 거의 축에 맞게 들어왔으면 축에 딱 맞춤 (기준 부품의 중심이 살짝 치우쳐 생기는 1~2도 기울기 제거)
+	local function snap(v: Vector3): Vector3
+		local ax, ay, az = math.abs(v.X), math.abs(v.Y), math.abs(v.Z)
+		if ax > 0.99 then
+			return Vector3.new(math.sign(v.X), 0, 0)
+		elseif ay > 0.99 then
+			return Vector3.new(0, math.sign(v.Y), 0)
+		elseif az > 0.99 then
+			return Vector3.new(0, 0, math.sign(v.Z))
+		end
+		return v
+	end
+	ex, ey, ez = snap(ex), snap(ey), snap(ez)
 	local origin = marker.Position
 	local function toActual(p: Vector3): Vector3
 		local d = p - rRoot

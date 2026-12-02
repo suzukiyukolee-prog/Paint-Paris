@@ -64,7 +64,29 @@ end
 function PedClient.Start(cfg, paths, PedLooks, MapInfo, ZoneMath, mobile: boolean, remotes, PedKit, kitData)
 	-- 부품 키트(ReplicatedStorage.ParisPedKit)가 있으면 그것으로 사람을 조립하고, 없으면 서버가 준비한 몸을 씀
 	local kit = nil
-	local kitRoot = ReplicatedStorage:FindFirstChild("ParisPedKit")
+	local rigFolder = ReplicatedStorage:WaitForChild("ParisPedRigs")
+	if not rigFolder:GetAttribute("Ready") then
+		rigFolder:GetAttributeChangedSignal("Ready"):Wait()
+	end
+	local kitRoot = nil
+	local expected = rigFolder:GetAttribute("KitParts")
+	if typeof(expected) == "number" and expected > 0 then
+		-- 서버가 키트를 준비했음: 부품이 다 넘어올 때까지 잠깐 기다림
+		kitRoot = ReplicatedStorage:WaitForChild("ParisPedKit", 30)
+		local waited = 0
+		while kitRoot and waited < 30 do
+			local n = 0
+			for _, d in kitRoot:GetDescendants() do
+				if d:IsA("MeshPart") then
+					n += 1
+				end
+			end
+			if n >= expected then
+				break
+			end
+			waited += task.wait(0.25)
+		end
+	end
 	if kitRoot and PedKit and kitData then
 		local ok, result = pcall(PedKit.Load, kitRoot, kitData)
 		if ok then
@@ -72,10 +94,6 @@ function PedClient.Start(cfg, paths, PedLooks, MapInfo, ZoneMath, mobile: boolea
 		else
 			warn("[Peds] 부품 키트를 읽지 못함: " .. tostring(result))
 		end
-	end
-	local rigFolder = ReplicatedStorage:WaitForChild("ParisPedRigs")
-	if not kit and not rigFolder:GetAttribute("Ready") then
-		rigFolder:GetAttributeChangedSignal("Ready"):Wait()
 	end
 	PedClient.Mode = if kit then "kit" else "rigs"
 
