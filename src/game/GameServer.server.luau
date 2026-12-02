@@ -152,6 +152,10 @@ local hooks = {
 SprayService.Init(map, Remotes, hooks)
 CopService.Init(map, roadPoints, hooks)
 
+-- 거리 행인: 서버는 섞어 만든 몸만 준비하고, 움직임은 각자 화면에서
+local PedRigService = require(script.Parent:WaitForChild("PedRigService"))
+task.spawn(PedRigService.Start, GameConfig.Peds, require(Shared:WaitForChild("PedMix")), require(Shared:WaitForChild("PedLooks")))
+
 ---------------------------------------------------------------- 스케이트 기술 점수 (클라이언트가 착지 때 확정해서 보냄)
 Remotes.StyleBank.OnServerEvent:Connect(function(player: Player, points, trickCount)
 	local st = states[player]

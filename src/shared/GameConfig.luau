@@ -171,4 +171,43 @@ return {
 		RelocateDist = 250 * M, -- 모든 플레이어에게서 이보다 멀면 근처로 옮김
 		TickRate = 10, -- 서버 경찰 판단 초당 횟수
 	},
+	-- 거리 행인 (각자 화면에만 있는 군중. 서버는 섞어 만든 몸만 준비)
+	Peds = {
+		Count = 34, -- 내 주변에 유지할 사람 수 (PC)
+		CountMobile = 16,
+		ZoneDensity = { cite = 1.2, louvre = 1.15, marais = 1.0, germain = 0.95, latin = 1.0, stlouis = 0.7 },
+		SpawnMin = 70, -- 이보다 가까이에는 생기지 않음
+		SpawnMax = 200,
+		SpawnVisibleMin = 150, -- 화면에 보이는 곳이면 이보다 멀어야 생김
+		Despawn = 250,
+		StayShare = 0.28, -- 벤치에 앉거나 구경하며 머무는 사람 비율
+		PairChance = 0.24, -- 둘이 나란히 걷는 일행
+		WalkSpeed = 2.2 * M, -- 평균 걷는 속도 (사람마다 ±20%)
+		AnimRefSpeed = 13, -- 기본 걷기 애니메이션이 발 미끄러짐 없이 맞는 속도(스터드/초)
+		TurnRate = 6, -- 몸 돌리는 빠르기 (rad/s)
+		KeepRight = { 0.6, 1.7 }, -- 진행 방향 오른쪽으로 붙는 거리(마주 오는 사람과 자연히 비켜 감)
+		AvoidRadius = 5, -- 나(플레이어)를 피해 비켜 가는 거리
+		LodFar = 110, -- 이보다 멀면 위치 갱신을 3프레임에 한 번
+		WatchRange = 70, -- 관광객 좋아요가 뜨면 이 안의 행인이 멈춰서 환호
+		WatchTime = 3.2,
+		KitAssetId = 94281152432071, -- 부품 키트 에셋(assets/peds/PedKit.fbx 를 올린 Model). ReplicatedStorage.ParisPedKit 이 없으면 서버가 불러옴. 0 = 불러오지 않음
+		KitHeight = 5.3, -- 부품 키트로 만든 성인 남자의 키(스터드). 체형마다 여기에 배율을 곱함
+		ShowPlaceholders = false, -- 키트도 차림 원본도 없을 때 임시 블록 인형을 보일지 (움직임 시험용)
+		PoolSize = 40, -- 서버가 섞어 만드는 서로 다른 사람 수
+		PoolSizeMobileUse = 24,
+		-- 차림 원본(선택): 로블록스 사용자 번호·저장된 아웃핏 번호. 이 아바타들의 머리·윗옷·바지·신발·소품을 서로 섞음.
+		-- 폴더 방식(ServerStorage/ParisAssets/Peds 에 아바타 모델 넣기)은 docs/PEDS.md 참고
+		OutfitUserIds = {},
+		OutfitIds = {},
+		HatChance = 0.55, -- 모자·안경을 쓰는 비율
+		ExtraChance = 0.45, -- 가방·목도리 같은 소품을 걸치는 비율
+		Anim = { -- 로블록스 기본 R15 애니메이션
+			walk = 507777826,
+			idle = 507766388,
+			sit = 2506281703,
+			cheer = 507770677,
+			wave = 507770239,
+			point = 507770453,
+		},
+	},
 }
