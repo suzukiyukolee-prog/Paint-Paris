@@ -48,7 +48,7 @@ OpenStreetMap의 실제 위치로 가로등 1,546·플라타너스 2,414·벤치
 - 서버에는 소품 파트가 없고, 각자 화면에서 **근처(약 320스터드) 것만** 만들고 멀어지면 지웁니다(가장 붐비는 곳 약 1,000파트).
 - 에셋이 없으면 회색 박스 모양(1~6파트). `ReplicatedStorage/ParisPropAssets/<id>`에 Model을 넣으면 맵 전체가 그 에셋으로 바뀝니다.
 - 브랜드(카툰, 색·글꼴·UI): **[docs/BRAND.md](docs/BRAND.md)**
-- 복사해서 쓰는 에셋 프롬프트 전부(3D 59·2D 47): **[docs/PROMPTS.md](docs/PROMPTS.md)**
+- 복사해서 쓰는 에셋 프롬프트 전부(3D 59·2D 48, 3D·2D 각각 한 번에 복사): **[docs/PROMPTS.md](docs/PROMPTS.md)**
 - 만들 에셋 목록(2D·3D, GPT 프롬프트·Tripo 흐름): **[docs/ASSET_LIST.md](docs/ASSET_LIST.md)**
 - 크기·면수·이름 규칙: **[docs/ASSETS.md](docs/ASSETS.md)**
 - 데이터 다시 받기: `cd tools && node fetch_props.mjs && node convert.mjs`
