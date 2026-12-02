@@ -978,7 +978,7 @@ def build_outfits():
     cap = raw(loft("Head", "s", "accent", rings, segs=28, bulge=0.5))
     knot = raw(ball("Head", "k", "accent", (0, 0.175, 0.835), (0.035, 0.03, 0.03), u=12, v=8))
     tails = [raw(lock((0, 0.18, 0.835), (s * 0.04, 0.22, 0.8), (s * 0.06, 0.2, 0.74), 0.03, flat=0.5, n=6, segs=8)) for s in (-1, 1)]
-    cutf = ball("Head", "cut", "none", (0, -0.2, 0.7), (0.2, 0.2, 0.2), u=24, v=16)
+    cutf = ball("Head", "cut", "none", (0, -0.2, 0.7), (0.2, 0.2, 0.168), u=24, v=16)
     PARTS[:] = [p for p in PARTS if p[0] is not cutf]
     fuse("Head", "Headscarf", "accent", [cap, knot] + tails, voxel=0.0034, smooth=4, cutters=[cutf], tris=2600)
     bpy.data.objects.remove(cutf)
