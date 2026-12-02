@@ -163,6 +163,18 @@ function PedRigService.Start(cfg, PedMix, PedLooks)
 		publish(m:Clone(), "fixed", "Fixed" .. i)
 	end
 
+	if ReplicatedStorage:FindFirstChild("ParisPedKit") then
+		-- 부품 키트가 있으면 사람은 각자 화면에서 키트로 조립함 (서버가 만들 몸 없음)
+		print("[Peds] 부품 키트(ParisPedKit)로 행인을 만듭니다")
+		out:SetAttribute("Ready", true)
+		return
+	end
+	if #sources == 0 and #fixed == 0 and not cfg.ShowPlaceholders then
+		print("[Peds] 부품 키트·차림 원본이 없어 행인을 내보내지 않습니다 (docs/PEDS.md)")
+		out:SetAttribute("Ready", true)
+		return
+	end
+
 	if #sources == 0 then
 		if #fixed == 0 then
 			-- 임시: 빈 R15 몸 (체형 4종). 색·머리·소품은 클라이언트가 입힘

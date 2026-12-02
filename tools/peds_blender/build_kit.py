@@ -1022,6 +1022,22 @@ def build_outfits():
     loft("LeftLowerArm", "Sketchbook", "accent", [(0.39, 0.014, 0.075, -ax + 0.052, -0.02), (0.51, 0.014, 0.075, -ax + 0.052, -0.02)], segs=14, power=6, bulge=0.1)
 
 
+LOD_RATIO = 0.55  # 면 수 절약: 덩어리마다 남길 면 비율 (매끈한 덩어리라 모양 차이는 거의 없음)
+LOD_MIN_TRIS = 300  # 이보다 작은 부품은 그대로
+
+
+def slim_down():
+    """군중으로 쓸 수 있게 면 수를 줄임. 미리보기와 내보내기가 같은 결과를 씀"""
+    dg = bpy.context.evaluated_depsgraph_get()
+    for o, seg, name, slot in PARTS:
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+        tris = sum(len(pl.vertices) - 2 for pl in me.polygons)
+        bpy.data.meshes.remove(me)
+        if tris > LOD_MIN_TRIS:
+            d = o.modifiers.new("lod", "DECIMATE")
+            d.ratio = max(LOD_RATIO, LOD_MIN_TRIS / tris)
+
+
 def build_all():
     build_head()
     build_torso()
@@ -1033,6 +1049,7 @@ def build_all():
     build_accessories()
     build_variety()
     build_outfits()
+    slim_down()
 
 
 # ---------------------------------------------------------------- 차림 (미리보기용. 게임에서는 PedLooks 가 같은 규칙으로 고름)
@@ -1501,8 +1518,8 @@ def make_samples(n, seed=3):
     return [random_look(rnd) for _ in range(n)]
 
 
-def assemble(sample, objs_by_key, offset_x, yaw_deg):
-    """표본 한 사람을 조립해 옆으로 늘어놓음 (미리보기)"""
+def resolve(sample):
+    """차림 → (부품 이름 목록, 색칸별 색). 미리보기와 게임용 내보내기가 같이 씀"""
     skin = SKIN[sample["skin"]]
     style, hi = sample["hair"]
     hair = HAIR[hi]
@@ -1512,6 +1529,9 @@ def assemble(sample, objs_by_key, offset_x, yaw_deg):
     colors.setdefault("legs", skin)
     colors.setdefault("top2", colors.get("top"))
     colors.setdefault("hat2", colors.get("hat"))
+    colors.setdefault("accent", C["red"])
+    colors.setdefault("bag", C["brown"])
+    colors.setdefault("bag2", C["charcoal"])
     names = list(BASE) + list(sample["parts"])
     hat = sample.get("hat")
     full, under = HAIRS[style]
@@ -1521,6 +1541,17 @@ def assemble(sample, objs_by_key, offset_x, yaw_deg):
         names.append(full if hat == "beret" else under)
     else:
         names.append(full)
+    seen, out = set(), []
+    for n in names:
+        if n not in seen:
+            seen.add(n)
+            out.append(n)
+    return out, colors
+
+
+def assemble(sample, objs_by_key, offset_x, yaw_deg):
+    """표본 한 사람을 조립해 옆으로 늘어놓음 (미리보기)"""
+    names, colors = resolve(sample)
     root = bpy.data.objects.new("person", None)
     bpy.context.scene.collection.objects.link(root)
     for key in names:
@@ -1644,6 +1675,61 @@ def export_kit(out_dir):
     print(f"부품 {len(manifest['parts'])}개, 삼각형 합계 {total}")
 
 
+PERSONA_OF = dict(tourist="tourist", polo="tourist", raincoat="tourist",
+                  student="student", school="student", kid="student", sporty="student", puffer="student",
+                  artist="artist", painter="artist", musician="artist", boho="artist", overalls="artist")
+
+
+def export_looks(path, count=480, seed=20):
+    """게임이 쓰는 차림 표 (src/shared/PedKitLooks.luau). 차림 규칙을 Luau 로 다시 짜지 않고 결과를 그대로 넘김"""
+    slot_of = {f"{seg}__{name}": slot for _, seg, name, slot in PARTS}
+    center = {}
+    dg = bpy.context.evaluated_depsgraph_get()
+    for o, seg, name, slot in PARTS:
+        if f"{seg}__{name}" in ("Head__Skin", "Head__Eyes", "LeftHand__Mitten", "RightHand__Mitten"):
+            me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+            me.transform(o.matrix_world)
+            xs = [v.co for v in me.vertices]
+            mn = Vector((min(v.x for v in xs), min(v.y for v in xs), min(v.z for v in xs)))
+            mx = Vector((max(v.x for v in xs), max(v.y for v in xs), max(v.z for v in xs)))
+            center[f"{seg}__{name}"] = (mn + mx) / 2 * EXPORT_HEIGHT
+    names_all, index = [], {}
+    looks = []
+    for look in make_samples(count, seed):
+        names, colors = resolve(look)
+        ids, slots = [], {}
+        for n in names:
+            full = f"{n}__{slot_of[n]}"
+            if full not in index:
+                names_all.append(full)
+                index[full] = len(names_all)
+            ids.append(index[full])
+            col = colors.get(slot_of[n])
+            assert col is not None, (n, slot_of[n], look["kind"])
+            slots[slot_of[n]] = int(round(col[0] * 255)) * 65536 + int(round(col[1] * 255)) * 256 + int(round(col[2] * 255))
+        looks.append((PERSONA_OF.get(look["kind"], "local"), look["kind"], look["body"], look["scale"], ids, slots))
+
+    def v3(v):
+        return "{%s}" % ",".join(str(round(c, 5)) for c in v)
+
+    L = ["-- 자동 생성 파일 (tools/peds_blender/build_kit.py --looks). 직접 고치지 마세요.",
+         "-- 행인 차림 표: 부품 키트(assets/peds/PedKit)의 메시 이름과 색칸별 색. 좌표는 Blender 기준(x 오른쪽, y 뒤, z 위)",
+         "return {",
+         f"height={EXPORT_HEIGHT},",
+         "refs={root=%s,head=%s,eyes=%s,leftHand=%s,rightHand=%s}," % (v3([c * EXPORT_HEIGHT for c in ROOT_POS]), v3(center["Head__Skin"]), v3(center["Head__Eyes"]), v3(center["LeftHand__Mitten"]), v3(center["RightHand__Mitten"])),
+         "joints={" + ",".join('%s={p0="%s",p1="%s",pos=%s}' % (j, p0, p1, v3([c * EXPORT_HEIGHT for c in pos])) for j, (p0, p1, pos) in JOINTS.items()) + "},",
+         "bodies={" + ",".join("%s={h=%s,w=%s,head=%s}" % (k, b["h"], b["w"], b["head"]) for k, b in BODIES.items()) + "},",
+         "names={" + ",".join('"%s"' % n for n in names_all) + "},",
+         "-- looks: {사람 종류, 차림, 체형, 크기 배율, {부품 번호…}, {색칸=0xRRGGBB…}}",
+         "looks={"]
+    for persona, kind, body, scale, ids, slots in looks:
+        L.append('{"%s","%s","%s",%s,{%s},{%s}},' % (persona, kind, body, round(scale, 3), ",".join(map(str, ids)), ",".join("%s=%d" % kv for kv in sorted(slots.items()))))
+    L.append("}}")
+    with open(path, "w") as f:
+        f.write("\n".join(L) + "\n")
+    print(f"차림 {len(looks)}가지, 쓰인 부품 {len(names_all)}개 → {path}")
+
+
 def main():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -1654,6 +1740,8 @@ def main():
         seed = int(args[args.index("--seed") + 1]) if "--seed" in args else 3
         render_preview(path, make_samples(24, seed), yaws)
     elif "--out" in args:
+        if "--looks" in args:
+            export_looks(os.path.abspath(args[args.index("--looks") + 1]))
         export_kit(os.path.abspath(args[args.index("--out") + 1]))
     else:
         print(__doc__)

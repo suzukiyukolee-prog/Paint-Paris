@@ -56,7 +56,9 @@ task.spawn(FacadeClient.Start, FacadeKit, GameConfig.Facade)
 local PedClient = require(script.Parent:WaitForChild("PedClient"))
 local PedLooks = require(Shared:WaitForChild("PedLooks"))
 local PedPaths = require(PropFolder:WaitForChild("PedPaths"))
-task.spawn(PedClient.Start, GameConfig.Peds, PedPaths, PedLooks, MapInfo, ZoneMath, UiKit.isMobile(), Remotes)
+local PedKit = require(script.Parent:WaitForChild("PedKit"))
+local PedKitLooks = require(Shared:WaitForChild("PedKitLooks"))
+task.spawn(PedClient.Start, GameConfig.Peds, PedPaths, PedLooks, MapInfo, ZoneMath, UiKit.isMobile(), Remotes, PedKit, PedKitLooks)
 
 -- 효과음
 local SoundFx = require(script.Parent:WaitForChild("SoundFx"))

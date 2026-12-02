@@ -98,6 +98,8 @@ local ZONE_MIX: { [string]: { number } } = {
 	latin = { 30, 18, 12, 40 }, -- 라탱 지구: 학생
 }
 local DEFAULT_MIX = { 40, 30, 15, 15 }
+PedLooks.ZoneMix = ZONE_MIX
+PedLooks.DefaultMix = DEFAULT_MIX
 
 -- 몸 종류 (서버가 만드는 기본 몸과 같은 순서): 1 보통, 2 날씬, 3 듬직, 4 작은 키(아이·청소년)
 PedLooks.Bodies = {
