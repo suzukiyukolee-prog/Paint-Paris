@@ -1,11 +1,13 @@
 --[[
 	스케이트: 이동(원본 공식) + 기술 + 추적 카메라
 	땅: W 가속 · S 브레이크 · A/D 방향 · Shift 부스트 · Ctrl 매뉴얼(균형 A/D)
-	오리: Space 를 누르고 있다가 떼면 점프 (오래 누를수록 높이)
-	공중: A/D 회전(180·360·540·720) · Z 킥플립 · X 힐플립 · C 팝 쇼빗 · V 360 플립 · Shift 그랩
-	그라인드: 난간·벤치·레일·렛지 위로 떨어지면 자동으로 붙음, A/D 로 균형, Z 보드슬라이드 · X 노즈그라인드, Space 로 뛰어내림
+	오리: Space 를 누르는 즉시 점프 (길게 누르면 높이, 톡 누르면 낮게)
+	공중: Space 한 번 더 = 플립 (누를 때마다 안 쓴 플립으로) · A/D 회전(180·360·540·720) · Shift 그랩
+	      Z 킥플립 · X 힐플립 · C 팝 쇼빗 · V 360 플립 으로 직접 고를 수도 있음
+	그라인드: 난간·벤치·레일·렛지 위로 떨어지면 자동으로 붙음, A/D 로 균형, Space 로 뛰어내림, Z·X 로 기술 바꾸기
 	월라이드: 공중에서 빠르게 벽에 닿으면 잠깐 벽을 탐
-	착지: 보드가 진행 방향(또는 뒤)과 맞아야 성공. 플립이 덜 끝났거나 비뚤면 넘어짐 → 콤보 사라짐
+	착지: 방향키를 떼면 보드가 알아서 진행 방향으로 돌아옴. 플립은 절반 넘게 돌았으면 성공.
+	      회전 중(A/D 누른 채)에 비뚤게 닿거나 플립이 절반도 안 돌았으면 넘어짐 → 콤보 사라짐
 ]]
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -30,11 +32,12 @@ local Skate = {
 	balance = 0, -- -1 ~ 1 (그라인드·매뉴얼)
 	special = 0, -- 0 ~ 1
 	specialUntil = 0,
-	charge = 0, -- 오리 힘 0 ~ 1
 	onBank = nil :: ((number, string) -> ())?, -- (점수, 이름) 확정 때
 	onBail = nil :: (() -> ())?,
 	onImpact = nil :: ((number) -> ())?,
-	trickInput = nil :: ((string) -> ())?, -- 모바일 버튼용
+	trickInput = nil :: ((string?) -> ())?, -- 기술 버튼 (id 없으면 상황에 맞는 기술)
+	JumpInput = nil :: ((boolean) -> ())?, -- 점프 버튼 (누름/뗌)
+	did = {} :: { [string]: boolean }, -- 한 번이라도 해 본 동작 (안내가 읽음): move, jump, boost, flip
 }
 
 function Skate.Start(GameConfig, SkateMath, TrickMath, MapInfo, SpotLayout, PropData, Remotes)
@@ -234,8 +237,11 @@ function Skate.Start(GameConfig, SkateMath, TrickMath, MapInfo, SpotLayout, Prop
 	local grind = { line = nil :: Line?, t = 0, dir = 1, speed = 0, kind = "grind", acc = 0 }
 	local wallride = { normal = Vector3.zero, t = 0 }
 	local manualAcc = 0
-	local chargeStart: number? = nil
 	local pendingTrick: string? = nil
+	local pendingAt = 0
+	local jumpHeld = false
+	local jumpCut = false -- 이번 점프에서 일찍 떼면 낮게 뛰도록 줄일 수 있는지
+	local lastGroundedAt = 0
 
 	local function setBoard(cf: CFrame)
 		if boardWeld then
@@ -274,7 +280,7 @@ function Skate.Start(GameConfig, SkateMath, TrickMath, MapInfo, SpotLayout, Prop
 		if not (h and r) then
 			return
 		end
-		local power = T.OllieMin + (T.OllieMax - T.OllieMin) * Skate.charge
+		local power = T.OllieMax
 		local v = r.AssemblyLinearVelocity
 		local fx, fz = SkateMath.forward(state.heading)
 		local horiz = if fromMode == "grind" then Vector3.new(grind.line.dx, 0, grind.line.dz) * grind.dir * grind.speed else Vector3.new(v.X, 0, v.Z)
@@ -291,15 +297,33 @@ function Skate.Start(GameConfig, SkateMath, TrickMath, MapInfo, SpotLayout, Prop
 		if fromMode == "ground" or fromMode == "manual" then
 			addTrick("ollie")
 		end
-		Skate.charge = 0
+		jumpCut = true
+		lastGroundedAt = 0
+		Skate.did.jump = true
 	end
 
-	local function startFlip(id: string)
-		if air.flip or Skate.mode ~= "air" then
+	-- 땅에 닿기 전에 끝낼 수 없는 플립은 시작하지 않음
+	local function flipFits(): boolean
+		local r = root
+		if not r then
+			return false
+		end
+		local hit = Workspace:Raycast(r.Position, Vector3.new(0, -300, 0), camParams)
+		if not hit then
+			return true
+		end
+		local left = TrickMath.airTimeLeft(r.AssemblyLinearVelocity.Y, hit.Distance - feetOffset, Workspace.Gravity)
+		return left >= T.FlipTime * T.FlipNeedAir
+	end
+
+	local function startFlip(id: string?)
+		if air.flip or Skate.mode ~= "air" or not flipFits() then
 			return
 		end
-		air.flip, air.flipT = id, T.FlipTime
-		addTrick(id)
+		local flip = id or TrickMath.nextFlip(Skate.combo)
+		air.flip, air.flipT = flip, T.FlipTime
+		addTrick(flip)
+		Skate.did.flip = true
 	end
 
 	local function tryGrind(r: BasePart, v: Vector3): boolean
@@ -359,66 +383,82 @@ function Skate.Start(GameConfig, SkateMath, TrickMath, MapInfo, SpotLayout, Prop
 		[Enum.KeyCode.C] = "shoveit",
 		[Enum.KeyCode.V] = "treflip",
 	}
-	local function trickPressed(id: string)
+	local GRIND_KINDS = { "boardslide", "nosegrind" }
+	local function trickPressed(id: string?)
 		if Skate.mode == "air" then
 			startFlip(id)
 		elseif Skate.mode == "grind" then
-			local switchTo = if id == "kickflip" then "boardslide" elseif id == "heelflip" then "nosegrind" else nil
+			local switchTo: string? = nil
+			if id == nil then
+				switchTo = if grind.kind == "boardslide" then "nosegrind" else "boardslide"
+			elseif id == "kickflip" then
+				switchTo = GRIND_KINDS[1]
+			elseif id == "heelflip" then
+				switchTo = GRIND_KINDS[2]
+			end
 			if switchTo and grind.kind ~= switchTo then
 				grind.kind = switchTo
 				addTrick(switchTo)
 			end
-		else
-			pendingTrick = id -- 오리 직후 플립으로
+		elseif id then
+			pendingTrick, pendingAt = id, os.clock() -- 바로 이어서 점프하면 플립으로
 		end
 	end
 	Skate.trickInput = trickPressed
+
+	-- 점프 버튼: 누르는 즉시 뜀. 공중에서 또 누르면 플립. 올라가는 중에 떼면 낮게.
+	local function jumpInput(down: boolean)
+		local h, r = hum, root
+		if not down then
+			jumpHeld = false
+			if jumpCut and Skate.mode == "air" and r then
+				local v = r.AssemblyLinearVelocity
+				if v.Y > T.OllieMin then
+					r.AssemblyLinearVelocity = Vector3.new(v.X, T.OllieMin, v.Z)
+				end
+			end
+			jumpCut = false
+			return
+		end
+		if not (h and r) or not Skate.enabled or Skate.lockMove or Skate.mode == "bail" then
+			return
+		end
+		jumpHeld = true
+		if Skate.mode == "grind" then
+			endGrind(true)
+		elseif Skate.mode == "wallride" then
+			ollie("wallride")
+		elseif Skate.mode == "air" then
+			startFlip(nil)
+		elseif h.FloorMaterial ~= Enum.Material.Air or os.clock() - lastGroundedAt < T.CoyoteTime then
+			ollie(Skate.mode)
+			if pendingTrick and os.clock() - pendingAt < T.PendingTrickTime then
+				task.delay(0.08, startFlip, pendingTrick)
+			end
+			pendingTrick = nil
+		end
+	end
+	Skate.JumpInput = jumpInput
+
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed or not Skate.enabled or Skate.lockMove then
 			return
 		end
-		if input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.ButtonA then
-			if Skate.mode == "grind" then
-				endGrind(true)
-			elseif Skate.mode == "wallride" then
-				ollie("wallride")
-			else
-				chargeStart = os.clock()
-			end
+		if input.KeyCode == Enum.KeyCode.Space then
+			jumpInput(true)
 		elseif trickKeys[input.KeyCode] then
+			-- Ctrl+Z 는 되돌리기라서 기술로 치지 않음
+			if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) and input.KeyCode == Enum.KeyCode.Z then
+				return
+			end
 			trickPressed(trickKeys[input.KeyCode])
 		end
 	end)
 	UserInputService.InputEnded:Connect(function(input)
-		if (input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.ButtonA) and chargeStart then
-			local h = hum
-			chargeStart = nil
-			if h and (Skate.mode == "ground" or Skate.mode == "manual") and h.FloorMaterial ~= Enum.Material.Air then
-				local from = Skate.mode
-				ollie(from)
-				if pendingTrick then
-					local id = pendingTrick
-					pendingTrick = nil
-					task.delay(0.08, startFlip, id)
-				end
-			end
-			Skate.charge = 0
+		if input.KeyCode == Enum.KeyCode.Space and jumpHeld then
+			jumpInput(false)
 		end
 	end)
-	function Skate.MobileOllie(down: boolean)
-		if down then
-			if Skate.mode == "grind" then
-				endGrind(true)
-			else
-				chargeStart = os.clock()
-			end
-		elseif chargeStart then
-			chargeStart = nil
-			if hum and Skate.mode == "ground" and hum.FloorMaterial ~= Enum.Material.Air then
-				ollie("ground")
-			end
-		end
-	end
 
 	------------------------------------------------------------------ 매 프레임 이동·기술
 	RunService:BindToRenderStep("ParisSkate", Enum.RenderPriority.Input.Value + 1, function(dt: number)
@@ -442,9 +482,6 @@ function Skate.Start(GameConfig, SkateMath, TrickMath, MapInfo, SpotLayout, Prop
 		local shift = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) or UserInputService:IsKeyDown(Enum.KeyCode.RightShift) or Skate.boostHeld
 		local ctrl = UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) or UserInputService:IsKeyDown(Enum.KeyCode.RightControl)
 		local turnIn = if busted then 0 else mv.X
-		if chargeStart then
-			Skate.charge = math.clamp((now - chargeStart) / T.ChargeTime, 0, 1)
-		end
 
 		if Skate.mode == "bail" then
 			h:Move(Vector3.zero, false)
@@ -453,6 +490,9 @@ function Skate.Start(GameConfig, SkateMath, TrickMath, MapInfo, SpotLayout, Prop
 
 		local v = r.AssemblyLinearVelocity
 		local grounded = h.FloorMaterial ~= Enum.Material.Air
+		if grounded and (Skate.mode == "ground" or Skate.mode == "manual") then
+			lastGroundedAt = now
+		end
 
 		-------------------------------------------------- 그라인드
 		if Skate.mode == "grind" then
@@ -506,9 +546,11 @@ function Skate.Start(GameConfig, SkateMath, TrickMath, MapInfo, SpotLayout, Prop
 			if grounded and v.Y <= 1 then
 				-- 착지
 				local landed = true
-				if air.flip then
+				if air.flip and not TrickMath.flipLands(1 - math.max(0, air.flipT) / T.FlipTime) then
 					landed = false
 				end
+				air.flip = nil
+				jumpCut = false
 				local vh = Vector3.new(v.X, 0, v.Z)
 				if landed and vh.Magnitude > 6 then
 					local velYaw = math.atan2(-vh.X, -vh.Z)
@@ -538,8 +580,13 @@ function Skate.Start(GameConfig, SkateMath, TrickMath, MapInfo, SpotLayout, Prop
 					bank()
 				end
 			else
-				-- 공중 회전
+				-- 공중 회전. 방향키를 떼면 보드가 진행 방향(가까운 쪽)으로 알아서 돌아옴 → 착지가 쉬움
 				local spinRate = turnIn * T.AirSpinRate
+				local vflat = Vector3.new(v.X, 0, v.Z)
+				if math.abs(turnIn) < 0.1 and vflat.Magnitude > 6 then
+					local want = TrickMath.alignDelta(state.heading, math.atan2(-vflat.X, -vflat.Z))
+					spinRate = -math.clamp(want / dt, -T.AirAlignRate, T.AirAlignRate)
+				end
 				state.heading -= spinRate * dt
 				air.spin += spinRate * dt
 				a.CFrame = CFrame.Angles(0, state.heading, 0)
@@ -639,6 +686,12 @@ function Skate.Start(GameConfig, SkateMath, TrickMath, MapInfo, SpotLayout, Prop
 			spraying = Skate.spraying,
 		}
 		Skate.boosting = SkateMath.step(state, input, dt, S)
+		if math.abs(state.speed) > S.MaxSpeed * 0.5 then
+			Skate.did.move = true
+		end
+		if Skate.boosting then
+			Skate.did.boost = true
+		end
 		if busted then
 			state.speed = 0
 		end

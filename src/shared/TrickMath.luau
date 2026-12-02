@@ -84,4 +84,41 @@ function TrickMath.landingOk(angleDiff: number): boolean
 	return a < math.rad(50) or a > math.rad(130)
 end
 
+-- 플립 버튼 하나(Space·모바일 플립)로 쓸 때: 이번 콤보에서 가장 덜 쓴 플립을 고름 (같은 기술 반복은 점수가 반씩 줄어서)
+TrickMath.FlipOrder = { "kickflip", "heelflip", "shoveit", "treflip" }
+function TrickMath.nextFlip(combo): string
+	local best, bestN = TrickMath.FlipOrder[1], math.huge
+	for _, id in TrickMath.FlipOrder do
+		local n = if combo then combo.counts[id] or 0 else 0
+		if n < bestN then
+			best, bestN = id, n
+		end
+	end
+	return best
+end
+
+-- 플립이 이만큼(0~1) 돌았으면 착지 성공으로 봐줌
+function TrickMath.flipLands(progress: number): boolean
+	return progress >= 0.5
+end
+
+-- 지금 높이·세로 속도에서 땅에 닿기까지 남은 시간 (vy: 위쪽 +, height: 발밑 여유)
+function TrickMath.airTimeLeft(vy: number, height: number, gravity: number): number
+	if gravity <= 0 then
+		return math.huge
+	end
+	return (vy + math.sqrt(vy * vy + 2 * gravity * math.max(0, height))) / gravity
+end
+
+-- 공중에서 방향키를 떼면 보드를 진행 방향(또는 반대 = 페이키) 중 가까운 쪽으로 돌려 줄 각도 (라디안, 부호 있음)
+function TrickMath.alignDelta(heading: number, velYaw: number): number
+	local d = (velYaw - heading + math.pi) % (2 * math.pi) - math.pi -- -π ~ π
+	if d > math.pi / 2 then
+		d -= math.pi
+	elseif d < -math.pi / 2 then
+		d += math.pi
+	end
+	return d
+end
+
 return TrickMath

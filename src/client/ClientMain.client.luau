@@ -56,7 +56,25 @@ task.spawn(FacadeClient.Start, FacadeKit, GameConfig.Facade)
 local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
 task.spawn(SoundFx.Start, GameConfig, Skate, Remotes, SprayClient)
 
--- 모바일 터치 버튼 / 게임패드
+-- 안내: 지금 할 수 있는 조작만 한 줄로 + 조작표(H)
+local Guide = require(script.Parent:WaitForChild("Guide"))
+task.spawn(Guide.Start, GameConfig, Skate, SprayClient, MapUI, UiKit)
+
+-- 상호작용(E): 눈앞에 있는 것 하나를 알아서 고름 — 남의 그림이면 좋아요, 지하철 입구면 타기
+local function interact()
+	local look = SprayClient.lookArt
+	if look and not look.mine and not look.liked then
+		SprayClient.Like()
+	elseif MapUI.nearMetro and MapUI.Metro then
+		MapUI.Metro()
+	elseif look then
+		SprayClient.Like() -- 왜 안 되는지 알려 줌 (내 작품·이미 누름)
+	else
+		Hud.Toast("다른 사람 그림이나 지하철 입구 앞에서 눌러 봐")
+	end
+end
+
+-- 키보드·모바일 터치 버튼·게임패드
 local function hold(setter: (boolean) -> ())
 	return function(_, inputState: Enum.UserInputState)
 		if inputState == Enum.UserInputState.Begin then
@@ -76,42 +94,72 @@ local function tap(fn: () -> ())
 	end
 end
 
+--[[
+	{ 이름, 글자, 동작, 터치 버튼 자리(없으면 버튼 없이 패드·키만), 키들… }
+	터치 버튼은 꼭 필요한 것만: 점프·부스트·지도는 늘, 플립·♥·지하철은 쓸 수 있을 때만 보임.
+	그리기는 벽을 손가락으로 직접 문지르고, 색·굵기·되돌리기·정밀은 아래 도구 막대에 있음.
+]]
 local buttons = {
-	{ "ParisSpray", "뿌리기", hold(function(v)
-		SprayClient.sprayHeld = v
-	end), Enum.KeyCode.ButtonR2, UDim2.new(1, -95, 1, -170) },
-	{ "ParisOllie", "오리", hold(function(v)
-		Skate.MobileOllie(v)
-	end), Enum.KeyCode.ButtonA, UDim2.new(1, -95, 1, -95) },
+	{ "ParisJump", "점프", hold(function(v)
+		if Skate.JumpInput then
+			Skate.JumpInput(v)
+		end
+	end), UDim2.new(1, -95, 1, -95), Enum.KeyCode.ButtonA },
 	{ "ParisBoost", "부스트", hold(function(v)
 		Skate.boostHeld = v
-	end), Enum.KeyCode.ButtonL2, UDim2.new(1, -170, 1, -95) },
+	end), UDim2.new(1, -170, 1, -95), Enum.KeyCode.ButtonL2 },
 	{ "ParisFlip", "플립", tap(function()
 		if Skate.trickInput then
-			Skate.trickInput("kickflip")
+			Skate.trickInput(nil)
 		end
-	end), Enum.KeyCode.ButtonB, UDim2.new(1, -245, 1, -95) },
-	{ "ParisPrecision", "정밀", tap(function()
-		SprayClient.TogglePrecision()
-	end), Enum.KeyCode.ButtonY, UDim2.new(1, -170, 1, -170) },
-	{ "ParisLike", "♥", tap(function()
-		SprayClient.Like()
-	end), Enum.KeyCode.ButtonX, UDim2.new(1, -245, 1, -170) },
-	{ "ParisUndo", "↶", tap(function()
-		SprayClient.Undo()
-	end), Enum.KeyCode.DPadLeft, UDim2.new(1, -95, 1, -245) },
-	{ "ParisColor", "색", tap(function()
-		SprayClient.CycleColor()
-	end), Enum.KeyCode.DPadUp, UDim2.new(1, -170, 1, -245) },
+	end), UDim2.new(1, -95, 1, -170), Enum.KeyCode.ButtonB },
+	{ "ParisInteract", "♥", tap(interact), UDim2.new(1, -170, 1, -170), Enum.KeyCode.E, Enum.KeyCode.ButtonX },
 	{ "ParisMapBtn", "지도", tap(function()
 		MapUI.Toggle()
-	end), Enum.KeyCode.ButtonSelect, UDim2.new(1, -245, 1, -245) },
-	{ "ParisMetro", "🚇", tap(function()
-		MapUI.Metro()
-	end), Enum.KeyCode.DPadDown, UDim2.new(1, -320, 1, -170) },
+	end), UDim2.new(1, -95, 1, -245), Enum.KeyCode.ButtonSelect },
+	{ "ParisSpray", "뿌리기", hold(function(v)
+		SprayClient.sprayHeld = v
+	end), nil, Enum.KeyCode.ButtonR2 },
+	{ "ParisPrecision", "정밀", tap(function()
+		SprayClient.TogglePrecision()
+	end), nil, Enum.KeyCode.ButtonY },
+	{ "ParisUndo", "↶", tap(function()
+		SprayClient.Undo()
+	end), nil, Enum.KeyCode.DPadLeft },
+	{ "ParisColor", "색", tap(function()
+		SprayClient.CycleColor()
+	end), nil, Enum.KeyCode.DPadUp },
 }
 for _, b in buttons do
-	ContextActionService:BindAction(b[1], b[3], true, b[4])
-	ContextActionService:SetTitle(b[1], b[2])
-	ContextActionService:SetPosition(b[1], b[5])
+	ContextActionService:BindAction(b[1], b[3], b[4] ~= nil, table.unpack(b, 5))
+	if b[4] then
+		ContextActionService:SetTitle(b[1], b[2])
+		ContextActionService:SetPosition(b[1], b[4])
+	end
 end
+
+-- 터치 버튼: 지금 쓸 수 있는 것만 보이게 (PC·패드에서는 버튼이 없어서 아무 일도 안 함)
+task.spawn(function()
+	while true do
+		task.wait(0.1)
+		local on = Skate.enabled and not SprayClient.precision
+		local look = SprayClient.lookArt
+		local canLike = look ~= nil and not look.mine and not look.liked
+		local show = {
+			ParisJump = on,
+			ParisBoost = on,
+			ParisMapBtn = Skate.enabled,
+			ParisFlip = on and (Skate.mode == "air" or Skate.mode == "grind"),
+			ParisInteract = on and (canLike or MapUI.nearMetro == true),
+		}
+		for name, visible in show do
+			local btn = ContextActionService:GetButton(name)
+			if btn then
+				btn.Visible = visible
+			end
+		end
+		if ContextActionService:GetButton("ParisInteract") then
+			ContextActionService:SetTitle("ParisInteract", if canLike then "♥" else "🚇")
+		end
+	end
+end)

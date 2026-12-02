@@ -374,12 +374,7 @@ function MapUI.Start(GameConfig, MapInfo, ZoneMath, PropData, Remotes, Skate, Sp
 		end)
 	end
 
-	------------------------------------------------------------ 지하철 (G)
-	local metroPrompt = UiKit.label(gui, if mobile then "🚇 지하철 버튼으로 이동" else "🚇 [G] 지하철 타기", 20, UiKit.BODY, C.cream)
-	metroPrompt.AnchorPoint = Vector2.new(0.5, 1)
-	metroPrompt.Position = UDim2.new(0.5, 0, 1, -200)
-	metroPrompt.Visible = false
-	UiKit.textStroke(metroPrompt, 3)
+	------------------------------------------------------------ 지하철 (E — 안내 문구는 Guide 가 보여 줌)
 	local picker, pickerHolder = UiKit.sticker(gui, "MetroPicker", C.cream, 1)
 	pickerHolder.AnchorPoint = Vector2.new(0.5, 0.5)
 	pickerHolder.Position = UDim2.fromScale(0.5, 0.5)
@@ -405,9 +400,12 @@ function MapUI.Start(GameConfig, MapInfo, ZoneMath, PropData, Remotes, Skate, Sp
 	cancel.Size = UDim2.fromOffset(120, 34)
 	cancel.LayoutOrder = 99
 
+	function MapUI.PickingMetro(): boolean
+		return pickerHolder.Visible
+	end
 	function MapUI.Metro()
 		if not MapUI.nearMetro then
-			SprayClient.toast("지하철 입구(M 표시) 가까이에서 탈 수 있어")
+			SprayClient.toast("지하철 입구(지도의 M 표시) 가까이에서 탈 수 있어")
 			return
 		end
 		if (player:GetAttribute("Heat") or 0) > 0 then
@@ -505,7 +503,6 @@ function MapUI.Start(GameConfig, MapInfo, ZoneMath, PropData, Remotes, Skate, Sp
 			for i = used + 1, #pool do
 				pool[i].Visible = false
 			end
-			metroPrompt.Visible = MapUI.nearMetro and not pickerHolder.Visible
 
 			-- 구역 바뀜
 			local zn = ZoneMath.ZoneAt(MapInfo, pos.X, pos.Z)

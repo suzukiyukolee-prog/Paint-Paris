@@ -250,6 +250,35 @@ do
 	check("서버 상한이 실제 콤보보다 큼", TrickMath.maxPlausible(4) >= TrickMath.total(c, true))
 	local T = GameConfig.Tricks
 	check("오리: 짧게 < 꾹", T.OllieMin < T.OllieMax and T.OllieMax <= S.JumpVelocity * 1.3)
+	-- 쉬운 조작: 플립 버튼 하나, 너그러운 착지
+	local c2 = TrickMath.newCombo()
+	local order = {}
+	for _ = 1, 5 do
+		local id = TrickMath.nextFlip(c2)
+		table.insert(order, id)
+		TrickMath.add(c2, id)
+	end
+	check("플립 버튼: 안 쓴 플립부터 차례로", table.concat(order, ",") == "kickflip,heelflip,shoveit,treflip,kickflip", table.concat(order, ","))
+	check("플립 버튼: 콤보가 없으면 킥플립", TrickMath.nextFlip(nil) == "kickflip")
+	check("플립 절반 넘게 돌면 착지 성공", TrickMath.flipLands(0.5) and TrickMath.flipLands(0.9) and not TrickMath.flipLands(0.3))
+	local g = GameConfig.Skate.Gravity
+	local full = TrickMath.airTimeLeft(T.OllieMax, 0, g)
+	local short = TrickMath.airTimeLeft(T.OllieMin, 0, g)
+	check("체공 시간: 2v/g, 높이가 있으면 더 김", near(full, 2 * T.OllieMax / g, 1e-6) and TrickMath.airTimeLeft(0, 30, g) > 0.9 and TrickMath.airTimeLeft(-20, 1, g) < 0.06)
+	check("꾹 누른 오리면 플립 한 번이 끝까지 돎", full >= T.FlipTime + 0.1, tostring(full))
+	check("톡 누른 오리도 플립이 절반 넘게 돎", short - 0.1 >= T.FlipTime * 0.5 and short >= T.FlipTime * T.FlipNeedAir, tostring(short))
+	local function aligned(deg: number, vel: number): number
+		return math.deg(TrickMath.alignDelta(math.rad(deg), math.rad(vel)))
+	end
+	check("공중 정렬: 가까운 쪽(정방향·페이키)으로", near(aligned(30, 0), -30, 1e-6) and near(aligned(-40, 0), 40, 1e-6) and near(aligned(150, 0), 30, 1e-6) and near(aligned(200, 0), -20, 1e-6) and near(aligned(350, 10), 20, 1e-6))
+	local okAll = true
+	for deg = -720, 720, 7 do
+		local d = TrickMath.alignDelta(math.rad(deg), math.rad(33))
+		if math.abs(d) > math.pi / 2 + 1e-9 or not TrickMath.landingOk(math.rad(deg) + d - math.rad(33)) then
+			okAll = false
+		end
+	end
+	check("공중 정렬이 끝나면 언제나 착지 성공", okAll)
 end
 
 print("구역·스팟 (ZoneMath, SpotLayout)")

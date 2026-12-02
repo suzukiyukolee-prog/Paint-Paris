@@ -3,7 +3,8 @@
 	- 벽 한 면을 32스터드 칸으로 나눠, 그림이 있는 가까운 칸만 EditableImage 그림판을 만듦
 	- 획(점 목록)을 서버와 주고받고, BrushMath 로 모든 화면에서 같은 무늬를 그림
 	- 정밀 모드(T / 우클릭): 벽 정면으로 카메라를 붙이고 마우스로 세밀하게 그림 (휠 확대, WASD 이동)
-	조작: 좌클릭 뿌리기 · Q/E·휠 노즐 · 1~8 색 · P 색 고르기 · [ ] 번짐 · - = 농도 · Backspace/Ctrl+Z 되돌리기 · F 태그 · L 좋아요
+	조작: 좌클릭 뿌리기 · 휠/Q 굵기 · 1~8 색 · P 색 고르기 · [ ] 번짐 · - = 농도 · Ctrl+Z/Backspace 되돌리기 · F 태그 · E 좋아요
+	모바일: 벽을 손가락으로 직접 문질러 그림 (조이스틱 자리에서 시작한 손가락은 빼고)
 ]]
 local AssetService = game:GetService("AssetService")
 local Players = game:GetService("Players")
@@ -28,6 +29,7 @@ local SprayClient = {
 	toast = function(_: string) end,
 	onLikeFx = nil :: ((string, Vector3, string) -> ())?,
 	fallback = false, -- EditableImage 를 못 쓰면 단순 점 그리기
+	painted = false, -- 한 번이라도 그려 봤는지 (안내가 읽음)
 }
 
 function SprayClient.Start(GameConfig, BrushMath, CanvasMath, Remotes, Skate, UiKit)
@@ -1038,7 +1040,7 @@ function SprayClient.Start(GameConfig, BrushMath, CanvasMath, Remotes, Skate, Ui
 	function SprayClient.Like()
 		local look = SprayClient.lookArt
 		if not look then
-			SprayClient.toast("좋아하는 그림을 바라보고 L!")
+			SprayClient.toast("좋아하는 그림을 바라보고 눌러!")
 			return
 		end
 		if look.mine then
@@ -1126,9 +1128,7 @@ function SprayClient.Start(GameConfig, BrushMath, CanvasMath, Remotes, Skate, Ui
 		elseif kc == Enum.KeyCode.T then
 			SprayClient.TogglePrecision()
 		elseif kc == Enum.KeyCode.Q then
-			SprayClient.SetNozzle(SprayClient.nozzle - 1)
-		elseif kc == Enum.KeyCode.E then
-			SprayClient.SetNozzle(SprayClient.nozzle + 1)
+			SprayClient.SetNozzle(SprayClient.nozzle % #BrushMath.Nozzles + 1) -- 다음 굵기 (끝이면 처음으로)
 		elseif kc == Enum.KeyCode.LeftBracket then
 			SprayClient.spread = math.max(0, SprayClient.spread - 0.1)
 		elseif kc == Enum.KeyCode.RightBracket then
@@ -1171,20 +1171,30 @@ function SprayClient.Start(GameConfig, BrushMath, CanvasMath, Remotes, Skate, Ui
 			SprayClient.SetNozzle(SprayClient.nozzle + (if z > 0 then 1 else -1))
 		end
 	end)
-	-- 터치: 정밀 모드에서는 손가락 위치에 그림
+	-- 터치: 벽을 손가락으로 직접 문질러 그림 (버튼·조이스틱을 누른 손가락은 빼고, 손가락 하나만 따라감)
 	local touchPos: Vector2? = nil
+	local touchObj: InputObject? = nil
 	UserInputService.TouchStarted:Connect(function(t, processed)
-		if not processed and SprayClient.precision then
-			touchPos = Vector2.new(t.Position.X, t.Position.Y)
+		if processed or touchObj or not Skate.enabled then
+			return
 		end
+		local vp = camera.ViewportSize
+		-- 왼쪽 아래는 조이스틱 자리
+		if t.Position.X < vp.X * 0.4 and t.Position.Y > vp.Y * 0.35 then
+			return
+		end
+		touchObj = t
+		touchPos = Vector2.new(t.Position.X, t.Position.Y)
 	end)
 	UserInputService.TouchMoved:Connect(function(t)
-		if touchPos then
+		if t == touchObj then
 			touchPos = Vector2.new(t.Position.X, t.Position.Y)
 		end
 	end)
-	UserInputService.TouchEnded:Connect(function()
-		touchPos = nil
+	UserInputService.TouchEnded:Connect(function(t)
+		if t == touchObj then
+			touchObj, touchPos = nil, nil
+		end
 	end)
 
 	------------------------------------------------------------ 조준·칠하기 (매 프레임)
@@ -1257,7 +1267,7 @@ function SprayClient.Start(GameConfig, BrushMath, CanvasMath, Remotes, Skate, Ui
 		SprayClient.aim = aim
 
 		local busted = player:GetAttribute("Busted") == true
-		local held = mouseDown or SprayClient.sprayHeld or (touchPos ~= nil and SprayClient.precision)
+		local held = mouseDown or SprayClient.sprayHeld or touchPos ~= nil
 		local spraying = held and aim ~= nil and aim.inRange and not busted
 		SprayClient.spraying = spraying
 		Skate.spraying = spraying
@@ -1289,6 +1299,7 @@ function SprayClient.Start(GameConfig, BrushMath, CanvasMath, Remotes, Skate, Ui
 			mist.Color = ColorSequence.new(col)
 			mist.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, math.max(0.08, brushR * 0.8)), NumberSequenceKeypoint.new(1, 0) })
 			hitAtt.WorldPosition = aim.pos
+			SprayClient.painted = true
 			addPoint(aim)
 		elseif wasSpraying then
 			endStroke()

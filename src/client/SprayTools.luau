@@ -1,6 +1,6 @@
 --[[
 	스프레이 도구 화면: 색(팔레트 8 + 내 색), 색 고르기(P), 노즐, 번짐, 농도, 되돌리기, 정밀 모드,
-	바라보는 작품 카드(작가·좋아요 수·L 좋아요), 안내 문구
+	바라보는 작품 카드(작가·좋아요 수·E 좋아요). 조작 안내 문구는 Guide 가 맡음
 ]]
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -126,12 +126,12 @@ function SprayTools.Start(GameConfig, BrushMath, SprayClient, Skate, UiKit)
 		plus.Position = UDim2.fromOffset(68, 20)
 		return value
 	end
-	local spreadValue = stepper(60, "번짐 [ ]", function()
+	local spreadValue = stepper(60, "번짐", function()
 		return SprayClient.spread
 	end, function(v)
 		SprayClient.spread = math.clamp(v, 0, 1)
 	end)
-	local opacityValue = stepper(61, "농도 - =", function()
+	local opacityValue = stepper(61, "농도", function()
 		return SprayClient.opacity
 	end, function(v)
 		SprayClient.opacity = math.clamp(v, 0.1, 1)
@@ -289,14 +289,6 @@ function SprayTools.Start(GameConfig, BrushMath, SprayClient, Skate, UiKit)
 		cardHolder.Position = UDim2.new(0.5, 0, 0, 120)
 	end
 
-	local hint = UiKit.label(gui, "", 22, UiKit.BODY, C.cream)
-	hint.AnchorPoint = Vector2.new(0.5, 1)
-	hint.Position = UDim2.new(0.5, 0, 1, -170)
-	UiKit.textStroke(hint, 3)
-	local precHelp = UiKit.label(gui, "정밀 모드 · 휠 확대 · WASD 이동 · T/우클릭 나가기", 16, UiKit.BODY, C.cream)
-	precHelp.AnchorPoint = Vector2.new(0.5, 0)
-	precHelp.Position = UDim2.new(0.5, 0, 0, 70)
-	UiKit.textStroke(precHelp, 2.5)
 
 	------------------------------------------------------------ 매 프레임 표시
 	RunService.RenderStepped:Connect(function()
@@ -317,8 +309,6 @@ function SprayTools.Start(GameConfig, BrushMath, SprayClient, Skate, UiKit)
 		opacityValue.Text = ("%d%%"):format(math.floor(SprayClient.opacity * 100 + 0.5))
 		precBtn.BackgroundColor3 = if SprayClient.precision then C.pink else C.cyan
 		precBtn.Text = if SprayClient.precision then "나가기" else "정밀"
-		precHelp.Visible = SprayClient.precision
-		hint.Text = SprayClient.hint
 
 		local look = SprayClient.lookArt
 		if look then
@@ -329,7 +319,7 @@ function SprayTools.Start(GameConfig, BrushMath, SprayClient, Skate, UiKit)
 			end
 			artist.Text = if info.artistName ~= "" then ("🎨 %s의 작품"):format(info.artistName) else "🎨 거리 작품"
 			likes.Text = ("♥ %s"):format(UiKit.comma(info.likes or 0))
-			action.Text = if look.mine then "내 작품 — 지나가는 사람들이 좋아요를 눌러 줘" elseif look.liked then "좋아요 보냄 ✓" elseif mobile then "♥ 버튼으로 좋아요" else "[L] 좋아요 보내기"
+			action.Text = if look.mine then "내 작품 — 지나가는 사람들이 좋아요를 눌러 줘" elseif look.liked then "좋아요 보냄 ✓" elseif mobile then "♥ 버튼으로 좋아요" else "[E] 좋아요 보내기"
 		else
 			cardHolder.Visible = false
 		end

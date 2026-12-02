@@ -91,9 +91,12 @@ return {
 
 	-- 스케이트 기술 (TrickMath 와 함께)
 	Tricks = {
-		OllieMin = 5.2 * M * 0.85, -- 짧게 누른 오리 점프 속도
-		OllieMax = 7.2 * M * 1.25, -- 꾹 눌렀다 뗀 오리
-		ChargeTime = 0.4,
+		OllieMin = 5.2 * M * 0.85, -- 짧게 톡 누른 오리 (올라가는 중에 떼면 이 속도로 줄어듦)
+		OllieMax = 7.2 * M * 1.25, -- 누르자마자 이 속도로 뜀. 계속 누르고 있으면 끝까지 올라감
+		CoyoteTime = 0.15, -- 땅에서 막 떨어진 뒤에도 이 초 안이면 점프 가능
+		PendingTrickTime = 0.4, -- 땅에서 누른 플립 키는 이 초 안에 점프해야 이어짐
+		FlipNeedAir = 0.6, -- 남은 체공 시간이 플립 시간의 이 비율보다 짧으면 플립을 시작하지 않음 (괜히 넘어지지 않게)
+		AirAlignRate = 6, -- 공중에서 방향키를 떼면 보드가 진행 방향으로 돌아오는 속도 (rad/s)
 		AirSpinRate = 9, -- 공중 A/D 회전 (rad/s)
 		FlipTime = 0.42, -- 플립 한 번 걸리는 시간
 		GrindSnap = 2.8, -- 이 거리 안 난간으로 붙음
@@ -109,7 +112,7 @@ return {
 	},
 
 	Travel = {
-		MetroRange = 20, -- 지하철 입구 이 거리 안에서 G 로 이동
+		MetroRange = 20, -- 지하철 입구 이 거리 안에서 E 로 이동
 	},
 
 	Facade = {

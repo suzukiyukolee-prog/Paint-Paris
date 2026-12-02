@@ -183,24 +183,10 @@ function Hud.Start(GameConfig, Skate, SprayClient, MapInfo, UiKit)
 	needle.Parent = balance
 	UiKit.corner(needle, 4)
 	UiKit.stroke(needle, 2)
-	local balanceHint = UiKit.label(balance, "A/D 균형", 13, UiKit.BODY, C.cream)
+	local balanceHint = UiKit.label(balance, if mobile then "◀ 조이스틱 좌우로 균형 ▶" else "◀ A   균형 잡기   D ▶", 13, UiKit.BODY, C.cream)
 	balanceHint.AnchorPoint = Vector2.new(0.5, 0)
 	balanceHint.Position = UDim2.new(0.5, 0, 1, 6)
 	UiKit.textStroke(balanceHint, 2)
-
-	-- 오리 힘 (Space 누르는 동안)
-	local charge = Instance.new("Frame")
-	charge.AnchorPoint = Vector2.new(0.5, 0.5)
-	charge.Position = UDim2.fromScale(0.5, 0.68)
-	charge.Size = UDim2.fromOffset(120, 10)
-	charge.BackgroundColor3 = C.navy
-	charge.Parent = gui
-	UiKit.round(charge)
-	local chargeFill = Instance.new("Frame")
-	chargeFill.Size = UDim2.fromScale(0, 1)
-	chargeFill.BackgroundColor3 = C.cyan
-	chargeFill.Parent = charge
-	UiKit.round(chargeFill)
 
 	-- 특수기 게이지 (왼쪽 아래)
 	local special, specialHolder = UiKit.sticker(gui, "Special", C.cream, 0)
@@ -275,24 +261,6 @@ function Hud.Start(GameConfig, Skate, SprayClient, MapInfo, UiKit)
 		end)
 	end
 
-	------------------------------------------------------------ 도움말 (H)
-	local helpLines = {
-		"WASD 이동 · Shift 부스트 · Space 꾹 → 떼면 오리 · 공중 A/D 회전 · Z X C V 플립 · Shift 그랩 · Ctrl 매뉴얼",
-		"좌클릭 스프레이 · T/우클릭 정밀 모드 · Q/E 노즐 · 1-8 색 · P 내 색 · [ ] 번짐 · - = 농도 · Backspace 되돌리기",
-		"L 좋아요 · F 태그 · M 지도 · G 지하철 · H 도움말 숨기기",
-	}
-	local help = UiKit.label(gui, table.concat(helpLines, "\n"), 13, UiKit.BODY, C.cream)
-	help.AnchorPoint = Vector2.new(0, 1)
-	help.Position = UDim2.new(0, 18, 1, -150)
-	help.TextXAlignment = Enum.TextXAlignment.Left
-	UiKit.textStroke(help, 2)
-	help.Visible = not mobile
-	UserInputService.InputBegan:Connect(function(input, processed)
-		if not processed and input.KeyCode == Enum.KeyCode.H then
-			help.Visible = not help.Visible
-		end
-	end)
-
 	------------------------------------------------------------ 시작 화면
 	local start = Instance.new("Frame")
 	start.Size = UDim2.fromScale(1, 1)
@@ -325,9 +293,9 @@ function Hud.Start(GameConfig, Skate, SprayClient, MapInfo, UiKit)
 	cards.Parent = start
 	UiKit.list(cards, true, 18, Enum.HorizontalAlignment.Center)
 	local cardSpec = {
-		{ "🎨 그리기", "벽 어디든 스프레이로 그림을 그려.\n가는 선부터 큰 면까지, T 로 정밀 모드", C.yellow },
-		{ "♥ 좋아요", "지나가는 사람들이 내 그림에 좋아요를 누르면\n큰 점수! 남의 그림엔 L 로 좋아요", C.pink },
-		{ "🛹 스케이트", "오리·플립·그라인드·매뉴얼을 이어서\n콤보를 쌓고 착지해서 점수 확정", C.cyan },
+		{ "🎨 그리기", if mobile then "벽에 다가가서 손가락으로\n문지르면 그려져" else "벽에 다가가서 마우스 왼쪽 버튼을\n누른 채 움직이면 그려져", C.yellow },
+		{ "♥ 좋아요", if mobile then "지나가는 사람들이 내 그림에 좋아요를 누르면\n큰 점수! 남의 그림엔 ♥ 버튼" else "지나가는 사람들이 내 그림에 좋아요를 누르면\n큰 점수! 남의 그림엔 E 로 좋아요", C.pink },
+		{ "🛹 스케이트", if mobile then "점프 버튼으로 뛰고, 공중에서 플립!\n난간 위로 떨어지면 그라인드" else "Space 로 점프, 공중에서 한 번 더 누르면\n플립! 난간 위로 떨어지면 그라인드", C.cyan },
 		{ "🚨 경찰", "보이는 데서 그리면 수배! 시야를 끊고\n따돌리면 보너스, 잡히면 벌금", C.orange },
 	}
 	for i, spec in cardSpec do
@@ -387,7 +355,7 @@ function Hud.Start(GameConfig, Skate, SprayClient, MapInfo, UiKit)
 		task.delay(0.32, function()
 			start.Visible = false
 		end)
-		Hud.Toast("파리에 온 걸 환영해! 벽을 찾아 첫 그림을 그려 봐 🎨")
+		Hud.Toast("파리에 온 걸 환영해! 화면 아래 안내를 따라 해 봐 🎨")
 	end
 	go.Activated:Connect(begin)
 	UserInputService.InputBegan:Connect(function(input)
@@ -458,8 +426,6 @@ function Hud.Start(GameConfig, Skate, SprayClient, MapInfo, UiKit)
 			needle.Position = UDim2.fromScale(0.5 + math.clamp(Skate.balance, -1, 1) * 0.5, 0.5)
 			needle.BackgroundColor3 = if math.abs(Skate.balance) > 0.5 then C.red else C.pink
 		end
-		charge.Visible = hudOn and Skate.charge > 0.02
-		chargeFill.Size = UDim2.fromScale(Skate.charge, 1)
 		local specialOn = os.clock() < Skate.specialUntil
 		spFill.Size = UDim2.fromScale(if specialOn then (Skate.specialUntil - os.clock()) / GameConfig.Tricks.SpecialTime else Skate.special, 1)
 		spFill.BackgroundColor3 = if specialOn then (if t % 0.3 < 0.15 then C.pink else C.yellow) else C.violet
