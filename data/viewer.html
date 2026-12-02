@@ -215,6 +215,29 @@ for (const [kind, arr] of Object.entries(d.props || {})) {
   propMeshes.push(mesh);
 }
 
+// ---------- 외벽 디테일 (tools/export_facades.luau 가 로블록스 CFrame 계산으로 뽑은 것, 시작 지점·노트르담 주변만) ----------
+const facadeMeshes = [];
+try {
+  const fr = await fetch("facades.json");
+  if (fr.ok) {
+    const list = await fr.json();
+    const COLORS = { shutter: 0xb0b4b8, cornice: 0xe2d6be, glass: 0x2e3846, band: 0xe6dcc6, slab: 0xdcd0b8, rail: 0x1c1e20, mansard: 0x6e7b8b };
+    const byKind = {};
+    for (const [kind, c, s] of list) (byKind[kind] ||= []).push([c, s]);
+    for (const [kind, items] of Object.entries(byKind)) {
+      const mesh = new THREE.InstancedMesh(unitBox, new THREE.MeshLambertMaterial({ color: COLORS[kind] ?? 0xffffff }), items.length);
+      const m = new THREE.Matrix4();
+      items.forEach(([c, s], i) => {
+        // 로블록스 CFrame 성분: x,y,z, R00..R22 (행 우선) → 열마다 크기 곱하기
+        m.set(c[3] * s[0], c[4] * s[1], c[5] * s[2], c[0], c[6] * s[0], c[7] * s[1], c[8] * s[2], c[1], c[9] * s[0], c[10] * s[1], c[11] * s[2], c[2], 0, 0, 0, 1);
+        mesh.setMatrixAt(i, m);
+      });
+      scene.add(mesh);
+      facadeMeshes.push(mesh);
+    }
+  }
+} catch (e) { console.warn("facades.json 없음", e); }
+
 // 시작 지점 표시
 {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, 1, 24), new THREE.MeshBasicMaterial({ color: 0xff3d7f }));

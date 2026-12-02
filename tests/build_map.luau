@@ -138,6 +138,49 @@ do
 	print("슬롯 교체 판정 검사 통과")
 end
 
+-- 만들어진 벽 파트의 방향: RightVector(+X) = 데이터의 (-dz, dx) 여야 외벽 장식·칠하기 면이 맞음
+-- (Lune 0.10.4 CFrame.lookAt 이 -Z 방향에서 뒤집히던 문제 재발 방지)
+do
+	local function walk(model, fn)
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") and (d:GetAttribute("Facade") or d:GetAttribute("QuayWall")) then
+				fn(d)
+			end
+		end
+	end
+	local bad, total, axisAligned = 0, 0, 0
+	walk(map, function(p)
+		total += 1
+		local look, right = p.CFrame.LookVector, p.CFrame.RightVector
+		-- 정면이 수평이고 오른쪽 = 정면 × 위
+		local want = look:Cross(roblox.Vector3.new(0, 1, 0))
+		if math.abs(look.Y) > 1e-3 or (right - want.Unit).Magnitude > 1e-3 then
+			bad += 1
+		end
+		if math.abs(look.X) < 1e-6 or math.abs(look.Z) < 1e-6 then
+			axisAligned += 1
+		end
+	end)
+	print(("벽 방향: %d개 중 틀림 %d (남북·동서로 딱 맞는 벽 %d개 포함)"):format(total, bad, axisAligned))
+	assert(bad == 0, "벽 방향이 틀린 파트가 있음")
+end
+
+-- 미리 만든 맵(src/prebuilt/ParisMap.rbxm)이 지금 데이터와 같은지
+do
+	local ok, models = pcall(roblox.deserializeModel, fs.readFile("src/prebuilt/ParisMap.rbxm"))
+	local pre = ok and models[1]
+	assert(pre, "src/prebuilt/ParisMap.rbxm 없음 → lune run tools/prebuild_map.luau")
+	local prebuiltParts = 0
+	for _, d in pre:GetDescendants() do
+		if d:IsA("BasePart") then
+			prebuiltParts += 1
+		end
+	end
+	print(("미리 만든 맵: 지문 %s (데이터 %s), 파트 %d (지금 빌드 %d)"):format(tostring(pre:GetAttribute("DataStamp")), data.meta.stamp, prebuiltParts, parts))
+	assert(pre:GetAttribute("DataStamp") == data.meta.stamp, "미리 만든 맵이 오래됨 → lune run tools/prebuild_map.luau")
+	assert(prebuiltParts == parts, "미리 만든 맵 파트 수가 다름 → lune run tools/prebuild_map.luau")
+end
+
 -- 지형 없이 파트만 담은 모델 파일 (Studio에 끌어다 놓고 모양 확인용)
 fs.writeFile("out/ParisMap_parts.rbxm", roblox.serializeModel({ map }))
 print("저장: out/ParisMap_parts.rbxm")

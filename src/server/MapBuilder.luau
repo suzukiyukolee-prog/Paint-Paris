@@ -12,6 +12,22 @@ local QUAY_THICK = 3
 local PARAPET_H = 3 -- 1m
 local DECK_THICK = 3
 
+local UP = Vector3.new(0, 1, 0)
+
+-- dir 방향을 보는 CFrame (정면 = dir, RightVector = dir × 위).
+-- CFrame.lookAt 대신 씀: Lune 0.10.4 의 lookAt 은 정확히 -Z 를 볼 때 반대로 뒤집혀서
+-- Lune 으로 미리 만든 맵(tools/prebuild_map.luau)의 벽 방향이 틀어졌어요.
+local function faceAlong(pos: Vector3, dir: Vector3): CFrame
+	local look = dir.Unit
+	local right = look:Cross(UP)
+	if right.Magnitude < 1e-6 then
+		right = Vector3.new(1, 0, 0)
+	end
+	right = right.Unit
+	return CFrame.fromMatrix(pos, right, right:Cross(look))
+end
+MapBuilder.faceAlong = faceAlong
+
 local function hash01(x: number, z: number): number
 	local n = math.floor(x * 7.13 + z * 3.71)
 	n = (n * 1103515245 + 12345) % 2147483648
@@ -86,7 +102,7 @@ local function wall(ctx: Ctx, ax: number, az: number, bx: number, bz: number, y0
 	local mid = Vector3.new((ax + bx) / 2, (y0 + y1) / 2, (az + bz) / 2)
 	local p = Instance.new("Part")
 	p.Size = Vector3.new(t, y1 - y0, len + t)
-	p.CFrame = CFrame.lookAt(mid, mid + Vector3.new(dx, 0, dz))
+	p.CFrame = faceAlong(mid, Vector3.new(dx, 0, dz))
 	finishPart(ctx, p, color, material, parent or tileFor(ctx, mid.X, mid.Z), shadow ~= false)
 	return p
 end
@@ -266,7 +282,7 @@ local function buildHeroes(ctx: Ctx, data, replaced: { [string]: boolean })
 end
 
 -------------------------------------------------------------------------- 강·다리
-local function buildRiver(ctx: Ctx, data)
+local function buildRiver(ctx: Ctx, data, replacedBridges: { [string]: boolean })
 	local cfg = ctx.cfg
 	local lv = data.meta.levels
 	local river = data.river
@@ -280,16 +296,27 @@ local function buildRiver(ctx: Ctx, data)
 	for _, q in river.parapets do
 		wall(ctx, q[1], q[2], q[3], q[4], 0, PARAPET_H, 1.5, cfg.Colors.Quay, Enum.Material.Limestone, quay, false)
 	end
+	local bridges = group(ctx, "Bridges")
+	-- 에셋으로 바뀐 다리: 상판·난간은 보이지 않는 발판으로 남겨서 그대로 걸어 다님
+	local hidden = Instance.new("Model")
+	hidden.Name = "BridgeColliders"
+	hidden.Parent = bridges
+	local function bridgeParent(n: string?): Instance
+		return if n and replacedBridges[n] then hidden else bridges
+	end
+	for _, bp in river.bridgeParapets or {} do
+		local q = bp.p
+		wall(ctx, q[1], q[2], q[3], q[4], 0, PARAPET_H, 1.5, cfg.Colors.Quay, Enum.Material.Limestone, bridgeParent(bp.n), false)
+	end
 	for _, r in river.ramps do
 		local top = Vector3.new(r.a[1], 0, r.a[2])
 		local bottom = Vector3.new(r.b[1], lv.berge, r.b[2])
 		local p = Instance.new("Part")
 		p.Size = Vector3.new(10, 1, (bottom - top).Magnitude)
-		p.CFrame = CFrame.lookAt((top + bottom) / 2, bottom) * CFrame.new(0, -0.5, 0)
+		p.CFrame = faceAlong((top + bottom) / 2, bottom - top) * CFrame.new(0, -0.5, 0)
 		finishPart(ctx, p, cfg.Colors.Ramp, Enum.Material.Cobblestone, quay, false)
 	end
 
-	local bridges = group(ctx, "Bridges")
 	for _, d in river.decks do
 		local ax, az, bx, bz = d.p[1], d.p[2], d.p[3], d.p[4]
 		local dx, dz = bx - ax, bz - az
@@ -298,8 +325,8 @@ local function buildRiver(ctx: Ctx, data)
 			local mid = Vector3.new((ax + bx) / 2, -DECK_THICK / 2, (az + bz) / 2)
 			local p = Instance.new("Part")
 			p.Size = Vector3.new(d.w, DECK_THICK, len + 2)
-			p.CFrame = CFrame.lookAt(mid, mid + Vector3.new(dx, 0, dz))
-			finishPart(ctx, p, cfg.Colors.Bridge, Enum.Material.Limestone, bridges, true)
+			p.CFrame = faceAlong(mid, Vector3.new(dx, 0, dz))
+			finishPart(ctx, p, cfg.Colors.Bridge, Enum.Material.Limestone, bridgeParent(d.n), true)
 		end
 	end
 	for _, s in river.shapes do
@@ -310,11 +337,81 @@ local function buildRiver(ctx: Ctx, data)
 				table.insert(flat, v)
 			end
 		end
-		flatPolygon(ctx, flat, s.t, 0, DECK_THICK, cfg.Colors.Bridge, Enum.Material.Limestone, bridges)
+		flatPolygon(ctx, flat, s.t, 0, DECK_THICK, cfg.Colors.Bridge, Enum.Material.Limestone, bridgeParent(s.n))
+	end
+	for _, d in hidden:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Transparency = 1
+			d.CastShadow = false
+		end
 	end
 end
 
--------------------------------------------------------------------------- 랜드마크 슬롯 (Tripo 에셋)
+-------------------------------------------------------------------------- 랜드마크·다리 슬롯 (Tripo 에셋)
+-- 에셋 모델을 슬롯 바닥 넓이에 맞춰 크기·방향을 정하고, 바닥(또는 baseY)에 놓음
+local function fitToSlot(src: Model, s, baseY: number, parent: Instance)
+	local model = src:Clone()
+	-- 에셋의 가장 긴 수평 변을 슬롯의 긴 변에 맞춰 크기 조절
+	local _, size = model:GetBoundingBox()
+	local fit = math.min(math.max(s.sx, s.sz) / math.max(size.X, size.Z), math.min(s.sx, s.sz) / math.min(size.X, size.Z))
+	local scaleMul = model:GetAttribute("ScaleMultiplier")
+	if typeof(scaleMul) == "number" then
+		fit *= scaleMul
+	end
+	model:ScaleTo(model:GetScale() * fit)
+	local yawOffset = model:GetAttribute("YawOffset")
+	local yaw = s.yaw + (if typeof(yawOffset) == "number" then math.rad(yawOffset) else 0)
+	-- 슬롯 긴 변 방향과 에셋 긴 변 방향 맞추기
+	local _, size2 = model:GetBoundingBox()
+	if (size2.X >= size2.Z) ~= (s.sx >= s.sz) then
+		yaw += math.pi / 2
+	end
+	local yOffset = model:GetAttribute("YOffset")
+	local bcf, bsize = model:GetBoundingBox()
+	local delta = model:GetPivot():ToObjectSpace(bcf)
+	local target = CFrame.new(s.x, baseY + bsize.Y / 2 + (if typeof(yOffset) == "number" then yOffset else 0), s.z) * CFrame.Angles(0, yaw, 0)
+	model:PivotTo(target * delta:Inverse())
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+		elseif d:IsA("Script") or d:IsA("LocalScript") then
+			d:Destroy()
+		end
+	end
+	model.Parent = parent
+	return model
+end
+
+-- 다리 에셋: 바닥(물 높이)부터 세움. 실제 비율이면 상판이 거리 높이(0) 근처에 옴. 어긋나면 YOffset 속성으로
+local function placeBridgeAssets(ctx: Ctx, data, assets: Instance?): { [string]: boolean }
+	local replaced = {}
+	local slotsFolder = ctx.root:FindFirstChild("Slots")
+	for _, s in data.river.bridgeSlots or {} do
+		local marker = Instance.new("Part")
+		marker.Name = s.id
+		marker.Size = Vector3.new(s.sx, 1, s.sz)
+		marker.CFrame = CFrame.new(s.x, 0.5, s.z) * CFrame.Angles(0, s.yaw, 0)
+		marker.Transparency = 1
+		marker.CanCollide = false
+		marker.CanQuery = false
+		marker.CanTouch = false
+		marker.Anchored = true
+		marker:SetAttribute("BridgeName", s.name)
+		marker.Parent = slotsFolder
+		local src = assets and assets:FindFirstChild(s.id)
+		if src and src:IsA("Model") then
+			local m = fitToSlot(src, s, data.meta.levels.water, group(ctx, "Bridges"))
+			for _, d in m:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.CanCollide = false -- 걷는 면은 숨긴 회색 발판이 맡음
+				end
+			end
+			replaced[s.name] = true
+		end
+	end
+	return replaced
+end
+
 local function placeAssets(ctx: Ctx, data, assets: Instance?): { [string]: boolean }
 	local replaced = {}
 	local slotsFolder = Instance.new("Folder")
@@ -337,34 +434,7 @@ local function placeAssets(ctx: Ctx, data, assets: Instance?): { [string]: boole
 
 		local src = assets and assets:FindFirstChild(s.id)
 		if src and src:IsA("Model") then
-			local model = src:Clone()
-			-- 에셋의 가장 긴 수평 변을 슬롯의 긴 변에 맞춰 크기 조절
-			local _, size = model:GetBoundingBox()
-			local fit = math.min(math.max(s.sx, s.sz) / math.max(size.X, size.Z), math.min(s.sx, s.sz) / math.min(size.X, size.Z))
-			local scaleMul = model:GetAttribute("ScaleMultiplier")
-			if typeof(scaleMul) == "number" then
-				fit *= scaleMul
-			end
-			model:ScaleTo(model:GetScale() * fit)
-			local yawOffset = model:GetAttribute("YawOffset")
-			local yaw = s.yaw + (if typeof(yawOffset) == "number" then math.rad(yawOffset) else 0)
-			-- 슬롯 긴 변 방향과 에셋 긴 변 방향 맞추기
-			local _, size2 = model:GetBoundingBox()
-			local assetLongX = size2.X >= size2.Z
-			local slotLongX = s.sx >= s.sz
-			if assetLongX ~= slotLongX then
-				yaw += math.pi / 2
-			end
-			local bcf, bsize = model:GetBoundingBox()
-			local delta = model:GetPivot():ToObjectSpace(bcf)
-			local target = CFrame.new(s.x, bsize.Y / 2, s.z) * CFrame.Angles(0, yaw, 0)
-			model:PivotTo(target * delta:Inverse())
-			for _, d in model:GetDescendants() do
-				if d:IsA("BasePart") then
-					d.Anchored = true
-				end
-			end
-			model.Parent = group(ctx, "Landmarks")
+			fitToSlot(src, s, 0, group(ctx, "Landmarks"))
 			replaced[s.id] = true
 		end
 	end
@@ -396,7 +466,7 @@ function MapBuilder.Build(data, env, cfg)
 	local replaced = placeAssets(ctx, data, env.assets)
 	buildBlocks(ctx, data)
 	buildHeroes(ctx, data, replaced)
-	buildRiver(ctx, data)
+	buildRiver(ctx, data, placeBridgeAssets(ctx, data, env.assets))
 
 	-- 시작 지점 (퐁뇌프)
 	local spawn = Instance.new("SpawnLocation")
@@ -445,6 +515,20 @@ function MapBuilder.Build(data, env, cfg)
 		replaced = replaced,
 		seconds = os.clock() - started,
 	}
+end
+
+-- 지형만 짓기 (미리 만든 맵 파트를 쓸 때)
+function MapBuilder.BuildTerrain(data, terrain, cfg, yield: (() -> ())?)
+	local ctx: Ctx = {
+		cfg = cfg,
+		tiles = {},
+		root = Instance.new("Model"),
+		groups = {},
+		count = 0,
+		yield = yield,
+		lastYield = os.clock(),
+	}
+	buildTerrain(ctx, data, terrain)
 end
 
 MapBuilder._isReplaced = isReplaced -- 테스트용

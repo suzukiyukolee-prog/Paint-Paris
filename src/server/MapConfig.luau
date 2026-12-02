@@ -14,6 +14,16 @@ return {
 	-- (Studio에서 한 번 구워서 저장해 두면 다음부터는 건너뜁니다)
 	BuildOnServerStart = true,
 
+	-- 2D 텍스처 교체 (docs/ASSET_LIST.md): MaterialService 에 이 이름의 MaterialVariant 를 만들면 자동 적용
+	MaterialVariants = {
+		Cobblestone = "ParisPave", -- 센강 아래 강변 포석
+		Pavement = "ParisTrottoir", -- 보도
+		Asphalt = "ParisAsphalte", -- 도로
+		Limestone = "ParisPierre", -- 건물·강둑·다리 석회암
+		Slate = "ParisZinc", -- 아연 지붕
+		Metal = "ParisMetal", -- 1층 셔터·발코니 주철
+	},
+
 	Colors = {
 		Facades = {
 			Color3.fromRGB(233, 223, 201),

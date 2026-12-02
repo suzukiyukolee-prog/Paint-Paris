@@ -8,7 +8,7 @@ import { join, dirname, basename, extname } from "node:path";
 
 const dataDir = join(dirname(fileURLToPath(import.meta.url)), "..", "data");
 const TYPES = { ".svg": "image/svg+xml", ".html": "text/html; charset=utf-8", ".json": "application/json" };
-const ALLOWED = new Set(["viewer.html", "viewer.json", "preview.svg"]);
+const ALLOWED = new Set(["viewer.html", "viewer.json", "preview.svg", "facades.json"]);
 createServer(async (req, res) => {
   const name = basename(decodeURIComponent((req.url || "/").split("?")[0])) || "viewer.html";
   if (!ALLOWED.has(name)) { res.writeHead(404).end(); return; }

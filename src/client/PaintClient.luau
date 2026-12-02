@@ -73,7 +73,7 @@ function PaintClient.Start(GameConfig, PaintMath, Remotes, Skate, toast: (string
 	local function makeDisc(w: WallView, part: BasePart, key: number, color: number)
 		local side, row, col = PaintMath.unkey(key)
 		w.seq += 1
-		local out = 0.06 + (w.seq % 16) * 0.004
+		local out = 0.16 + (w.seq % 16) * 0.004 -- 1층 셔터(바깥 0.1) 앞
 		local x, y, z = PaintMath.cellToLocal(side, col, row, part.Size.X, part.Size.Y, part.Size.Z, CELL, out)
 		local cf = part.CFrame
 		local normal = cf.RightVector * (if side == 1 then 1 else -1)
@@ -93,7 +93,7 @@ function PaintClient.Start(GameConfig, PaintMath, Remotes, Skate, toast: (string
 	end
 
 	local function makeTag(w: WallView, part: BasePart, tag)
-		local x, y, z = PaintMath.cellToLocal(tag.side, tag.col, tag.row, part.Size.X, part.Size.Y, part.Size.Z, CELL, 0.14)
+		local x, y, z = PaintMath.cellToLocal(tag.side, tag.col, tag.row, part.Size.X, part.Size.Y, part.Size.Z, CELL, 0.24)
 		local cf = part.CFrame
 		local normal = cf.RightVector * (if tag.side == 1 then 1 else -1)
 		local pos = cf:PointToWorldSpace(Vector3.new(x, y, z))
@@ -184,17 +184,75 @@ function PaintClient.Start(GameConfig, PaintMath, Remotes, Skate, toast: (string
 		end
 	end
 
+	-- 벽 주인 (미니맵: 내가 점령한 벽 표시)
+	local owners: { [number]: { uid: number, color: number } } = {}
+	PaintClient.owners = owners
+	function PaintClient.WallPosition(id: number): Vector3?
+		local p = getPart(id)
+		return p and p.Position
+	end
+
 	Remotes.PaintCells.OnClientEvent:Connect(applyCells)
 	Remotes.TagStamp.OnClientEvent:Connect(applyTag)
+	Remotes.WallOwner.OnClientEvent:Connect(function(id, uid, color)
+		owners[id] = { uid = uid, color = color }
+	end)
 	Remotes.Snapshot.OnClientEvent:Connect(function(batch)
 		for _, entry in batch do
-			local id, flat, tags = entry[1], entry[2], entry[3]
+			local id, flat, tags, owner, ownerColor = entry[1], entry[2], entry[3], entry[4], entry[5]
 			applyCells(id, flat)
 			for _, tag in tags do
 				applyTag(id, tag)
 			end
+			if owner and owner ~= 0 then
+				owners[id] = { uid = owner, color = ownerColor }
+			end
 		end
 	end)
+
+	------------------------------------------------------------ 물감 흘러내림 (원본: 0.45초 넘게 한곳에 뿌리면, 내 화면에만)
+	local drips = {}
+	local DRIP_MAX = 150
+	local function addDrip(part: BasePart, side: number, col: number, row: number, color: number, radius: number)
+		local x, y, z = PaintMath.cellToLocal(side, col, row, part.Size.X, part.Size.Y, part.Size.Z, CELL, 0.2)
+		local cf = part.CFrame
+		local normal = cf.RightVector * (if side == 1 then 1 else -1)
+		local jitter = (math.random() - 0.5) * CELL * radius * 0.8
+		local top = cf:PointToWorldSpace(Vector3.new(x, y - CELL * radius * 0.4, z + jitter))
+		local d = Instance.new("Part")
+		d.Size = Vector3.new(0.04, 0.05, 0.06 + math.random() * 0.1)
+		d.CFrame = CFrame.fromMatrix(top, normal, cf.UpVector)
+		d.Color = P.Palette[color] or P.Palette[1]
+		d.Material = Enum.Material.SmoothPlastic
+		d.Anchored = true
+		d.CanCollide = false
+		d.CanQuery = false
+		d.CanTouch = false
+		d.CastShadow = false
+		d.Parent = paintFolder
+		local floorY = cf.Position.Y - part.Size.Y / 2 + 0.2
+		local maxLen = math.min((0.75 + math.random() * 2.1) * 3, top.Y - floorY) -- 원본 18~68px = 0.75~2.8m
+		if maxLen < 0.3 then
+			d:Destroy()
+			return
+		end
+		table.insert(drips, { part = d, top = top, len = 0.05, max = maxLen, normal = normal, up = cf.UpVector })
+		if #drips > DRIP_MAX then
+			local old = table.remove(drips, 1)
+			old.part:Destroy()
+		end
+	end
+	RunService.Heartbeat:Connect(function(dt)
+		for _, dr in drips do
+			if dr.len < dr.max then
+				dr.len = math.min(dr.max, dr.len + dt * 3.5) -- 원본 28px/s ≈ 1.17 m/s
+				local p = dr.part
+				p.Size = Vector3.new(p.Size.X, dr.len, p.Size.Z)
+				p.CFrame = CFrame.fromMatrix(dr.top - Vector3.new(0, dr.len / 2, 0), dr.normal, dr.up)
+			end
+		end
+	end)
+	local holdT, holdKey = 0, nil
 	Remotes.ClientReady:FireServer()
 
 	-- 가까운 벽만 그리기 (0.5초마다)
@@ -336,7 +394,7 @@ function PaintClient.Start(GameConfig, PaintMath, Remotes, Skate, toast: (string
 		lastSend = os.clock()
 	end
 
-	RunService.RenderStepped:Connect(function()
+	RunService.RenderStepped:Connect(function(dt: number)
 		local char = player.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 		PaintClient.aim = nil
@@ -365,6 +423,7 @@ function PaintClient.Start(GameConfig, PaintMath, Remotes, Skate, toast: (string
 				local dist = (hit.Position - root.Position).Magnitude
 				local tooHigh = row >= rows
 				PaintClient.aim = {
+					part = part,
 					id = part:GetAttribute("WallId"),
 					side = side,
 					col = col,
@@ -438,9 +497,20 @@ function PaintClient.Start(GameConfig, PaintMath, Remotes, Skate, toast: (string
 				end
 				applyCells(aim.id, predicted)
 			end
+			-- 한곳에 오래 뿌리면 흘러내림
+			local key = aim.id * 10000000 + PaintMath.key(aim.side, aim.row, aim.col)
+			if key == holdKey then
+				holdT += dt
+			else
+				holdKey, holdT = key, 0
+			end
+			if holdT > 0.45 and math.random() < dt * 3 then
+				addDrip(aim.part, aim.side, aim.col, aim.row, PaintClient.color, P.BrushRadius[PaintClient.size])
+			end
 			last = { id = aim.id, side = aim.side, col = aim.col, row = aim.row }
 		else
 			last = nil
+			holdT, holdKey = 0, nil
 		end
 		if pendingWall and (os.clock() - lastSend > P.SendInterval or not spraying) then
 			flush()

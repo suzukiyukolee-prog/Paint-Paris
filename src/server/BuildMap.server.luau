@@ -1,4 +1,6 @@
 -- 서버 시작: 맵이 구워져 있지 않으면 지금 짓고, 다 지은 뒤 캐릭터를 내보냅니다.
+-- 빠른 길: ServerStorage.ParisPrebuilt.ParisMap(미리 만든 건물·다리 파트, tools/prebuild_map.luau)을
+--         복제하고 지형만 짓습니다. 랜드마크 에셋(ServerStorage.ParisAssets)이 있으면 전부 새로 짓습니다.
 local Workspace = game:GetService("Workspace")
 local Players = game:GetService("Players")
 local ServerStorage = game:GetService("ServerStorage")
@@ -26,6 +28,17 @@ if not Lighting:FindFirstChildOfClass("Atmosphere") then
 	atmo.Parent = Lighting
 end
 
+-- 2D 텍스처 교체: MaterialService 안에 아래 이름의 MaterialVariant 가 있으면 그 재질 전체(지형 포함)에 씌움
+local MaterialService = game:GetService("MaterialService")
+for material, variant in MapConfig.MaterialVariants do
+	local v = MaterialService:FindFirstChild(variant, true)
+	if v and v:IsA("MaterialVariant") then
+		pcall(function()
+			MaterialService:SetBaseMaterialOverride((Enum.Material :: any)[material], variant)
+		end)
+	end
+end
+
 if Workspace:FindFirstChild("ParisMap") or not MapConfig.BuildOnServerStart then
 	return
 end
@@ -35,15 +48,34 @@ Players.CharacterAutoLoads = false
 
 local MapBuilder = require(script.Parent.MapBuilder)
 local data = require(script.Parent.MapData)
-local result = MapBuilder.Build(data, {
-	workspace = Workspace,
-	terrain = Workspace.Terrain,
-	assets = ServerStorage:FindFirstChild("ParisAssets"),
-	yield = function()
-		task.wait()
-	end,
-}, MapConfig)
-print(("[ParisMap] 서버 시작 시 생성: 파트 %d개, %.1f초. Studio에서 MapBaker로 구워두면 이 시간이 없어집니다."):format(result.parts, result.seconds))
+local started = os.clock()
+local yield = function()
+	task.wait()
+end
+
+local assets = ServerStorage:FindFirstChild("ParisAssets")
+local hasLandmarkAssets = assets ~= nil and #assets:GetChildren() > 0
+local prebuiltFolder = ServerStorage:FindFirstChild("ParisPrebuilt")
+local prebuilt = prebuiltFolder and prebuiltFolder:FindFirstChild("ParisMap")
+local prebuiltOk = prebuilt ~= nil and prebuilt:GetAttribute("DataVersion") == data.meta.version and prebuilt:GetAttribute("DataStamp") == data.meta.stamp
+
+if prebuiltOk and not hasLandmarkAssets then
+	MapBuilder.BuildTerrain(data, Workspace.Terrain, MapConfig, yield)
+	local map = (prebuilt :: Model):Clone()
+	map.Parent = Workspace
+	print(("[ParisMap] 미리 만든 맵 + 지형: %.1f초"):format(os.clock() - started))
+else
+	if prebuilt and not prebuiltOk then
+		warn("[ParisMap] 미리 만든 맵이 데이터와 달라서 새로 지어요. (lune run tools/prebuild_map.luau)")
+	end
+	local result = MapBuilder.Build(data, {
+		workspace = Workspace,
+		terrain = Workspace.Terrain,
+		assets = assets,
+		yield = yield,
+	}, MapConfig)
+	print(("[ParisMap] 서버 시작 시 생성: 파트 %d개, %.1f초."):format(result.parts, result.seconds))
+end
 
 Players.CharacterAutoLoads = true
 for _, player in Players:GetPlayers() do
