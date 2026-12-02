@@ -19,6 +19,7 @@ export type Kit = {
 	joints: { [string]: { p0: string, p1: string } },
 	unit: number, -- 키트 좌표 1 이 몇 스터드로 들어왔는지
 	feet: number, -- 몸 중심에서 발바닥까지 (키트 크기 그대로일 때)
+	ankle: number, -- 발바닥에서 발목 관절까지
 	height: number, -- 키 (키트 크기 그대로일 때)
 }
 
@@ -117,6 +118,7 @@ function PedKit.Load(root: Instance, data): Kit?
 		joints = joints,
 		unit = unit,
 		feet = rRoot.Z * unit,
+		ankle = data.joints.LeftAnkle.pos[3] * unit,
 		height = data.height * 1.03 * unit,
 	}
 end
@@ -198,6 +200,7 @@ function PedKit.Build(kit: Kit, look, scale: number, group: string): (Model, num
 	controller.Parent = model
 
 	model:ScaleTo(scale)
+	model:SetAttribute("AnkleHeight", kit.ankle * scale)
 	return model, kit.feet * scale
 end
 

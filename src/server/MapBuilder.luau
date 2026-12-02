@@ -271,11 +271,24 @@ local function buildHeroes(ctx: Ctx, data, replaced: { [string]: boolean })
 		-- 에셋으로 교체된 랜드마크 자리면 회색 박스 생략
 		if not isReplaced(data, b, replaced) then
 			local y0 = b.m or 0
+			local plain = b.n == nil
+			if plain then
+				for _, s in data.slots do
+					if inSlot(s, b.r[1], b.r[2]) then
+						plain = false -- 랜드마크 자리 안의 조각(탑 등)은 그대로 둠
+						break
+					end
+				end
+			end
 			local w = b.w
 			for i = 1, #w - 4, 5 do
 				local p = wall(ctx, w[i], w[i + 1], w[i + 2], w[i + 3], y0, w[i + 4], THICK, cfg.Colors.Landmark, Enum.Material.Limestone, parent)
 				if p then
 					p:SetAttribute("Paintable", true)
+					-- 이름 없는 건물(따로 떼어 둔 일반 건물)은 에셋으로 바뀌지 않으니 외벽 디테일을 붙임
+					if plain and y0 == 0 then
+						p:SetAttribute("Facade", true)
+					end
 				end
 			end
 			if roofs and #b.t >= 3 then

@@ -66,7 +66,16 @@ function FacadeClient.Start(FacadeKit, settings)
 	local buckets: { [string]: { BasePart } } = {}
 	local centers: { [string]: Vector3 } = {}
 	local known: { [BasePart]: boolean } = {}
-	local function index(d: Instance)
+	local index
+	local watching: { [BasePart]: boolean } = {}
+	index = function(d: Instance)
+		-- 표시가 나중에 붙는 벽(서버가 시작하면서 표시)도 놓치지 않게 지켜봄
+		if d:IsA("BasePart") and not d:GetAttribute("Facade") and not watching[d] and d.Parent and d.Parent.Name == "Landmarks" then
+			watching[d] = true
+			d:GetAttributeChangedSignal("Facade"):Once(function()
+				index(d)
+			end)
+		end
 		if d:IsA("BasePart") and d:GetAttribute("Facade") and not known[d] then
 			known[d] = true
 			local p = d.Position

@@ -149,6 +149,42 @@ local hooks = {
 	bust = bust,
 }
 
+-- 이미 구워 저장한 맵에는 이름 없는 "랜드마크" 건물 벽에 외벽 디테일 표시가 없음 → 여기서 붙여 줌
+-- (새로 굽는 맵은 MapBuilder 가 처음부터 표시함)
+do
+	local landmarks = map:FindFirstChild("Landmarks")
+	local okSlots, slots = pcall(function()
+		return require(ServerStorage.ParisMapData:WaitForChild("Slots"))
+	end)
+	if landmarks and okSlots then
+		local function inAnySlot(x: number, z: number): boolean
+			for _, s in slots do
+				local c, sn = math.cos(s.yaw), math.sin(s.yaw)
+				local dx, dz = x - s.x, z - s.z
+				local u, v = dx * c - dz * sn, dx * sn + dz * c
+				if math.abs(u) <= s.sx / 2 * 1.05 + 6 and math.abs(v) <= s.sz / 2 * 1.05 + 6 then
+					return true
+				end
+			end
+			return false
+		end
+		local tagged = 0
+		for _, d in landmarks:GetDescendants() do
+			if d:IsA("BasePart") and d:GetAttribute("Paintable") and not d:GetAttribute("Facade") then
+				local size, pos = d.Size, d.Position
+				-- 땅에서 시작하는 벽만 (지붕·탑 윗단 제외)
+				if size.X <= 2 and size.Y > 6 and math.abs(pos.Y - size.Y / 2) < 0.5 and not inAnySlot(pos.X, pos.Z) then
+					d:SetAttribute("Facade", true)
+					tagged += 1
+				end
+			end
+		end
+		if tagged > 0 then
+			print(("[ParisMap] 외벽 디테일 대상에 건물 벽 %d개 추가"):format(tagged))
+		end
+	end
+end
+
 SprayService.Init(map, Remotes, hooks)
 CopService.Init(map, roadPoints, hooks)
 

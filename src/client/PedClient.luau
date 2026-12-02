@@ -40,6 +40,11 @@ type Ped = {
 	gy: number, -- 지금 서 있는 바닥 높이 (부드럽게 따라감)
 	gyTarget: number,
 	gyAt: number,
+	lf: BasePart?, -- 발목 조각 (키트로 만든 사람만): 실제 발 높이를 재서 땅에 맞춤
+	rf: BasePart?,
+	ankle: number,
+	fix: number, -- 발이 땅에 닿도록 더하는 높이
+	sitting: boolean,
 	yaw: number,
 	pause: number,
 	leader: Ped?,
@@ -417,6 +422,11 @@ function PedClient.Start(cfg, paths, PedLooks, MapInfo, ZoneMath, mobile: boolea
 			gy = Ground.At(x, z),
 			gyTarget = 0,
 			gyAt = 0,
+			lf = rig:FindFirstChild("LeftFoot") :: BasePart?,
+			rf = rig:FindFirstChild("RightFoot") :: BasePart?,
+			ankle = rig:GetAttribute("AnkleHeight") or 0,
+			fix = 0,
+			sitting = false,
 			yaw = yaw,
 			pause = 0,
 			leader = nil,
@@ -586,6 +596,7 @@ function PedClient.Start(cfg, paths, PedLooks, MapInfo, ZoneMath, mobile: boolea
 		p.spot = i
 		if kind == 1 then
 			p.y = p.feet - 0.3 * scale
+			p.sitting = true
 			p.gy = Ground.At(x, z)
 			p.gyTarget = p.gy
 			p.root.CFrame = CFrame.new(x, p.gy + p.y, z) * CFrame.Angles(0, yaw, 0)
@@ -670,11 +681,20 @@ function PedClient.Start(cfg, paths, PedLooks, MapInfo, ZoneMath, mobile: boolea
 			end
 			if p.state == "stay" then
 				if now >= p.gyAt then
-					p.gyAt = now + 2
+					p.gyAt = now + 1
 					local g = Ground.At(p.x, p.z)
-					if math.abs(g - p.gy) > 0.05 then
-						p.gy = g
-						p.root.CFrame = CFrame.new(p.x, p.gy + p.y, p.z) * CFrame.Angles(0, p.yaw, 0)
+					local moved = math.abs(g - p.gy) > 0.05
+					p.gy = g
+					-- 서 있는 사람: 실제 발 높이를 재서 땅에 맞춤
+					if p.lf and p.rf and not p.sitting and p.ankle > 0 then
+						local err = (p.gy + p.ankle) - math.min(p.lf.Position.Y, p.rf.Position.Y)
+						if math.abs(err) > 0.05 then
+							p.fix = math.clamp(p.fix + err, -2, 8)
+							moved = true
+						end
+					end
+					if moved then
+						p.root.CFrame = CFrame.new(p.x, p.gy + p.y + p.fix, p.z) * CFrame.Angles(0, p.yaw, 0)
 					end
 				end
 				-- 머무는 사람: 가끔 손짓
@@ -775,7 +795,13 @@ function PedClient.Start(cfg, paths, PedLooks, MapInfo, ZoneMath, mobile: boolea
 				p.gyTarget = Ground.At(p.x, p.z)
 			end
 			p.gy += (p.gyTarget - p.gy) * math.min(1, step * 10)
-			p.root.CFrame = CFrame.new(p.x, p.gy + p.y, p.z) * CFrame.Angles(0, p.yaw, 0)
+			-- 디딘 발(더 낮은 쪽 발목)이 땅 위 발목 높이에 오도록 몸 높이를 조금씩 바로잡음.
+			-- 애니메이션이 몸통을 얼마나 내리고 올리든 발이 땅에 닿게 됨
+			if p.lf and p.rf and p.ankle > 0 then
+				local err = (p.gy + p.ankle) - math.min(p.lf.Position.Y, p.rf.Position.Y)
+				p.fix = math.clamp(p.fix + err * math.min(1, step * 8), -2, 8)
+			end
+			p.root.CFrame = CFrame.new(p.x, p.gy + p.y + p.fix, p.z) * CFrame.Angles(0, p.yaw, 0)
 		end
 		PedClient.Count = #peds
 	end)
