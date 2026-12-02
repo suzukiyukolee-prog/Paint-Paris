@@ -1,6 +1,7 @@
 // data/osm_raw.json → src/data/*.luau (로블록스 맵 데이터) + data/preview.svg (위에서 본 미리보기)
 // 사용: node convert.mjs
 import { readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
 import pc from "polygon-clipping";
 import earcut from "earcut";
 import { project, HALF_X, HALF_Z, STUDS_PER_M } from "./area.mjs";
@@ -299,7 +300,14 @@ const ramps = [];
 console.log(`강변 경사로 ${ramps.length}개`);
 
 // ---------- 강둑 벽 / 난간 ----------
-const quayWalls = [], parapets = [];
+// 강둑 벽도 물 쪽(칠하는 면)이 +X 가 되도록 순서를 맞춤
+for (const e of riverEdges) {
+  const [ax, az, bx, bz] = e;
+  const L = Math.hypot(bx - ax, bz - az) || 1;
+  const px = (ax + bx) / 2 + (-(bz - az) / L) * 4, pz = (az + bz) / 2 + ((bx - ax) / L) * 4;
+  if (!pointInMulti(water, px, pz)) { e[0] = bx; e[1] = bz; e[2] = ax; e[3] = az; }
+}
+const quayWalls = [], parapets = [], bridgeParapets = []; // bridgeParapets: {n: 다리 이름, p}
 {
   const PIECE = 6;
   for (const [ax, az, bx, bz] of riverEdges) {
@@ -339,7 +347,7 @@ for (const b of bridgePolys) {
   for (const r of b.poly)
     for (let i = 0; i + 1 < r.length; i++) {
       const [ax, az] = r[i], [bx, bz] = r[i + 1];
-      if (pointInMulti(water, (ax + bx) / 2, (az + bz) / 2)) parapets.push([ax, az, bx, bz].map(r1));
+      if (pointInMulti(water, (ax + bx) / 2, (az + bz) / 2)) bridgeParapets.push({ n: b.name, p: [ax, az, bx, bz].map(r1) });
     }
 }
 for (const d of bridgeDecks) {
@@ -347,7 +355,7 @@ for (const d of bridgeDecks) {
   const [ax, az, bx, bz] = d.p;
   const L = Math.hypot(bx - ax, bz - az) || 1;
   const nx = -(bz - az) / L * (d.w / 2), nz = (bx - ax) / L * (d.w / 2);
-  parapets.push([ax + nx, az + nz, bx + nx, bz + nz].map(r1), [ax - nx, az - nz, bx - nx, bz - nz].map(r1));
+  bridgeParapets.push({ n: d.name, p: [ax + nx, az + nz, bx + nx, bz + nz].map(r1) }, { n: d.name, p: [ax - nx, az - nz, bx - nx, bz - nz].map(r1) });
 }
 
 // ---------- 건물 ----------
@@ -431,7 +439,9 @@ function wallsForRing(ring, fallbackH, sampler) {
     const dx = (bx - ax) / len, dz = (bz - az) / len;
     let nx = -dz, nz = dx;
     const mx = (ax + bx) / 2, mz = (az + bz) / 2;
-    if (!pointInRing(mx + nx * 1.5, mz + nz * 1.5, ring)) { nx = -nx; nz = -nz; }
+    // 로블록스 벽 파트의 +X(RightVector) = (-dz, dx). 바깥쪽이 늘 +X 가 되도록, 안쪽이 +X 면 끝점 순서를 뒤집어 저장
+    const inwardIsPlusX = pointInRing(mx + nx * 1.5, mz + nz * 1.5, ring);
+    if (!inwardIsPlusX) { nx = -nx; nz = -nz; }
     const pieces = Math.max(1, Math.round(len / WALL_SEG));
     let start = 0, curH = null;
     for (let p = 0; p <= pieces; p++) {
@@ -443,7 +453,9 @@ function wallsForRing(ring, fallbackH, sampler) {
       }
       if (curH !== null && h !== curH) {
         const t0 = start / pieces, t1 = p / pieces;
-        out.push(ax + (bx - ax) * t0, az + (bz - az) * t0, ax + (bx - ax) * t1, az + (bz - az) * t1, curH);
+        const x0 = ax + (bx - ax) * t0, z0 = az + (bz - az) * t0, x1 = ax + (bx - ax) * t1, z1 = az + (bz - az) * t1;
+        if (inwardIsPlusX) out.push(x1, z1, x0, z0, curH);
+        else out.push(x0, z0, x1, z1, curH);
         start = p;
       }
       curH = h;
@@ -457,6 +469,7 @@ function roofTris(ring) {
 }
 
 const blocks = []; // {w:[x1,z1,x2,z2,h,...], r:[roof ring], t:[tris], h: roofH}
+const wallCheck = { total: 0, outward: 0 };
 for (const poly of blocksMP) {
   const outer = simplifyRing(poly[0], 1.2 * M); // 중정(구멍)은 거리에서 안 보이므로 버림
   if (outer.length < 3 || Math.abs(ringArea(outer)) < 15 * M * M) continue;
@@ -467,6 +480,15 @@ for (const poly of blocksMP) {
   const roofRing = simplifyRing(poly[0], 4 * M);
   const t = roofRing.length >= 3 ? roofTris(roofRing) : [];
   blocks.push({ h: r1(minH), w: walls, r: roofRing.flat().map(r1), t });
+  // 검증: 벽 +X(RightVector = (-dz, dx)) 쪽 2스터드가 블록 바깥인지 (실제 외곽선 기준)
+  for (let i = 0; i + 4 < walls.length; i += 5) {
+    const [ax, az, bx, bz] = walls.slice(i, i + 4);
+    const L = Math.hypot(bx - ax, bz - az);
+    if (L < 4) continue;
+    wallCheck.total++;
+    const px = (ax + bx) / 2 + (-(bz - az) / L) * 2, pz = (az + bz) / 2 + ((bx - ax) / L) * 2;
+    if (!pointInRing(px, pz, outer)) wallCheck.outward++;
+  }
 }
 
 const heroShapes = [];
@@ -508,6 +530,24 @@ for (const s of singles.filter((s) => s.slot)) {
   if (slots.some((x) => x.id === slug)) continue;
   slots.push({ id: slug, name: s.name, x: r1(ob.cx), z: r1(ob.cz), sx: r1(ob.sx), sz: r1(ob.sz), h: r1(s.h), yaw: Math.round(ob.yaw * 1000) / 1000 });
 }
+
+// 다리 슬롯 (Tripo 에셋 교체용): 같은 이름의 다리 윤곽을 모아 방향 있는 사각형
+const bridgeSlots = [];
+{
+  const byName = new Map();
+  for (const b of bridgePolys) {
+    if (!b.name) continue;
+    if (!byName.has(b.name)) byName.set(b.name, []);
+    byName.get(b.name).push(...stripClose(b.poly[0]));
+  }
+  for (const [name, pts] of byName) {
+    const ob = orientedBox(pts);
+    if (!ob) continue;
+    const id = name.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "");
+    bridgeSlots.push({ id, name, x: r1(ob.cx), z: r1(ob.cz), sx: r1(ob.sx), sz: r1(ob.sz), yaw: Math.round(ob.yaw * 1000) / 1000 });
+  }
+}
+console.log(`다리 슬롯 ${bridgeSlots.length}개`);
 
 // ---------- 지형 (4스터드 격자 줄 단위) ----------
 let parks = [];
@@ -602,14 +642,15 @@ const stats = {
   heroWallParts: sumWalls(heroShapes),
   heroRoofWedges: sumTris(heroShapes) * 2,
   quayWalls: quayWalls.length,
-  parapets: parapets.length,
+  parapets: parapets.length + bridgeParapets.length,
   bridgeDecks: bridgeDecks.length,
   bridgeShapeWedges: bridgeShapes.reduce((s, b) => s + b.t.length / 3, 0) * 2,
   ramps: ramps.length,
   slots: slots.length,
   terrainRects: terrain.length,
 };
-stats.partsDefault = stats.blockWallParts + stats.heroWallParts + stats.heroRoofWedges + stats.quayWalls + stats.parapets + stats.bridgeDecks + stats.bridgeShapeWedges + stats.ramps;
+stats.wallOutwardRatio = Math.round((wallCheck.outward / Math.max(1, wallCheck.total)) * 10000) / 10000;
+stats.partsDefault =stats.blockWallParts + stats.heroWallParts + stats.heroRoofWedges + stats.quayWalls + stats.parapets + stats.bridgeDecks + stats.bridgeShapeWedges + stats.ramps;
 stats.partsWithAllRoofs = stats.partsDefault + stats.blockRoofWedges_optional;
 console.log(stats);
 
@@ -656,16 +697,19 @@ let spawn = [0, 0];
     if (best) spawn = [r1(best.x), r1(best.z)];
   }
 }
+// 데이터 지문: 미리 만든 맵(src/prebuilt/ParisMap.rbxm)이 이 데이터로 만든 것인지 확인용
+const stamp = createHash("sha1").update(JSON.stringify([blocks, heroShapes, quayWalls, parapets, bridgeParapets, bridgeDecks, bridgeShapes, ramps, slots, bridgeSlots, spawn])).digest("hex").slice(0, 12);
 const meta = {
-  version: 2, studsPerM: M, halfX: HALF_X, halfZ: HALF_Z, cell: CELL,
+  version: 2, stamp, wallOutward: Math.round((wallCheck.outward / Math.max(1, wallCheck.total)) * 10000) / 10000, studsPerM: M, halfX: HALF_X, halfZ: HALF_Z, cell: CELL,
   levels: LEVEL, blockChunks: chunks.length, spawn,
   attribution: "© OpenStreetMap contributors (ODbL)",
 };
 writeFileSync(`${outDir}/Meta.luau`, HEADER + "return " + lua(meta) + "\n");
 writeFileSync(`${outDir}/Roads.luau`, HEADER + "return {\n" + roads.map(lua).join(",\n") + "\n}\n");
 writeFileSync(`${outDir}/River.luau`, HEADER + "return " + lua({
-  quayWalls, parapets, ramps: ramps.map((r) => ({ a: r.a, b: r.b })),
-  decks: bridgeDecks.map((d) => ({ w: d.w, p: d.p })), shapes: bridgeShapes.map((s) => ({ r: s.r, t: s.t })),
+  quayWalls, parapets, bridgeParapets, ramps: ramps.map((r) => ({ a: r.a, b: r.b })),
+  decks: bridgeDecks.map((d) => ({ w: d.w, p: d.p, n: d.name || undefined })), shapes: bridgeShapes.map((s) => ({ r: s.r, t: s.t, n: s.name || undefined })),
+  bridgeSlots,
 }) + "\n");
 // 도로 위 점 (경찰 순찰 목적지·생성 위치·체포 후 리스폰 위치). 40스터드 간격, 다리 위 제외
 {
@@ -842,7 +886,7 @@ writeFileSync("../data/viewer.json", JSON.stringify({
   meta: { halfX: HALF_X, halfZ: HALF_Z, spawn, levels: LEVEL },
   grid: { x0, z0, nx: NX, nz: NZ, cell: CELL, b64: Buffer.from(grid).toString("base64") },
   blocks, heroes: heroShapes,
-  river: { quayWalls, parapets, ramps: ramps.map((r) => ({ a: r.a, b: r.b })), decks: bridgeDecks.map((d) => ({ w: d.w, p: d.p })), shapes: bridgeShapes },
+  river: { quayWalls, parapets: [...parapets, ...bridgeParapets.map((b) => b.p)], ramps: ramps.map((r) => ({ a: r.a, b: r.b })), decks: bridgeDecks.map((d) => ({ w: d.w, p: d.p })), shapes: bridgeShapes, bridgeSlots },
   slots, stats, props: propOut,
 }));
 
@@ -865,7 +909,7 @@ writeFileSync("../data/viewer.json", JSON.stringify({
     for (let i = 0; i < b.w.length; i += 5) o.push(`<line x1="${tx(b.w[i])}" y1="${tz(b.w[i + 1])}" x2="${tx(b.w[i + 2])}" y2="${tz(b.w[i + 3])}" stroke="${hcol(b.w[i + 4])}" stroke-width="2"/>`);
   }
   for (const b of heroShapes) o.push(`<path d="${path([flatRing(b.r)])}" fill="#c9a96e" fill-opacity="${b.m ? 0.6 : 0.9}" stroke="#6b5a48" stroke-width="0.6"/>`);
-  for (const p of parapets) o.push(`<line x1="${tx(p[0])}" y1="${tz(p[1])}" x2="${tx(p[2])}" y2="${tz(p[3])}" stroke="#222" stroke-width="1"/>`);
+  for (const p of [...parapets, ...bridgeParapets.map((b) => b.p)]) o.push(`<line x1="${tx(p[0])}" y1="${tz(p[1])}" x2="${tx(p[2])}" y2="${tz(p[3])}" stroke="#222" stroke-width="1"/>`);
   for (const r of ramps) o.push(`<line x1="${tx(r.a[0])}" y1="${tz(r.a[1])}" x2="${tx(r.b[0])}" y2="${tz(r.b[1])}" stroke="#ff3d7f" stroke-width="3"/>`);
   for (const s of slots) o.push(`<circle cx="${tx(s.x)}" cy="${tz(s.z)}" r="4" fill="#ff3d7f"/><text x="${tx(s.x)}" y="${(+tz(s.z) - 6).toFixed(1)}" font-size="11" font-family="sans-serif" text-anchor="middle" fill="#1b1530">${s.name.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</text>`);
   o.push("</svg>");

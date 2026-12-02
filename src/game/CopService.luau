@@ -7,6 +7,7 @@
 local Players = game:GetService("Players")
 local PathfindingService = game:GetService("PathfindingService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("ParisShared")
@@ -114,7 +115,26 @@ local function triangle(a: Vector3, b: Vector3, c: Vector3, t: number, parent: I
 	end
 end
 
+local function customCop(): Model?
+	-- ServerStorage.ParisAssets.Cop: Humanoid + HumanoidRootPart 가 있는 R15 모델 (Tripo → Studio Avatar Setup)
+	local assets = ServerStorage:FindFirstChild("ParisAssets")
+	local m = assets and assets:FindFirstChild("Cop")
+	if m and m:IsA("Model") and m:FindFirstChildOfClass("Humanoid") and m:FindFirstChild("HumanoidRootPart") then
+		local c = m:Clone()
+		for _, d in c:GetDescendants() do
+			if d:IsA("Script") or d:IsA("LocalScript") then
+				d:Destroy()
+			elseif d:IsA("BasePart") then
+				d.Anchored = false
+			end
+		end
+		return c
+	end
+	return nil
+end
+
 local function buildTemplate(): Model
+	local custom = customCop()
 	local desc = Instance.new("HumanoidDescription")
 	local navy = Color3.fromRGB(28, 38, 74)
 	local skin = Color3.fromRGB(226, 186, 150)
@@ -124,9 +144,12 @@ local function buildTemplate(): Model
 	desc.TorsoColor = navy
 	desc.LeftLegColor = Color3.fromRGB(22, 28, 52)
 	desc.RightLegColor = Color3.fromRGB(22, 28, 52)
-	local ok, model = pcall(function()
-		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
-	end)
+	local ok, model = true, custom
+	if not custom then
+		ok, model = pcall(function()
+			return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+		end)
+	end
 	if not ok or not model then
 		-- 대체: 상자 경찰 (원본 웹 게임처럼 단순한 몸)
 		model = Instance.new("Model")
@@ -159,7 +182,7 @@ local function buildTemplate(): Model
 		model.PrimaryPart = root
 	end
 	model.Name = "Cop"
-	local head = model:FindFirstChild("Head") :: BasePart
+	local head = (model:FindFirstChild("Head") or model:FindFirstChild("HumanoidRootPart")) :: BasePart
 	-- 프랑스 경찰 모자(케피) 느낌
 	local kepi = Instance.new("Part")
 	kepi.Name = "Kepi"
@@ -170,13 +193,13 @@ local function buildTemplate(): Model
 	kepi.CanCollide = false
 	kepi.CanQuery = false
 	kepi.Massless = true
-	kepi.Parent = model
+	kepi.Parent = if custom then nil else model -- 에셋 경찰은 모자를 따로 씌우지 않음
 	local band = kepi:Clone()
 	band.Name = "KepiBand"
 	band.Size = Vector3.new(0.18, 1.3, 1.3)
 	band.Color = Color3.fromRGB(200, 30, 45)
 	band.CFrame = head.CFrame * CFrame.new(0, head.Size.Y / 2 + 0.05, 0) * CFrame.Angles(0, 0, math.pi / 2)
-	band.Parent = model
+	band.Parent = if custom then nil else model
 	for _, p in { kepi, band } do
 		local wc = Instance.new("WeldConstraint")
 		wc.Part0 = head

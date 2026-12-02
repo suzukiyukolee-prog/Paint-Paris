@@ -132,9 +132,74 @@ PaintService.Init(map, Remotes, hooks)
 CopService.Init(map, roadPoints, hooks)
 
 ---------------------------------------------------------------- 플레이어
+-- ServerStorage.ParisAssets 의 모델을 크기 맞춰 part0 에 용접 (없으면 nil)
+local function attachAsset(name: string, part0: BasePart, cf: CFrame, longSide: number, parent: Instance): Model?
+	local assets = ServerStorage:FindFirstChild("ParisAssets")
+	local src = assets and assets:FindFirstChild(name)
+	if not (src and src:IsA("Model")) then
+		return nil
+	end
+	local m = src:Clone()
+	local _, size = m:GetBoundingBox()
+	local long = math.max(size.X, size.Y, size.Z)
+	if long > 0.01 then
+		m:ScaleTo(m:GetScale() * longSide / long)
+	end
+	local bcf = m:GetBoundingBox()
+	m:PivotTo(cf * m:GetPivot():ToObjectSpace(bcf):Inverse())
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = false
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			d.Massless = true
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = part0
+			w.Part1 = d
+			w.Parent = d
+		elseif d:IsA("Script") or d:IsA("LocalScript") then
+			d:Destroy()
+		end
+	end
+	m.Parent = parent
+	return m
+end
+
+local function addSprayCan(char: Model)
+	local hand = (char:WaitForChild("RightHand", 5) or char:FindFirstChild("Right Arm")) :: BasePart?
+	if not hand then
+		return
+	end
+	local cf = hand.CFrame * CFrame.new(0, -hand.Size.Y / 2 - 0.4, -0.2)
+	if attachAsset("SprayCan", hand, cf, 1.4, char) then
+		return
+	end
+	local can = Instance.new("Part")
+	can.Name = "SprayCan"
+	can.Shape = Enum.PartType.Cylinder
+	can.Size = Vector3.new(1.3, 0.55, 0.55)
+	can.CFrame = cf * CFrame.Angles(0, 0, math.pi / 2)
+	can.Color = Color3.fromRGB(255, 61, 127)
+	can.Material = Enum.Material.Metal
+	can.CanCollide = false
+	can.CanQuery = false
+	can.CanTouch = false
+	can.Massless = true
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = hand
+	w.Part1 = can
+	w.Parent = can
+	can.Parent = char
+end
+
 local function addSkateboard(char: Model)
 	local root = char:WaitForChild("HumanoidRootPart") :: BasePart
 	local hum = char:WaitForChild("Humanoid") :: Humanoid
+	local boardCf = root.CFrame * CFrame.new(0, -(hum.HipHeight + root.Size.Y / 2) + 0.15, 0)
+	if attachAsset("Skateboard", root, boardCf, 4.2, char) then
+		return
+	end
 	local board = Instance.new("Part")
 	board.Name = "Skateboard"
 	board.Size = Vector3.new(1.3, 0.25, 4.2)
@@ -161,6 +226,7 @@ local function onCharacter(player: Player, char: Model)
 	st.heat, st.peak, st.lastKnown, st.busted = 0, 0, nil, false
 	player:SetAttribute("Busted", false)
 	addSkateboard(char)
+	addSprayCan(char)
 end
 
 local function onPlayer(player: Player)

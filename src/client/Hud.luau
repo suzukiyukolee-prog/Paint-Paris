@@ -295,6 +295,116 @@ function Hud.Start(GameConfig, Skate, PaintClient)
 		end)
 	end
 
+	-- 왼쪽 아래: 미니맵 (북쪽이 위, 가운데가 나). 경찰은 상태별 색, 내가 점령한 벽은 분홍 점
+	local MM = GameConfig.Minimap
+	local mm = Instance.new("Frame")
+	mm.Name = "Minimap"
+	if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+		-- 모바일은 왼쪽 아래가 조이스틱 자리라 점수판 아래로
+		mm.AnchorPoint = Vector2.new(0, 0)
+		mm.Position = UDim2.new(0, 16, 0, 200)
+		mm.Size = UDim2.fromOffset(MM.Size * 0.7, MM.Size * 0.7)
+	else
+		mm.AnchorPoint = Vector2.new(0, 1)
+		mm.Position = UDim2.new(0, 16, 1, -16)
+	end
+	if mm.Size.X.Offset == 0 then
+		mm.Size = UDim2.fromOffset(MM.Size, MM.Size)
+	end
+	mm.BackgroundColor3 = NAVY
+	mm.BackgroundTransparency = 0.2
+	mm.ClipsDescendants = true
+	corner(mm, MM.Size // 2)
+	local mmStroke = Instance.new("UIStroke")
+	mmStroke.Thickness = 2
+	mmStroke.Color = CREAM
+	mmStroke.Parent = mm
+	mm.Parent = gui
+	local north = label(mm, "N", 11)
+	north.AnchorPoint = Vector2.new(0.5, 0)
+	north.Position = UDim2.new(0.5, 0, 0, 3)
+	north.TextTransparency = 0.3
+	local me = label(mm, "▲", 16)
+	me.AnchorPoint = Vector2.new(0.5, 0.5)
+	me.Position = UDim2.fromScale(0.5, 0.5)
+	me.TextColor3 = Color3.fromRGB(255, 210, 63)
+	me.ZIndex = 3
+	local dotPool = {}
+	local function mmDot(i: number): Frame
+		local d = dotPool[i]
+		if not d then
+			d = Instance.new("Frame")
+			d.AnchorPoint = Vector2.new(0.5, 0.5)
+			d.BorderSizePixel = 0
+			corner(d, 4)
+			d.Parent = mm
+			dotPool[i] = d
+		end
+		d.Visible = true
+		return d
+	end
+	local COP_COLOR = {
+		patrol = Color3.fromRGB(255, 224, 102),
+		["return"] = Color3.fromRGB(255, 224, 102),
+		search = Color3.fromRGB(255, 154, 61),
+		chase = Color3.fromRGB(255, 61, 90),
+	}
+	local function updateMinimap()
+		local root = Skate.root
+		for _, d in dotPool do
+			d.Visible = false
+		end
+		if not (root and root.Parent) then
+			return
+		end
+		local center = root.Position
+		local half = math.max(20, mm.AbsoluteSize.X / 2)
+		local scale = half / MM.Range
+		local n = 0
+		local function place(pos: Vector3, size: number, color: Color3, z: number)
+			local dx, dz = (pos.X - center.X) * scale, (pos.Z - center.Z) * scale
+			if dx * dx + dz * dz > (half - 4) ^ 2 then
+				return
+			end
+			n += 1
+			local d = mmDot(n)
+			d.Size = UDim2.fromOffset(size, size)
+			d.Position = UDim2.new(0.5, dx, 0.5, dz)
+			d.BackgroundColor3 = color
+			d.ZIndex = z
+		end
+		-- 내가 점령한 벽
+		local myId = player.UserId
+		local shown = 0
+		for id, o in PaintClient.owners or {} do
+			if o.uid == myId and shown < 60 then
+				local p = PaintClient.WallPosition and PaintClient.WallPosition(id)
+				if p then
+					place(p, 5, P.Palette[o.color] or P.Palette[1], 1)
+					shown += 1
+				end
+			end
+		end
+		-- 경찰
+		local cops = Workspace:FindFirstChild("ParisCops")
+		if cops then
+			for _, cop in cops:GetChildren() do
+				local r = cop:FindFirstChild("HumanoidRootPart")
+				if r then
+					local st = cop:GetAttribute("State") or "patrol"
+					place(r.Position, if st == "chase" then 8 else 6, COP_COLOR[st] or COP_COLOR.patrol, 2)
+				end
+			end
+		end
+		me.Rotation = math.deg(-Skate.state.heading)
+	end
+	task.spawn(function()
+		while gui.Parent do
+			pcall(updateMinimap)
+			task.wait(0.1)
+		end
+	end)
+
 	local STATUS = {
 		chase = "추격 중! 시야를 끊어",
 		search = "수색 중… 숨어 있어",

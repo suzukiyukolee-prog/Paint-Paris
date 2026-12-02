@@ -153,7 +153,7 @@ do
 	check("칸 중심 좌표 ↔ 칸 왕복 (양쪽 면)", okRound)
 	check("윗면·옆끝은 칠 불가", PaintMath.localToCell(0, 27, 0, 0, sy, sz, P.Cell) == nil)
 	local cols, rows = PaintMath.dims(54, 61.5, P.Cell, P.PaintHeight)
-	check("건물 벽: 1층 높이 15스터드까지만 10줄", rows == 10 and cols == 41, ("%d×%d"):format(cols, rows))
+	check("건물 벽: 처마 아래 13.5스터드까지만 9줄", rows == 9 and cols == 41, ("%d×%d"):format(cols, rows))
 
 	local okStroke = true
 	local pts = PaintMath.stroke(0, 0, 20, 7, 1)

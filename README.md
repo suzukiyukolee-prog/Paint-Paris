@@ -37,12 +37,18 @@
 4. **512스터드 타일로 묶음** + 스트리밍 켜면 먼 타일은 가벼운 대체 메시로 표시
 5. 작은 파트 그림자 끄기, 모든 파트 `CanTouch` 끔, 풀잎 장식 끔
 
+## 건물 외벽 (오스만 양식)
+
+내 화면 근처(PC 220스터드, 모바일 140스터드) 건물 벽에 장식을 붙여요. 1층 금속 셔터(칠하는 곳), 층마다 나뉜 창, 2층·꼭대기층 주철 발코니, 회청색 망사르드 지붕판이에요.
+서버 맵은 그대로고 장식은 각자 화면에만 생겨요. `ReplicatedStorage/ParisFacadeAssets`에 `GroundBay`·`FloorBay`·`RoofBay` 모듈을 넣으면 그걸로 바뀌어요([docs/ASSETS.md](docs/ASSETS.md) 4장).
+
 ## 거리 소품
 
 OpenStreetMap의 실제 위치로 가로등 1,546·플라타너스 2,414·벤치 479·지하철 입구 54·카페 테라스 187·부키니스트 상자 700 등 약 5,500개를 놓았습니다.
 - 서버에는 소품 파트가 없고, 각자 화면에서 **근처(약 320스터드) 것만** 만들고 멀어지면 지웁니다(가장 붐비는 곳 약 1,000파트).
 - 에셋이 없으면 회색 박스 모양(1~6파트). `ReplicatedStorage/ParisPropAssets/<id>`에 Model을 넣으면 맵 전체가 그 에셋으로 바뀝니다.
-- 만들 에셋의 크기·면수·이름 규칙: **[docs/ASSETS.md](docs/ASSETS.md)**
+- 만들 에셋 목록(2D·3D, GPT 프롬프트·Tripo 흐름): **[docs/ASSET_LIST.md](docs/ASSET_LIST.md)**
+- 크기·면수·이름 규칙: **[docs/ASSETS.md](docs/ASSETS.md)**
 - 데이터 다시 받기: `cd tools && node fetch_props.mjs && node convert.mjs`
 
 ## 게임 (스케이트·스프레이·경찰)
@@ -93,7 +99,8 @@ OpenStreetMap의 실제 위치로 가로등 1,546·플라타너스 2,414·벤치
    기존 지형은 지워지니 빈 장소에서 하세요.
 3. 플레이(F5) 하면 퐁뇌프 위에서 시작합니다.
 
-굽지 않고 그냥 플레이해도 서버가 시작할 때 맵을 짓습니다. 다만 그동안 기다려야 해서 굽는 쪽을 권장합니다.
+굽지 않고 그냥 플레이해도 돼요(Rojo 접속기로 열 때도 마찬가지). 서버가 시작할 때 **미리 만든 맵 파트**(`ServerStorage/ParisPrebuilt/ParisMap`, `src/prebuilt/ParisMap.rbxm`)를 꺼내 놓고 **지형만** 지어요.
+랜드마크 에셋(`ServerStorage/ParisAssets`)을 넣었거나 맵 데이터가 바뀌었으면 전부 새로 지어요.
 
 ### Rojo로 연결 (코드 수정하며 작업할 때)
 ```
@@ -147,9 +154,14 @@ npm install
 node fetch_osm.mjs     # OSM 데이터 받기 (Overpass API)
 node convert.mjs       # src/data/*.luau 와 data/preview.svg 생성
 cd ..
+lune run tools/prebuild_map.luau  # 미리 만든 맵 파트 다시 만들기 (데이터가 바뀌면 꼭)
+lune run tools/export_facades.luau  # (선택) 3D 미리보기에 외벽 장식 표시
+cd tools
+cd ..
 lune run tests/build_map.luau   # 로블록스 없이 빌더 전체 검사
 lune run tests/game_logic.luau  # 스케이트·수배·칠하기 계산이 원본 공식과 같은지 + 문법
 lune run tests/props.luau       # 소품 데이터·규격·회색 박스 모양
+lune run tests/facade.luau      # 외벽 장식 위치·벽 바깥 방향
 selene src                      # 정적 검사
 rojo build default.project.json -o out/PaintParis.rbxl
 ```
@@ -157,12 +169,12 @@ rojo build default.project.json -o out/PaintParis.rbxl
 
 ## 아직 안 된 것 / 알려진 한계
 - Studio 실제 화면·프레임은 아직 확인 전입니다. Lune 검사는 좌표·크기·개수만 확인합니다.
-- 건물 외벽은 단색 상자입니다. 외벽 조각마다 `Facade` 속성이 붙어 있어 나중에 오스만 양식 모듈로 바꿀 자리입니다.
+- 외벽 장식은 회색 박스예요. 모듈 에셋을 넣기 전까지는 같은 모양이 반복돼요.
 - 다리는 평평한 상판뿐입니다(아치·교각 없음).
 - 아래 강변 도로(조르주 퐁피두 강변로 등)와 지하 터널은 뺐습니다.
 - 중정은 막혀 있습니다(블록 합치기 최적화).
 - 게임 부분도 Studio 실제 플레이는 아직 확인 전입니다(아래 확인 목록).
-- 원본에 있던 것 중 아직 없는 것: 물감 흘러내림, 미니맵, 효과음, 일시정지(Esc는 로블록스 메뉴라 뺌).
+- 원본과 다른 것: 일시정지 없음(Esc는 로블록스 메뉴). 미니맵은 원본처럼 전체 지도가 아니라 내 주변 450스터드를 보여 주는 레이더예요. 스프레이·사이렌 소리는 소리 ID를 넣어야 나요(docs/ASSETS.md 5장).
 - 스케이트는 로블록스 기본 달리기 애니메이션 그대로입니다(스케이트 자세 애니메이션은 에셋 필요).
 - `src/data/Roads.luau` 는 지금은 쓰지 않습니다. 미니맵에 쓸 예정입니다.
 

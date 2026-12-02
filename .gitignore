@@ -18,6 +18,7 @@ out/
 data/viewer.json
 data/preview.svg
 data/stats.json
+data/facades.json
 
 # 접속기가 만드는 장소 파일 (PaintParis_최신.rbxlx 등)
 *.rbxlx

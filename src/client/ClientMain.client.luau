@@ -29,6 +29,15 @@ local PropCatalog = require(Shared:WaitForChild("PropCatalog"))
 local PropData = require(ReplicatedStorage:WaitForChild("ParisPropData"):WaitForChild("PropData"))
 task.spawn(PropClient.Start, PropCatalog, PropPlaceholders, PropData)
 
+-- 건물 외벽 디테일 (이 화면에서 가까운 벽만)
+local FacadeClient = require(script.Parent:WaitForChild("FacadeClient"))
+local FacadeKit = require(Shared:WaitForChild("FacadeKit"))
+task.spawn(FacadeClient.Start, FacadeKit, GameConfig.Facade)
+
+-- 효과음
+local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
+task.spawn(SoundFx.Start, GameConfig, Skate, Remotes)
+
 -- 모바일 터치 버튼 / 게임패드
 local function hold(setter: (boolean) -> ())
 	return function(_, inputState: Enum.UserInputState)

@@ -1,6 +1,6 @@
 # Paint Paris 에셋 규격서
 
-Tripo 등으로 만든 3D 에셋을 게임에 넣을 때의 규칙입니다. **크기와 위치는 코드가 자동으로 맞추니**,
+Tripo 등으로 만든 3D 에셋을 게임에 넣을 때의 규칙입니다. **무엇을 만들지(2D·3D 목록, GPT 프롬프트)는 [ASSET_LIST.md](ASSET_LIST.md)** 에 있어요. **크기와 위치는 코드가 자동으로 맞추니**,
 만들 때는 **비율·정면 방향·면수**만 지키면 됩니다.
 
 - 코드 기준값: 소품은 [`src/shared/PropCatalog.luau`](../src/shared/PropCatalog.luau), 랜드마크는 [`src/data/Slots.luau`](../src/data/Slots.luau)
@@ -85,32 +85,58 @@ Studio에서 `ServerStorage` 안에 `ParisAssets` 폴더를 만들고 Model 이�
 
 ---
 
-## 4. 다음 단계에 쓸 것 (미리 만들어도 됨) — 오스만 건물 외벽 모듈
+## 4. 오스만 건물 외벽 모듈 — `ReplicatedStorage/ParisFacadeAssets/<id>`
 
-지금 건물은 단색 상자입니다. 외벽은 **20m 조각**(파트마다 `Facade` 속성)으로 나뉘어 있고,
-다음 단계에서 이 조각을 따라 아래 모듈을 자동으로 이어 붙일 예정입니다. 아직 자동 배치 코드는 없습니다.
+건물 외벽은 **20m 조각**(파트마다 `Facade` 속성)으로 나뉘어 있고, 지금은 회색 박스 장식이 붙어요.
+장식은 내 화면 근처(PC 220스터드, 모바일 140스터드) 벽에만 붙어요. 1층 셔터, 창 줄, 층 띠, 2층·꼭대기층 발코니, 망사르드 지붕판이에요.
+아래 **세 모듈을 모두** `ReplicatedStorage/ParisFacadeAssets`에 넣으면, 회색 박스 대신 4m 칸마다 이어 붙여요.
+쌓는 순서는 1층 → 위층(건물 높이만큼 반복) → 지붕이에요.
 모듈은 크기가 딱 맞아야 해서 Tripo로 뽑은 뒤 Blender에서 치수를 맞추는 걸 권합니다.
 
-| 모듈 | 폭 | 높이 | 메모 |
-|---|---|---|---|
-| 1층 상가 칸 | 4m (12스터드) | 4.5m | **금속 셔터 면 = 그래피티 칠하는 곳**. 셔터는 평평하게(칠한 자국이 붙음) |
-| 메자닌 칸 | 4m | 2.5m | 작은 창 |
-| 2층(발코니 연속) 칸 | 4m | 3.2m | 긴 주철 발코니 |
-| 일반 층 칸 | 4m | 3m | 프렌치 창 |
-| 5층(발코니 연속) 칸 | 4m | 3m | |
-| 망사르드 지붕 칸 | 4m | 4m | 아연판 회청색 + 도머창 1개. 지붕 각도 약 45°(오스만 규정 근사) |
-| 모서리(깎은 모서리) | 3m | 층별 | 블록 모서리용 |
+| id | 모듈 | 폭 | 높이 | 메모 |
+|---|---|---|---|---|
+| `GroundBay` | 1층 상가 칸(메자닌 포함) | 4m (12스터드) | 4.7m | **아래 4.5m(13.5스터드)는 그래피티를 칠하는 곳**. 셔터·벽면을 평평하게(칠한 자국이 그 위에 붙음). 위쪽에 처마 띠 |
+| `FloorBay` | 위층 한 층 칸 | 4m | 3m | 프렌치 창 1개 + 아래 띠. 발코니는 모듈에 넣어도 되고 빼도 됨 |
+| `RoofBay` | 망사르드 지붕 칸 | 4m | 4m | 아연판 회청색 + 도머창 1개. 아래쪽은 약 70°로 가파르게(안쪽으로 기울게) |
 
-- 한 칸 삼각형 예산 600 이하, 텍스처는 건물 전체가 한 장(1024)을 같이 쓰기.
-- 정면은 -Z, 바닥 가운데가 원점, 폭은 X축.
+- 폭(X)을 4m에 맞춰 자동으로 크기를 조절해요. 높이는 비율대로 따라와요. 그러니 폭:높이 비율을 표대로 만드세요.
+- 정면은 -Z(길 쪽), 바닥 가운데가 기준점, 폭은 X축.
+- 한 칸 삼각형 예산 600 이하. 텍스처는 세 모듈이 한 장(1024)을 같이 쓰기.
+- 모서리를 깎은 모듈과 아르누보 같은 다른 양식은 다음에 추가할 수 있어요.
 
 ---
 
-## 5. 넣고 확인하기
+## 5. 효과음 — `src/shared/GameConfig.luau`의 `Sounds`
+
+로블록스 기본 소리(물 튀김, 착지, 짧은 알림음)는 이미 연결돼 있어요. 아래 두 칸은 비어 있어요.
+Creator Store에서 고른 소리 ID(`rbxassetid://…`)를 넣으면 반복 재생돼요.
+
+| 칸 | 소리 | 언제 |
+|---|---|---|
+| `Spray` | 스프레이 쉭 | 칠하는 동안 |
+| `Siren` | 경찰 사이렌 | 추격당할 때. 가까운 경찰일수록 크게 |
+
+다른 칸(`Spotted`, `Claim`, `Escape`, `Bust`, `Splash`, `Land`)도 더 어울리는 소리로 바꿀 수 있어요.
+
+---
+
+## 6. 그 밖에 바꿀 수 있는 것
+
+| id | 무엇 | 폴더 | 규칙 |
+|---|---|---|---|
+| `Pont_Neuf` 등 14개 | 다리 | `ServerStorage/ParisAssets` | 바닥 넓이로 크기, **물 높이부터** 세움. 걷는 면은 숨긴 회색 발판. 높이 보정은 `YOffset`(스터드) |
+| `Cop` | 경찰 | `ServerStorage/ParisAssets` | Humanoid + HumanoidRootPart 가 있는 R15 모델 (Avatar Setup) |
+| `Skateboard` | 스케이트보드 | `ServerStorage/ParisAssets` | 가장 긴 변이 4.2스터드로, 길이 방향 = 앞뒤(Z) |
+| `SprayCan` | 스프레이 캔 | `ServerStorage/ParisAssets` | 가장 긴 변이 1.4스터드로, 오른손에 붙음 |
+| `ParisPave` 등 6개 | 재질 텍스처 | `MaterialService` (MaterialVariant) | `MapConfig.MaterialVariants` 이름과 같게 |
+
+---
+
+## 7. 넣고 확인하기
 
 1. 에셋을 Studio로 가져오기(3D Importer) → Model 이름을 id로 바꾸기
-2. 소품은 `ReplicatedStorage/ParisPropAssets`, 랜드마크는 `ServerStorage/ParisAssets`에 넣기
-3. 플레이(F5) → 소품은 바로 바뀜. 랜드마크는 다시 굽거나(Bake) 접속기로 열면 바뀜
+2. 소품은 `ReplicatedStorage/ParisPropAssets`, 외벽 모듈은 `ReplicatedStorage/ParisFacadeAssets`, 랜드마크는 `ServerStorage/ParisAssets`에 넣기
+3. 플레이(F5) → 소품·외벽은 바로 바뀜. 랜드마크는 다시 굽거나(Bake) 접속기로 열면 바뀜
 4. 방향이 틀리면 Model 속성 `YawOffset`(도), 크기는 `ScaleMultiplier`
 5. 위에서 본 배치는 `data/viewer.html`(3D 미리보기)로 볼 수 있습니다
 

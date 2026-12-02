@@ -39,7 +39,7 @@ return {
 	Paint = {
 		Cell = 1.5, -- 칸 크기 0.5m (원본 CELL 12px / 24px per m)
 		Reach = 5.2 * M, -- 칠할 수 있는 거리 (5.2m)
-		PaintHeight = 15, -- 바닥에서 이 높이(스터드)까지만 칠함 (1층 셔터·강둑 벽)
+		PaintHeight = 13.5, -- 바닥에서 이 높이(스터드)까지만 칠함 (1층 셔터·강둑 벽, 처마 띠 아래)
 		BrushRadius = { 0.75, 1.4, 2.3 }, -- 굵기 Q/E (원본 9·17·28px → 칸 단위)
 		ClaimCells = 20, -- 벽 점령 (20칸)
 		CellScore = 5, -- 칸당 (+5)
@@ -63,6 +63,29 @@ return {
 		RateLimit = 60, -- 서버: 초당 붓 중심점 허용 수
 		RenderDistance = 350, -- 이 거리 안의 벽만 칠한 자국 표시
 		RenderHide = 450,
+	},
+
+	Facade = {
+		Show = 220, -- 이 거리 안 건물 벽에 창·발코니·셔터·지붕을 붙임 (내 화면에만)
+		ShowMobile = 140,
+	},
+
+	-- 효과음. 비어 있으면 소리 없음. Creator Store 에서 고른 소리 ID("rbxassetid://123…")를 넣으세요.
+	-- rbxasset://sounds/… 는 로블록스에 기본으로 들어 있는 소리예요.
+	Sounds = {
+		Spray = "", -- 스프레이 쉭 소리 (반복)
+		Siren = "", -- 추격 사이렌 (반복)
+		Spotted = "rbxasset://sounds/volume_slider.ogg",
+		Claim = "rbxasset://sounds/volume_slider.ogg",
+		Escape = "rbxasset://sounds/volume_slider.ogg",
+		Bust = "rbxasset://sounds/ouch.ogg",
+		Splash = "rbxasset://sounds/impact_water.mp3",
+		Land = "rbxasset://sounds/action_jump_land.mp3",
+	},
+
+	Minimap = {
+		Size = 170, -- 화면 픽셀
+		Range = 450, -- 가운데에서 가장자리까지 스터드
 	},
 
 	Cops = {
