@@ -225,6 +225,7 @@ local function buildBlocks(ctx: Ctx, data)
 				if p then
 					-- 나중에 외벽 모듈(오스만 양식 등)로 바꿀 자리 표시
 					p:SetAttribute("Facade", true)
+					p:SetAttribute("Paintable", true)
 				end
 			end
 			if roofsAll and b.t and #b.t >= 3 then
@@ -272,7 +273,10 @@ local function buildHeroes(ctx: Ctx, data, replaced: { [string]: boolean })
 			local y0 = b.m or 0
 			local w = b.w
 			for i = 1, #w - 4, 5 do
-				wall(ctx, w[i], w[i + 1], w[i + 2], w[i + 3], y0, w[i + 4], THICK, cfg.Colors.Landmark, Enum.Material.Limestone, parent)
+				local p = wall(ctx, w[i], w[i + 1], w[i + 2], w[i + 3], y0, w[i + 4], THICK, cfg.Colors.Landmark, Enum.Material.Limestone, parent)
+				if p then
+					p:SetAttribute("Paintable", true)
+				end
 			end
 			if roofs and #b.t >= 3 then
 				flatPolygon(ctx, b.r, b.t, b.h, 1, cfg.Colors.Roof, Enum.Material.Slate, parent)
@@ -290,11 +294,15 @@ local function buildRiver(ctx: Ctx, data, replacedBridges: { [string]: boolean }
 	for _, q in river.quayWalls do
 		local p = wall(ctx, q[1], q[2], q[3], q[4], lv.berge, 0, QUAY_THICK, cfg.Colors.Quay, Enum.Material.Limestone, quay)
 		if p then
-			p:SetAttribute("QuayWall", true) -- 그래피티 후보 면
+			p:SetAttribute("QuayWall", true)
+			p:SetAttribute("Paintable", true)
 		end
 	end
 	for _, q in river.parapets do
-		wall(ctx, q[1], q[2], q[3], q[4], 0, PARAPET_H, 1.5, cfg.Colors.Quay, Enum.Material.Limestone, quay, false)
+		local p = wall(ctx, q[1], q[2], q[3], q[4], 0, PARAPET_H, 1.5, cfg.Colors.Quay, Enum.Material.Limestone, quay, false)
+		if p then
+			p:SetAttribute("Paintable", true)
+		end
 	end
 	local bridges = group(ctx, "Bridges")
 	-- 에셋으로 바뀐 다리: 상판·난간은 보이지 않는 발판으로 남겨서 그대로 걸어 다님
@@ -306,7 +314,10 @@ local function buildRiver(ctx: Ctx, data, replacedBridges: { [string]: boolean }
 	end
 	for _, bp in river.bridgeParapets or {} do
 		local q = bp.p
-		wall(ctx, q[1], q[2], q[3], q[4], 0, PARAPET_H, 1.5, cfg.Colors.Quay, Enum.Material.Limestone, bridgeParent(bp.n), false)
+		local p = wall(ctx, q[1], q[2], q[3], q[4], 0, PARAPET_H, 1.5, cfg.Colors.Quay, Enum.Material.Limestone, bridgeParent(bp.n), false)
+		if p and not (bp.n and replacedBridges[bp.n]) then
+			p:SetAttribute("Paintable", true)
+		end
 	end
 	for _, r in river.ramps do
 		local top = Vector3.new(r.a[1], 0, r.a[2])
@@ -343,6 +354,56 @@ local function buildRiver(ctx: Ctx, data, replacedBridges: { [string]: boolean }
 		if d:IsA("BasePart") then
 			d.Transparency = 1
 			d.CastShadow = false
+		end
+	end
+end
+
+-------------------------------------------------------------------------- 스케이트 스팟 (렛지·레일·킥커·매뉴얼 패드)
+local SPOT_LOOK = {
+	ledge = { Color3.fromRGB(150, 150, 158), Enum.Material.Granite },
+	rail = { Color3.fromRGB(60, 64, 72), Enum.Material.Metal },
+	post = { Color3.fromRGB(60, 64, 72), Enum.Material.Metal },
+	pad = { Color3.fromRGB(196, 192, 184), Enum.Material.Concrete },
+	kicker = { Color3.fromRGB(176, 130, 86), Enum.Material.WoodPlanks },
+}
+local function buildSpots(ctx: Ctx, data, SpotLayout)
+	if not (SpotLayout and data.mapInfo and data.mapInfo.spots) then
+		return
+	end
+	local parent = group(ctx, "SkateSpots")
+	for _, spot in data.mapInfo.spots do
+		local m = Instance.new("Model")
+		m.Name = spot.id
+		m:SetAttribute("SpotName", spot.ko)
+		m.Parent = parent
+		for _, e in SpotLayout.Elements(spot) do
+			local look = SPOT_LOOK[e.kind] or SPOT_LOOK.ledge
+			local p = Instance.new("Part")
+			p.Name = e.kind
+			if e.kind == "kicker" then
+				local a = Vector3.new(e.ax, e.ay, e.az)
+				local b = Vector3.new(e.bx, e.by, e.bz)
+				p.Size = Vector3.new(e.w, 1, (b - a).Magnitude)
+				p.CFrame = faceAlong((a + b) / 2, b - a) * CFrame.new(0, -0.5, 0)
+				-- 높은 쪽 뒤판 (틈 막기)
+				local back = Instance.new("Part")
+				back.Name = "kickerBack"
+				back.Size = Vector3.new(e.w, e.by, 0.6)
+				back.CFrame = faceAlong(Vector3.new(e.bx, e.by / 2, e.bz), b - a) * CFrame.new(0, 0, -0.3)
+				finishPart(ctx, back, look[1], look[2], m, true)
+			else
+				if e.kind == "ledge" then
+					-- 그림판 규칙(로컬 X = 두께, Z = 길이)에 맞게 90도 돌려 세움 → 긴 옆면 두 곳에 그림
+					p.Size = Vector3.new(e.sz, e.sy, e.sx)
+					p.CFrame = CFrame.new(e.cx, e.cy, e.cz) * CFrame.Angles(0, math.pi / 2, 0)
+					p:SetAttribute("Paintable", true)
+				else
+					p.Size = Vector3.new(e.sx, e.sy, e.sz)
+					p.CFrame = CFrame.new(e.cx, e.cy, e.cz)
+				end
+			end
+			p:SetAttribute("SpotPart", e.kind)
+			finishPart(ctx, p, look[1], look[2], m, true)
 		end
 	end
 end
@@ -467,6 +528,7 @@ function MapBuilder.Build(data, env, cfg)
 	buildBlocks(ctx, data)
 	buildHeroes(ctx, data, replaced)
 	buildRiver(ctx, data, placeBridgeAssets(ctx, data, env.assets))
+	buildSpots(ctx, data, env.SpotLayout)
 
 	-- 시작 지점 (퐁뇌프)
 	local spawn = Instance.new("SpawnLocation")

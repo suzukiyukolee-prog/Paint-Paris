@@ -1,6 +1,6 @@
 --[[
 	효과음 (내 화면에서만). 서버 이벤트를 따로 만들지 않고 화면 상태 변화로 알아냅니다.
-	- 발각: CopState 가 추격으로 바뀔 때 / 점령: Walls 가 늘 때 / 따돌림: 수배가 0이 되고 점수가 오를 때
+	- 발각: CopState 가 추격으로 바뀔 때 / 좋아요: Likes 가 늘 때 / 따돌림: 수배가 0이 되고 점수가 오를 때
 	- 체포: Busted 신호 / 강에 빠짐: 몸이 강물 높이 아래로 / 착지: 큰 점프 뒤
 	- 스프레이·사이렌은 GameConfig.Sounds 에 소리 ID 를 넣으면 반복 재생 (사이렌은 가까운 추격 경찰일수록 크게)
 ]]
@@ -11,7 +11,7 @@ local Workspace = game:GetService("Workspace")
 
 local SoundFx = {}
 
-function SoundFx.Start(GameConfig, Skate, Remotes)
+function SoundFx.Start(GameConfig, Skate, Remotes, SprayClient)
 	local player = Players.LocalPlayer
 	local cfg = GameConfig.Sounds
 	local folder = Instance.new("Folder")
@@ -53,19 +53,37 @@ function SoundFx.Start(GameConfig, Skate, Remotes)
 		play("Bust", 1, 0.7)
 	end)
 
-	local lastWalls = player:GetAttribute("Walls") or 0
+	local lastLikes = player:GetAttribute("Likes") or 0
 	local lastScore = player:GetAttribute("Score") or 0
 	local lastHeat = player:GetAttribute("Heat") or 0
 	local lastState = player:GetAttribute("CopState") or "quiet"
 	local wasInWater, airborneSince = false, nil
 
-	player:GetAttributeChangedSignal("Walls"):Connect(function()
-		local w = player:GetAttribute("Walls") or 0
-		if w > lastWalls then
-			play("Claim", 1.5, 0.6) -- 높은 "띵"
+	player:GetAttributeChangedSignal("Likes"):Connect(function()
+		local n = player:GetAttribute("Likes") or 0
+		if n > lastLikes then
+			play("Claim", 1.5, 0.6) -- 높은 "띵" (내 그림에 좋아요)
+			task.delay(0.09, play, "Claim", 2, 0.5)
 		end
-		lastWalls = w
+		lastLikes = n
 	end)
+	-- 기술 확정 / 넘어짐
+	local prevBank, prevBail = Skate.onBank, Skate.onBail
+	Skate.onBank = function(points, names)
+		if prevBank then
+			prevBank(points, names)
+		end
+		if points > 0 then
+			play("Claim", 1.2, 0.45)
+		end
+	end
+	Skate.onBail = function()
+		if prevBail then
+			prevBail()
+		end
+		play("Bust", 1.3, 0.5)
+	end
+	local _ = SprayClient
 	player:GetAttributeChangedSignal("CopState"):Connect(function()
 		local st = player:GetAttribute("CopState") or "quiet"
 		if st == "chase" and lastState ~= "chase" then

@@ -23,6 +23,7 @@ local data = {
 	river = load("src/data/River.luau"),
 	terrain = {},
 	slots = load("src/data/Slots.luau"),
+	mapInfo = load("src/props/MapInfo.luau"),
 	blocks = {},
 }
 for i = 1, data.meta.blockChunks do
@@ -33,10 +34,12 @@ local game = roblox.Instance.new("DataModel")
 local workspace = game:GetService("Workspace")
 local MapConfig = load("src/server/MapConfig.luau", env)
 local MapBuilder = load("src/server/MapBuilder.luau", env)
-local result = MapBuilder.Build(data, { workspace = workspace }, MapConfig)
+local SpotLayout = load("src/shared/SpotLayout.luau")
+local result = MapBuilder.Build(data, { workspace = workspace, SpotLayout = SpotLayout }, MapConfig)
 
 local map = workspace:FindFirstChild("ParisMap")
 map:SetAttribute("DataStamp", data.meta.stamp)
+map:SetAttribute("SpotStamp", data.mapInfo.spotStamp)
 map:SetAttribute("Prebuilt", true)
 fs.writeDir("src/prebuilt")
 fs.writeFile("src/prebuilt/ParisMap.rbxm", roblox.serializeModel({ map }))

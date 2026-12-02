@@ -809,7 +809,8 @@ const propStats = {};
     if (t.advertising === "column") return "morris";
     if (t.amenity === "drinking_water" && Object.values(t).some((v) => /wallace/i.test(String(v)))) return "wallace";
     if (t.shop === "kiosk") return "kiosk";
-    if (["cafe", "restaurant", "bar"].includes(t.amenity) && t.outdoor_seating === "yes") return "terrace";
+    // 술집(bar·pub)은 넣지 않음: 카페·식당 테라스만 (술 표현 금지)
+    if (["cafe", "restaurant"].includes(t.amenity) && t.outdoor_seating === "yes") return "terrace";
     if (t.amenity === "bicycle_rental") return "bike";
     if (t.tourism === "artwork" && ["statue", "sculpture", "bust"].includes(t.artwork_type)) return "statue";
     if (t.amenity === "fountain") return "fountain";
@@ -920,37 +921,74 @@ const zoneOf = (x, z) => {
   return zgrid[iz * ZNX + ix];
 };
 {
-  // 섬 = 센강 다각형의 구멍. 노트르담이 들어 있는 섬이 시테섬
-  const holes = water.flatMap((poly) => poly.slice(1));
+  // 4스터드 지형 격자에서 땅 덩어리를 찾음 (강물·강변 산책로 = 물, 다리는 땅이 아님)
+  // 위쪽 가장자리에 닿는 가장 큰 덩어리 = 우안, 아래쪽 = 좌안, 노트르담이 든 덩어리 = 시테섬, 나머지 큰 덩어리 = 생루이섬
+  const N = NX * NZ;
+  const comp = new Int32Array(N).fill(-1);
+  const sizes = [];
+  // 지형 격자는 지도보다 반 칸 넓어서, 지도 밖 칸까지 땅으로 치면 가장자리 띠가 양쪽 둑을 이어 버림 → 지도 안만
+  const isLand = (k) => {
+    if (!(grid[k] === 0 || grid[k] === 3 || grid[k] === 4)) return false;
+    const ix = k % NX, iz = (k - ix) / NX;
+    const cx = x0 + (ix + 0.5) * CELL, cz = z0 + (iz + 0.5) * CELL;
+    return Math.abs(cx) < HALF_X - CELL && Math.abs(cz) < HALF_Z - CELL;
+  };
+  for (let s = 0; s < N; s++) {
+    if (comp[s] >= 0 || !isLand(s)) continue;
+    const id = sizes.length;
+    let n = 0;
+    const stack = [s];
+    comp[s] = id;
+    while (stack.length) {
+      const k = stack.pop();
+      n++;
+      const ix = k % NX, iz = (k - ix) / NX;
+      if (ix > 0 && comp[k - 1] < 0 && isLand(k - 1)) { comp[k - 1] = id; stack.push(k - 1); }
+      if (ix < NX - 1 && comp[k + 1] < 0 && isLand(k + 1)) { comp[k + 1] = id; stack.push(k + 1); }
+      if (iz > 0 && comp[k - NX] < 0 && isLand(k - NX)) { comp[k - NX] = id; stack.push(k - NX); }
+      if (iz < NZ - 1 && comp[k + NX] < 0 && isLand(k + NX)) { comp[k + NX] = id; stack.push(k + NX); }
+    }
+    sizes.push(n);
+  }
+  // 가장자리에서 안쪽 8줄 안에 나타나는 가장 큰 덩어리
+  const biggestTouching = (row, dir) => {
+    let best = -1;
+    for (let r = 0; r < 8; r++) {
+      const rr = row + r * dir;
+      for (let ix = 0; ix < NX; ix++) {
+        const c = comp[rr * NX + ix];
+        if (c >= 0 && (best < 0 || sizes[c] > sizes[best])) best = c;
+      }
+    }
+    return best;
+  };
+  const northC = biggestTouching(0, 1), southC = biggestTouching(NZ - 1, -1);
+  const compAt = (x, z) => {
+    const ix = Math.floor((x - x0) / CELL), iz = Math.floor((z - z0) / CELL);
+    return ix < 0 || iz < 0 || ix >= NX || iz >= NZ ? -1 : comp[iz * NX + ix];
+  };
   const nd = slots.find((x) => /Notre_Dame/.test(x.id));
-  const landKind = new Int8Array(ZNX * ZNZ); // 0 물, 1 땅
+  const citeC = nd ? compAt(nd.x, nd.z) : -1;
+  let stlouisC = -1;
+  sizes.forEach((n, c) => {
+    if (c !== northC && c !== southC && c !== citeC && n > 2000 && (stlouisC < 0 || n > sizes[stlouisC])) stlouisC = c;
+  });
+  console.log(`땅 덩어리 ${sizes.length}개: 우안 ${sizes[northC]}칸, 좌안 ${sizes[southC]}칸, 시테섬 ${sizes[citeC]}칸, 생루이섬 ${sizes[stlouisC]}칸`);
+  if (northC === southC) console.warn("경고: 우안과 좌안이 한 덩어리로 이어져 있음");
+  var landKind = new Int8Array(ZNX * ZNZ); // 0 물, 1 땅 (64스터드 칸 가운데 기준)
   for (let iz = 0; iz < ZNZ; iz++) for (let ix = 0; ix < ZNX; ix++) {
     const [cx, cz] = cellCenter(ix, iz);
-    const hole = holes.find((h) => pointInRing(cx, cz, h));
-    if (hole) {
-      zgrid[iz * ZNX + ix] = nd && pointInRing(nd.x, nd.z, hole) ? zIndex.cite : zIndex.stlouis;
+    const c = compAt(cx, cz);
+    if (c < 0) continue;
+    let zi = -1;
+    if (c === citeC) zi = zIndex.cite;
+    else if (c === stlouisC) zi = zIndex.stlouis;
+    else if (c === northC) zi = cx < SPLIT_NORTH_X ? zIndex.louvre : zIndex.marais;
+    else if (c === southC) zi = cx < SPLIT_SOUTH_X ? zIndex.germain : zIndex.latin;
+    if (zi >= 0) {
+      zgrid[iz * ZNX + ix] = zi;
       landKind[iz * ZNX + ix] = 1;
-      continue;
     }
-    landKind[iz * ZNX + ix] = pointInMulti(water, cx, cz) ? 0 : 1;
-  }
-  // 북쪽(우안) = 지도 위쪽 가장자리에서 이어진 땅
-  const north = new Uint8Array(ZNX * ZNZ);
-  const q = [];
-  for (let ix = 0; ix < ZNX; ix++) if (landKind[ix] === 1 && zgrid[ix] < 0) { north[ix] = 1; q.push(ix); }
-  while (q.length) {
-    const k = q.pop(), ix = k % ZNX, iz = (k - ix) / ZNX;
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const nx = ix + dx, nz = iz + dz;
-      if (nx < 0 || nz < 0 || nx >= ZNX || nz >= ZNZ) continue;
-      const nk = nz * ZNX + nx;
-      if (!north[nk] && landKind[nk] === 1 && zgrid[nk] < 0) { north[nk] = 1; q.push(nk); }
-    }
-  }
-  for (let k = 0; k < ZNX * ZNZ; k++) {
-    if (zgrid[k] >= 0 || landKind[k] !== 1) continue;
-    const [cx] = cellCenter(k % ZNX, 0);
-    zgrid[k] = north[k] ? (cx < SPLIT_NORTH_X ? zIndex.louvre : zIndex.marais) : (cx < SPLIT_SOUTH_X ? zIndex.germain : zIndex.latin);
   }
   // 물 칸(다리 포함)은 가장 가까운 땅 구역으로
   let frontier = [];
@@ -992,7 +1030,6 @@ const zoneOf = (x, z) => {
     }
     zn.spawn = best ? [r1(best.x), r1(best.z)] : zn.center;
   });
-  ZONES[zIndex.cite].spawn = spawn; // 게임 시작 위치(퐁뇌프)
 }
 let zstr = "";
 for (let k = 0; k < ZNX * ZNZ; k++) zstr += String.fromCharCode(97 + Math.max(0, zgrid[k]));
@@ -1081,9 +1118,9 @@ for (const p of [...parapets, ...bridgeParapets.map((b) => b.p)]) {
 }
 
 writeFileSync("../src/props/MapInfo.luau", HEADER + "-- 구역·지도 이미지·스케이트 스팟·그라인드 선 (클라이언트·서버 공용)\nreturn " + lua({
-  zoneCell: ZC, zoneNX: ZNX, zoneNZ: ZNZ, zones: ZONES, zoneGrid: zstr,
+  halfX: HALF_X, halfZ: HALF_Z, zoneCell: ZC, zoneNX: ZNX, zoneNZ: ZNZ, zones: ZONES, zoneGrid: zstr,
   mapScale: MPX, mapW: MW, mapH: MH, mapRows,
-  spots, grindLines,
+  spots, spotStamp: createHash("sha1").update(JSON.stringify(spots)).digest("hex").slice(0, 12), grindLines,
 }) + "\n");
 stats.zones = ZONES.map((z) => z.ko);
 stats.spots = spots.length;

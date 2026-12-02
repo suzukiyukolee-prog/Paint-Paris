@@ -57,9 +57,17 @@ do
 			mansardTop = p[3] + h / 2 + FacadeKit.Mansard / 2
 		end
 	end
-	local paintH = GameConfig.Paint.PaintHeight
-	check(("셔터 윗변 %.1f ≤ 칠하는 높이 %.1f"):format(shutterTop, paintH), shutterTop <= paintH)
-	check(("처마 띠 아랫변 %.1f ≥ 칠하는 높이 %.1f (물감을 가리지 않음)"):format(corniceBottom, paintH), corniceBottom >= paintH - 0.01)
+	-- 그림판(벽 면 + CanvasOffset)이 창·셔터보다 앞에 있어야 그림이 가려지지 않음
+	local canvasOut = T / 2 + GameConfig.Paint.CanvasOffset
+	local flatFront, flatKinds = 0, { glass = true, shutter = true, frame = true }
+	for _, p in pieces do
+		if flatKinds[p[1]] then
+			flatFront = math.max(flatFront, p[2] + p[5] / 2)
+		end
+	end
+	check(("창·셔터 앞면 %.2f < 그림판 %.2f"):format(flatFront, canvasOut), flatFront > 0 and flatFront < canvasOut)
+	check("셔터는 1층에만", shutterTop > 0 and shutterTop < h / 2)
+	local _ = corniceBottom
 	check(("망사르드 지붕 꼭대기 = 벽 높이 + 4m (%.1f)"):format(mansardTop), math.abs(mansardTop - (h + FacadeKit.Mansard)) < 0.01)
 	check("너무 짧은 벽은 장식 없음", #FacadeKit.Pieces(6, 40, T) == 0)
 end

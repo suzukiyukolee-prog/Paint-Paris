@@ -3,13 +3,23 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local NAMES = {
-	"PaintRequest", -- 클라 → 서버: 칠하기 (wallId, {side,col,row,...}, color, size)
-	"TagRequest", -- 클라 → 서버: 태그 (wallId, side, col, row, color, size)
-	"ClientReady", -- 클라 → 서버: 준비됨 → 현재 칠 상태 받기
-	"PaintCells", -- 서버 → 모두: (wallId, {key,color,...})
-	"TagStamp", -- 서버 → 모두: (wallId, tag)
-	"Snapshot", -- 서버 → 한 명: 접속 시 현재 상태 묶음
-	"WallOwner", -- 서버 → 모두: (wallId, userId, color)
+	-- 스프레이 v2
+	"StrokeSeg", -- 클라 → 서버: (wallId, side, strokeId, brush|nil, {u,v,...} 1/32스터드)
+	"StrokeCast", -- 서버 → 다른 사람: (wallId, side, authorId, strokeId, brush|nil, pts)
+	"StrokeUndo", -- 클라 → 서버: (wallId, side) 내 마지막 획 지우기
+	"StrokeRemove", -- 서버 → 모두: (wallId, side, authorId, strokeId)
+	"WallSync", -- 클라 → 서버: (wallId, side) 이 면의 획 전부 주세요
+	"WallStrokes", -- 서버 → 한 명: (wallId, side, strokes, done, info?, tags?)
+	"ArtIndex", -- 클라 → 서버: () / 서버 → 한 명: ({ {wallId, side, info}, ... }) 작품 있는 면 전부
+	"ArtUpdate", -- 서버 → 모두: (wallId, side, {x, z, artist, artistName, likes, area})
+	"Like", -- 클라 → 서버: (wallId, side)
+	"LikeFx", -- 서버 → 모두: (wallId, side, "player"|"tourist", 위치, 이름)
+	"TagRequest", -- 클라 → 서버: (wallId, side, u, v, brush, size)
+	"TagStamp", -- 서버 → 모두: (wallId, side, tag)
+	-- 스케이트·이동
+	"StyleBank", -- 클라 → 서버: (콤보 점수, 기술 수) 착지 때
+	"Travel", -- 클라 → 서버: (구역 번호) 지하철
+	-- 알림
 	"Toast", -- 서버 → 한 명: 알림 문구
 	"Busted", -- 서버 → 한 명: 체포 (벌금)
 }

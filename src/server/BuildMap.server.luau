@@ -57,7 +57,11 @@ local assets = ServerStorage:FindFirstChild("ParisAssets")
 local hasLandmarkAssets = assets ~= nil and #assets:GetChildren() > 0
 local prebuiltFolder = ServerStorage:FindFirstChild("ParisPrebuilt")
 local prebuilt = prebuiltFolder and prebuiltFolder:FindFirstChild("ParisMap")
-local prebuiltOk = prebuilt ~= nil and prebuilt:GetAttribute("DataVersion") == data.meta.version and prebuilt:GetAttribute("DataStamp") == data.meta.stamp
+local prebuiltOk = prebuilt ~= nil
+	and prebuilt:GetAttribute("DataVersion") == data.meta.version
+	and prebuilt:GetAttribute("DataStamp") == data.meta.stamp
+	and prebuilt:GetAttribute("SpotStamp") == data.mapInfo.spotStamp
+local SpotLayout = require(game:GetService("ReplicatedStorage"):WaitForChild("ParisShared"):WaitForChild("SpotLayout"))
 
 if prebuiltOk and not hasLandmarkAssets then
 	MapBuilder.BuildTerrain(data, Workspace.Terrain, MapConfig, yield)
@@ -73,6 +77,7 @@ else
 		terrain = Workspace.Terrain,
 		assets = assets,
 		yield = yield,
+		SpotLayout = SpotLayout,
 	}, MapConfig)
 	print(("[ParisMap] 서버 시작 시 생성: 파트 %d개, %.1f초."):format(result.parts, result.seconds))
 end
