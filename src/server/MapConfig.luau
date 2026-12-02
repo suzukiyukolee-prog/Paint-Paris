@@ -53,4 +53,8 @@ return {
 		WaveSize = 0.05,
 		WaveSpeed = 4,
 	},
+	-- 코드로 지은 랜드마크(assets/landmarks)를 로블록스에 올린 에셋 번호. 서버가 시작할 때 불러와 제자리에 놓음.
+	-- 올리기: tools/blender/upload_landmark.sh <id> … 가 출력한 줄을 여기에 붙여 넣기. 비어 있으면 회색 상자 그대로.
+	-- ServerStorage/ParisAssets 에 같은 이름의 Model 이 이미 있으면 그쪽이 우선.
+	LandmarkAssetIds = {},
 }

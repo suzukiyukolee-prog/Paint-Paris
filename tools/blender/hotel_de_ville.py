@@ -48,6 +48,7 @@ def slab(p, pts, z0, z1, col, bev=0.0):
 
 def hroof(p, M, u0, u1, w0, w1, z0, h, su=(3.0, 3.0), sw=(3.0, 3.0), col="roof", top="zinc", end=None):
     """가파른 지붕(위가 평평하거나 용마루): 벽 틀 M 에서 바닥 네모 → 안으로 들인 윗네모."""
+    h = h + kit._eps() * 6  # 서로 겹치는 지붕 윗면이 같은 높이가 되지 않게
     half = (w1 - w0) / 2 - 0.2
     sw = (min(sw[0], half), min(sw[1], half))
     B = [(u0, w0), (u1, w0), (u1, w1), (u0, w1)]

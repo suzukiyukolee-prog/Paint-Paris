@@ -54,6 +54,38 @@ local yield = function()
 end
 
 local assets = ServerStorage:FindFirstChild("ParisAssets")
+
+-- 올려 둔 랜드마크 에셋 불러오기 (MapConfig.LandmarkAssetIds)
+do
+	local InsertService = game:GetService("InsertService")
+	local loaded, failed = 0, 0
+	for id, assetId in MapConfig.LandmarkAssetIds or {} do
+		if typeof(assetId) == "number" and assetId ~= 0 and not (assets and assets:FindFirstChild(id)) then
+			local ok, result = pcall(function()
+				return InsertService:LoadAsset(assetId)
+			end)
+			if ok and result then
+				if not assets then
+					assets = Instance.new("Folder")
+					assets.Name = "ParisAssets"
+					assets.Parent = ServerStorage
+				end
+				-- 불러온 것은 Model 한 겹에 싸여 있음. 그 안에 Model 이 하나뿐이면 그것을, 아니면 통째로 씀
+				local kids = result:GetChildren()
+				local model: Instance = if #kids == 1 and kids[1]:IsA("Model") then kids[1] else result
+				model.Name = id
+				model.Parent = assets
+				loaded += 1
+			else
+				failed += 1
+				warn(("[ParisMap] 랜드마크 에셋 %s(%s)을(를) 불러오지 못함: %s"):format(id, tostring(assetId), tostring(result)))
+			end
+		end
+	end
+	if loaded + failed > 0 then
+		print(("[ParisMap] 랜드마크 에셋 %d개 불러옴, %d개 실패"):format(loaded, failed))
+	end
+end
 local hasLandmarkAssets = assets ~= nil and #assets:GetChildren() > 0
 local prebuiltFolder = ServerStorage:FindFirstChild("ParisPrebuilt")
 local prebuilt = prebuiltFolder and prebuiltFolder:FindFirstChild("ParisMap")

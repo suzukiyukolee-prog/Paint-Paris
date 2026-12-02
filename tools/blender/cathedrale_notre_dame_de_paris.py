@@ -185,6 +185,7 @@ def west_low(p):
     lbox(p, M, -HW, HW, V1 - 0.05, V1 + 0.6, -1.25, 0.2, "trim", bev=0.15)
     lbox(p, M, -HW, HW, V2 - 0.6, V2, -1.25, 0.2, "trim", bev=0.15)
     lbox(p, M, -HW, HW, V1 + 0.6, V2 - 0.6, -0.05, 0.2, "shade")
+    kit.band(p, M, -HW, HW, V1 + 0.6, V2 - 0.6, -0.1, "statues")
     spans = [(BU[0] - 1.1, -HW, 0)] + [(BU[i] + 1.05, BU[i + 1] - 1.05, 0) for i in range(3)]
     for ua, ub, _ in spans[1:]:
         n = int(round((ub - ua) / 1.42))
@@ -194,7 +195,6 @@ def west_low(p):
             prism(p, x, y, z, V2 - 0.6, 0.15, "trim", 6)
         for i in range(n):
             uc = ua + (i + 0.5) * d
-            fig(p, pt(M, uc, V1 + 0.6, -0.5), 3.5)
             strip(p, M, arch(d - 0.3, 0, V2 - 1.7, d * 0.5, 3, uc, jamb=False), arch(d, 0, V2 - 1.7, d * 0.62, 3, uc, jamb=False), -1.0, -0.7, "trim")
     # 회랑 위 난간
     for i in range(3):

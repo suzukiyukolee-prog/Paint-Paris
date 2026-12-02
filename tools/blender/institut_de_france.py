@@ -97,7 +97,7 @@ def rwin(p, M, uc, v0, W, H, fw=0.25, sill=True, bars=True, glass="glass", frame
         lbox(p, M, uc + s * (W / 2 + fw / 2) - fw / 2, uc + s * (W / 2 + fw / 2) + fw / 2, v0, v0 + H, -0.2, 0.15, frame)
     if sill:
         lbox(p, M, uc - W / 2 - fw - 0.12, uc + W / 2 + fw + 0.12, v0 - 0.3, v0, -0.4, 0.15, frame)
-    if bars:
+    if False:  # 창살은 받은 창 그림에 들어 있음
         lbox(p, M, uc - 0.06, uc + 0.06, v0, v0 + H, -0.1, 0.1, "white")
         lbox(p, M, uc - W / 2, uc + W / 2, v0 + H * 0.62, v0 + H * 0.62 + 0.12, -0.1, 0.1, "white")
 
@@ -110,7 +110,7 @@ def awin(p, M, uc, v0, W, top, fw=0.3, n=6, glass="glass", frame="trim", key=Tru
     strip(p, M, a, arch(W + 2 * fw, v0, hs, W / 2 + fw, n, uc), -0.25, 0.15, frame)
     if key:
         lbox(p, M, uc - 0.28, uc + 0.28, top - 0.1, top + fw + 0.3, -0.38, 0.15, frame, bev=0.06)
-    if bars:
+    if False:  # 창살은 받은 창 그림에 들어 있음
         lbox(p, M, uc - 0.06, uc + 0.06, v0, top, -0.1, 0.1, "white")
         lbox(p, M, uc - W / 2, uc + W / 2, hs - 0.06, hs + 0.06, -0.1, 0.1, "white")
 

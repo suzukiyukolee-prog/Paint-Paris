@@ -86,6 +86,10 @@ def panel(p, M, pts, w, col):
 
 
 def rect(p, M, u0, u1, v0, v1, w, col):
+    W, Hh = u1 - u0, v1 - v0
+    if col == "glass" and 0.7 <= W <= 2.8 and 1.25 <= Hh / W <= 2.7:
+        kit.decal(p, M, u0, u1, v0, v1, w, "window")
+        return
     panel(p, M, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], w, col)
 
 

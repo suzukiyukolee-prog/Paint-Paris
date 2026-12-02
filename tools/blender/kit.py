@@ -122,15 +122,30 @@ def extrude(part, M, poly, w0, w1, col, cap_col=None, bev=0.0):
         part.face([f[i], f[j], b[j], b[i]], col, bev=bev)
 
 
-def lbox(part, M, u0, u1, v0, v1, w0, w1, col, bev=0.0):
+def lbox(part, M, u0, u1, v0, v1, w0, w1, col, bev=0.0, auto=True):
     extrude(part, M, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], w0, w1, col, bev=bev)
+    if auto:
+        _ornament(part, M, min(u0, u1), max(u0, u1), min(v0, v1), max(v0, v1), min(w0, w1), col)
+
+
+def _ornament(part, M, u0, u1, v0, v1, w, col):
+    """받은 장식 그림을 맞는 자리에 자동으로 붙임: 창 모양 유리 → window, 문 모양 분홍 → big_door, 긴 몰딩 띠 → frieze."""
+    W, H = u1 - u0, v1 - v0
+    if W <= 0 or H <= 0:
+        return
+    if col == "glass" and 0.7 <= W <= 2.8 and 1.25 <= H / W <= 2.7 and H <= 7.5:
+        decal(part, M, u0, u1, v0, v1, w - 0.045, "window")
+    elif col == "pink" and 1.0 <= W <= 5.0 and 1.1 <= H / W <= 2.8 and H >= 2.2:
+        decal(part, M, u0, u1, v0, v1, w - 0.045, "big_door")
+    elif col == "trim" and W >= 8.0 and 0.7 <= H <= 1.6:
+        band(part, M, u0, u1, v0, v1, w - 0.045, "frieze")
 
 
 I4 = wf((0, 0), (1, 0))  # u = +X, v = +Z, w = -Y
 
 
 def box(part, x0, x1, y0, y1, z0, z1, col, bev=0.0):
-    lbox(part, I4, x0, x1, z0, z1, -y1, -y0, col, bev)
+    lbox(part, I4, x0, x1, z0, z1, -y1, -y0, col, bev, auto=False)
 
 
 def strip(part, M, A, B, w0, w1, col, closed=False):
@@ -526,7 +541,7 @@ def finish(parts, ident, views=None, bake_size=1024, slot_local=True):
     # 게임이 자리에 정확히 놓도록: 모델 테두리 상자의 X 크기와, 슬롯 가운데에서 본 상자 중심 위치(스터드)
     import json
 
-    fit = {"sizeX": round(size.x * 3, 2), "ox": round((lo.x + hi.x) / 2 * 3, 2) if slot_local else 0, "oz": round(-(lo.y + hi.y) / 2 * 3, 2) if slot_local else 0, "tris": total}
+    fit = {"sizeX": round(size.x * 3, 2), "sizeZ": round(size.y * 3, 2), "ox": round((lo.x + hi.x) / 2 * 3, 2) if slot_local else 0, "oz": round(-(lo.y + hi.y) / 2 * 3, 2) if slot_local else 0, "tris": total}
     os.makedirs(os.path.join(root_dir, "assets", "landmarks"), exist_ok=True)
     with open(os.path.join(root_dir, "assets", "landmarks", ident + ".fit.json"), "w") as fh:
         json.dump(fit, fh)
@@ -539,6 +554,7 @@ def finish(parts, ident, views=None, bake_size=1024, slot_local=True):
         print(f"meshes {len(objs)}")
     if "--noexport" not in sys.argv and "--nobake" not in sys.argv:
         export_glb(os.path.join(root_dir, "assets", "landmarks", ident + ".glb"))
+        export_fbx(os.path.join(root_dir, "assets", "landmarks", "fbx", ident + ".fbx"))
     if "--render" in sys.argv:
         d = sys.argv[sys.argv.index("--render") + 1]
         os.makedirs(d, exist_ok=True)
@@ -680,6 +696,13 @@ def export_glb(path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_yup=True, use_selection=True, export_image_format="JPEG", export_jpeg_quality=88)
+
+
+def export_fbx(path):
+    """로블록스에 올릴 FBX (그림 포함)."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.export_scene.fbx(filepath=path, use_selection=True, path_mode="COPY", embed_textures=True, mesh_smooth_type="FACE", add_leaf_bones=False, bake_anim=False)
 
 
 def render(path, cam_pos, target, lens=40, res=(1500, 1000), samples=48):

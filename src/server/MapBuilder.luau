@@ -418,13 +418,18 @@ local function fitToSlot(src: Model, s, baseY: number, parent: Instance, fit: an
 		-- 코드로 지은 랜드마크(tools/blender): 슬롯 좌표계로 만들어져 있어 크기·방향·위치를 그대로 맞춤.
 		-- fit.sizeX = 모델 테두리 상자의 X 크기(스터드), fit.ox/oz = 슬롯 가운데에서 본 상자 중심
 		local _, size0 = model:GetBoundingBox()
-		model:ScaleTo(model:GetScale() * fit.sizeX / size0.X)
+		-- 불러오는 과정에서 가로·세로 축이 바뀌어 들어온 경우(테두리 상자 비율로 알아냄)는 90도 돌려 맞춤
+		local turned = false
+		if fit.sizeZ and fit.sizeZ > 0 and math.abs(fit.sizeX - fit.sizeZ) > 0.08 * math.max(fit.sizeX, fit.sizeZ) then
+			turned = (size0.X >= size0.Z) ~= (fit.sizeX >= fit.sizeZ)
+		end
+		model:ScaleTo(model:GetScale() * fit.sizeX / (if turned then size0.Z else size0.X))
 		local bcf0, bsize0 = model:GetBoundingBox()
 		local delta0 = model:GetPivot():ToObjectSpace(bcf0)
 		local target0 = CFrame.new(s.x, 0, s.z)
 			* CFrame.Angles(0, s.yaw, 0)
 			* CFrame.new(fit.ox, baseY + bsize0.Y / 2 + (if typeof(yOff) == "number" then yOff else 0), fit.oz)
-			* CFrame.Angles(0, if typeof(yawOffset) == "number" then math.rad(yawOffset) else 0, 0)
+			* CFrame.Angles(0, (if typeof(yawOffset) == "number" then math.rad(yawOffset) else 0) + (if turned then math.pi / 2 else 0), 0)
 		model:PivotTo(target0 * delta0:Inverse())
 		for _, d in model:GetDescendants() do
 			if d:IsA("BasePart") then
