@@ -16,4 +16,4 @@ createServer(async (req, res) => {
     const body = await readFile(join(dataDir, name));
     res.writeHead(200, { "Content-Type": TYPES[extname(name)], "Cache-Control": "no-store" }).end(body);
   } catch { res.writeHead(404).end(); }
-}).listen(4790, "127.0.0.1", () => console.log("http://localhost:4790/"));
+}).listen(Number(process.env.PORT) || 4790, "127.0.0.1", () => console.log(`http://localhost:${Number(process.env.PORT) || 4790}/`));

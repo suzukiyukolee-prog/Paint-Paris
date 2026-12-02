@@ -687,6 +687,152 @@ writeFileSync(`${outDir}/River.luau`, HEADER + "return " + lua({
   writeFileSync(`${outDir}/RoadPoints.luau`, HEADER + "-- 도로 위 점 {x,z,x,z,...} (y=0)\nreturn {" + pts.join(",") + "}\n");
   console.log(`도로 점 ${pts.length / 2}개`);
 }
+// ---------- 거리 소품 (data/osm_props.json, node fetch_props.mjs) ----------
+const propOut = {};
+const propStats = {};
+{
+  let propsRaw = null;
+  try { propsRaw = JSON.parse(readFileSync("../data/osm_props.json", "utf8")); } catch { console.warn("data/osm_props.json 없음 → 소품 생략 (node fetch_props.mjs)"); }
+  // 건물 안 판정용: 블록 + 랜드마크
+  const solids = [...blocksMP.map((p) => [p[0]]), ...heroes.flatMap((h) => h.mp.map((p) => [p[0]]))];
+  const SB = 64, solidIdx = new Map();
+  solids.forEach((poly, i) => {
+    const bb = bboxOf(poly[0]);
+    for (let gx = Math.floor(bb[0] / SB); gx <= Math.floor(bb[2] / SB); gx++)
+      for (let gz = Math.floor(bb[1] / SB); gz <= Math.floor(bb[3] / SB); gz++) {
+        const k = gx + "," + gz;
+        if (!solidIdx.has(k)) solidIdx.set(k, []);
+        solidIdx.get(k).push(poly);
+      }
+  });
+  const inSolid = (x, z, pad = 0) => {
+    for (const [ox, oz] of pad ? [[0, 0], [pad, 0], [-pad, 0], [0, pad], [0, -pad]] : [[0, 0]]) {
+      const list = solidIdx.get(Math.floor((x + ox) / SB) + "," + Math.floor((z + oz) / SB));
+      if (list && list.some((p) => pointInRing(x + ox, z + oz, p[0]))) return true;
+    }
+    return false;
+  };
+  // 가까운 도로 찾기용
+  const RB = 96, roadIdx = new Map();
+  for (const r of roads) for (let i = 0; i + 3 < r.p.length; i += 2) {
+    const seg = [r.p[i], r.p[i + 1], r.p[i + 2], r.p[i + 3], r.w];
+    for (let gx = Math.floor((Math.min(seg[0], seg[2]) - RB) / RB); gx <= Math.floor((Math.max(seg[0], seg[2]) + RB) / RB); gx++)
+      for (let gz = Math.floor((Math.min(seg[1], seg[3]) - RB) / RB); gz <= Math.floor((Math.max(seg[1], seg[3]) + RB) / RB); gz++) {
+        const k = gx + "," + gz;
+        if (!roadIdx.has(k)) roadIdx.set(k, []);
+        roadIdx.get(k).push(seg);
+      }
+  }
+  function nearestRoad(x, z) {
+    let best = null;
+    for (const s of roadIdx.get(Math.floor(x / RB) + "," + Math.floor(z / RB)) || []) {
+      const [ax, az, bx, bz, w] = s;
+      const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz;
+      const t = L ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L)) : 0;
+      const px = ax + t * dx, pz = az + t * dz, d = Math.hypot(x - px, z - pz);
+      if (!best || d < best.d) best = { d, px, pz, w };
+    }
+    return best;
+  }
+  // 정면(로블록스 LookVector = (-sin y, -cos y))이 (dx,dz)를 보게 하는 각도
+  const yawToward = (dx, dz) => Math.atan2(-dx, -dz);
+  const r2 = (v) => Math.round(v * 100) / 100;
+
+  const SPACING = { lamp: 10 * M, tree: 6 * M, bench: 4 * M, metro: 3 * M, morris: 3 * M, wallace: 3 * M, kiosk: 3 * M, terrace: 12 * M, bike: 8 * M, statue: 3 * M, fountain: 3 * M };
+  const FACE_ROAD = new Set(["bench", "metro", "kiosk", "terrace", "bike", "statue", "morris", "wallace", "lamp"]);
+  const kept = {};
+  const grids = {};
+  function tooClose(type, x, z) {
+    const sp = SPACING[type] || 0;
+    if (!sp) return false;
+    const g = grids[type] || (grids[type] = new Map());
+    const cx = Math.floor(x / sp), cz = Math.floor(z / sp);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++)
+      for (const [px, pz] of g.get(cx + i + "," + (cz + j)) || []) if (Math.hypot(px - x, pz - z) < sp) return true;
+    const k = cx + "," + cz;
+    if (!g.has(k)) g.set(k, []);
+    g.get(k).push([x, z]);
+    return false;
+  }
+  function add(type, x, z, yaw) {
+    (kept[type] || (kept[type] = [])).push(r1(x), r1(z), r2(yaw));
+  }
+  const classify = (t) => {
+    if (t.highway === "street_lamp") return "lamp";
+    if (t.natural === "tree") return "tree";
+    if (t.amenity === "bench") return "bench";
+    if (t.railway === "subway_entrance") return "metro";
+    if (t.advertising === "column") return "morris";
+    if (t.amenity === "drinking_water" && Object.values(t).some((v) => /wallace/i.test(String(v)))) return "wallace";
+    if (t.shop === "kiosk") return "kiosk";
+    if (["cafe", "restaurant", "bar"].includes(t.amenity) && t.outdoor_seating === "yes") return "terrace";
+    if (t.amenity === "bicycle_rental") return "bike";
+    if (t.tourism === "artwork" && ["statue", "sculpture", "bust"].includes(t.artwork_type)) return "statue";
+    if (t.amenity === "fountain") return "fountain";
+    return null; // 벽화·모자이크(저작권 작품) 등은 넣지 않음
+  };
+  const drop = { inside: 0, water: 0, spacing: 0, noRoad: 0 };
+  for (const e of propsRaw ? propsRaw.elements : []) {
+    if (e.type !== "node") continue;
+    const type = classify(e.tags || {});
+    if (!type) continue;
+    let [x, z] = P(e);
+    if (Math.abs(x) > HALF_X - 6 || Math.abs(z) > HALF_Z - 6) continue;
+    const road = nearestRoad(x, z);
+    let yaw = (hash(e.id) * 2 - 1) * Math.PI;
+    if (type === "terrace") {
+      // 가게 점(건물 안) → 가게 앞 보도: 도로 가장자리에서 2.5m 안쪽
+      if (!road || road.d > 40 * M) { drop.noRoad++; continue; }
+      let dx = x - road.px, dz = z - road.pz, L = Math.hypot(dx, dz) || 1;
+      dx /= L; dz /= L;
+      // 보도가 좁으면 도로 쪽으로 당김 (2.5m → 1.5m → 0.8m)
+      for (const off of [2.5, 1.5, 0.8]) {
+        x = road.px + dx * (road.w / 2 + off * M);
+        z = road.pz + dz * (road.w / 2 + off * M);
+        if (!inSolid(x, z, 1.5)) break;
+      }
+      yaw = yawToward(-dx, -dz);
+    } else if (road && FACE_ROAD.has(type) && road.d > 0.5) {
+      yaw = yawToward(road.px - x, road.pz - z);
+    }
+    if (pointInMulti(water, x, z) && !inBridgePoly(x, z)) { drop.water++; continue; }
+    if (inSolid(x, z, type === "tree" ? 0 : 1.5)) { drop.inside++; continue; }
+    if (tooClose(type, x, z)) { drop.spacing++; continue; }
+    add(type, x, z, yaw);
+  }
+
+  // 부키니스트: 센강 양안 난간(바깥 고리) 위 초록 상자. 4개씩 붙여 놓고 한 칸 띄움
+  {
+    const BOX = 2 * M, GAP = 2 * M;
+    for (const poly of water) {
+      const ring = poly[0];
+      for (let i = 0; i + 1 < ring.length; i++) {
+        const [ax, az] = ring[i], [bx, bz] = ring[i + 1];
+        if (onBorder(ax, az) && onBorder(bx, bz)) continue;
+        const len = Math.hypot(bx - ax, bz - az);
+        if (len < BOX * 2) continue;
+        const dx = (bx - ax) / len, dz = (bz - az) / len;
+        let nx = -dz, nz = dx; // 거리 쪽(물 반대) 법선
+        if (pointInMulti(water, (ax + bx) / 2 + nx * 4, (az + bz) / 2 + nz * 4)) { nx = -nx; nz = -nz; }
+        let k = 0;
+        for (let s = BOX; s + BOX < len; s += BOX + 0.3) {
+          k++;
+          if (k % 5 === 0) { s += GAP; continue; }
+          const x = ax + dx * s + nx * 0.4, z = az + dz * s + nz * 0.4;
+          if (nearBridge(x, z, 3) || ramps.some((r) => Math.hypot(r.top[0] - x, r.top[1] - z) < 14)) continue;
+          if (hash(Math.floor(x) * 31 + Math.floor(z)) < 0.25) continue; // 군데군데 비어 있게
+          add("bouquiniste", x, z, yawToward(nx, nz));
+        }
+      }
+    }
+  }
+  for (const [t, arr] of Object.entries(kept)) { propOut[t] = arr; propStats[t] = arr.length / 3; }
+  console.log("소품:", propStats, "버림:", drop);
+}
+mkdirSync("../src/props", { recursive: true });
+writeFileSync("../src/props/PropData.luau", HEADER + "-- 거리 소품 위치: 종류 = {x, z, yaw, ...} (y는 PropCatalog 의 baseY)\nreturn " + lua(propOut) + "\n");
+stats.props = propStats;
+writeFileSync("../data/stats.json", JSON.stringify(stats, null, 2));
 writeFileSync(`${outDir}/Terrain.luau`, HEADER + "-- {종류, x0, z0, x1, z1}  1=강변 산책로 2=물 3=잔디 4=도로\nreturn {\n" + terrain.map(lua).join(",\n") + "\n}\n");
 writeFileSync(`${outDir}/Slots.luau`, HEADER + "-- 랜드마크 슬롯: ServerStorage.ParisAssets 안에 같은 id 이름의 Model을 넣으면 회색 박스 대신 배치됩니다.\nreturn {\n" + slots.map(lua).join(",\n") + "\n}\n");
 writeFileSync("../data/stats.json", JSON.stringify(stats, null, 2));
@@ -697,7 +843,7 @@ writeFileSync("../data/viewer.json", JSON.stringify({
   grid: { x0, z0, nx: NX, nz: NZ, cell: CELL, b64: Buffer.from(grid).toString("base64") },
   blocks, heroes: heroShapes,
   river: { quayWalls, parapets, ramps: ramps.map((r) => ({ a: r.a, b: r.b })), decks: bridgeDecks.map((d) => ({ w: d.w, p: d.p })), shapes: bridgeShapes },
-  slots, stats,
+  slots, stats, props: propOut,
 }));
 
 // ---------- SVG 미리보기 ----------

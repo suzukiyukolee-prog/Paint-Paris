@@ -1,10 +1,14 @@
 {
   "name": "paint-paris",
+  "servePort": 34891,
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
       "ParisShared": {
         "$path": "src/shared"
+      },
+      "ParisPropData": {
+        "$path": "src/props"
       }
     },
     "ServerStorage": {
