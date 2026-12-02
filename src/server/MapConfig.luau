@@ -39,9 +39,10 @@ return {
 	},
 
 	TerrainColors = {
-		Pavement = Color3.fromRGB(196, 189, 176), -- 보도
-		Asphalt = Color3.fromRGB(72, 74, 80), -- 도로
-		Cobblestone = Color3.fromRGB(150, 141, 126), -- 강변 산책로 포석
+		-- 사진 텍스처(MaterialVariant)를 쓰는 재질은 이 색이 텍스처에 곱해지므로 흰색에 가깝게 둠 (진하면 사진이 검게 보임)
+		Pavement = Color3.fromRGB(245, 245, 245), -- 보도
+		Asphalt = Color3.fromRGB(235, 235, 235), -- 도로
+		Cobblestone = Color3.fromRGB(240, 240, 240), -- 강변 산책로 포석
 		Grass = Color3.fromRGB(112, 150, 82),
 		Mud = Color3.fromRGB(70, 66, 58),
 	},

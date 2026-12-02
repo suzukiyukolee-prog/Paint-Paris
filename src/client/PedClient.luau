@@ -12,6 +12,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Ground = require(script.Parent:WaitForChild("Ground"))
+
 local PedClient = {}
 PedClient.Count = 0
 
@@ -34,7 +36,10 @@ type Ped = {
 	off: number,
 	x: number,
 	z: number,
-	y: number,
+	y: number, -- 바닥에서 몸 중심까지
+	gy: number, -- 지금 서 있는 바닥 높이 (부드럽게 따라감)
+	gyTarget: number,
+	gyAt: number,
 	yaw: number,
 	pause: number,
 	leader: Ped?,
@@ -409,6 +414,9 @@ function PedClient.Start(cfg, paths, PedLooks, MapInfo, ZoneMath, mobile: boolea
 			x = x,
 			z = z,
 			y = feet,
+			gy = Ground.At(x, z),
+			gyTarget = 0,
+			gyAt = 0,
 			yaw = yaw,
 			pause = 0,
 			leader = nil,
@@ -420,7 +428,8 @@ function PedClient.Start(cfg, paths, PedLooks, MapInfo, ZoneMath, mobile: boolea
 			acc = 0,
 			dead = false,
 		}
-		root.CFrame = CFrame.new(x, p.y, z) * CFrame.Angles(0, yaw, 0)
+		p.gyTarget = p.gy
+		root.CFrame = CFrame.new(x, p.gy + p.y, z) * CFrame.Angles(0, yaw, 0)
 		rig.Parent = folder
 		table.insert(peds, p)
 		PedClient.Count = #peds
@@ -577,7 +586,9 @@ function PedClient.Start(cfg, paths, PedLooks, MapInfo, ZoneMath, mobile: boolea
 		p.spot = i
 		if kind == 1 then
 			p.y = p.feet - 0.3 * scale
-			p.root.CFrame = CFrame.new(x, p.y, z) * CFrame.Angles(0, yaw, 0)
+			p.gy = Ground.At(x, z)
+			p.gyTarget = p.gy
+			p.root.CFrame = CFrame.new(x, p.gy + p.y, z) * CFrame.Angles(0, yaw, 0)
 			play(p, "sit")
 		else
 			play(p, "idle")
@@ -658,6 +669,14 @@ function PedClient.Start(cfg, paths, PedLooks, MapInfo, ZoneMath, mobile: boolea
 				continue
 			end
 			if p.state == "stay" then
+				if now >= p.gyAt then
+					p.gyAt = now + 2
+					local g = Ground.At(p.x, p.z)
+					if math.abs(g - p.gy) > 0.05 then
+						p.gy = g
+						p.root.CFrame = CFrame.new(p.x, p.gy + p.y, p.z) * CFrame.Angles(0, p.yaw, 0)
+					end
+				end
 				-- 머무는 사람: 가끔 손짓
 				if now > p.gestureAt and p.anim == "idle" then
 					p.gestureAt = now + 7 + math.random() * 12
@@ -750,7 +769,13 @@ function PedClient.Start(cfg, paths, PedLooks, MapInfo, ZoneMath, mobile: boolea
 			end
 
 			-- 몸 중심 하나만 옮기면 팔다리는 관절로 따라옴
-			p.root.CFrame = CFrame.new(p.x, p.y, p.z) * CFrame.Angles(0, p.yaw, 0)
+			-- 바닥 높이: 0.3초마다 다시 재고 부드럽게 따라감 (다리·경사·에셋 바닥)
+			if now >= p.gyAt then
+				p.gyAt = now + 0.3
+				p.gyTarget = Ground.At(p.x, p.z)
+			end
+			p.gy += (p.gyTarget - p.gy) * math.min(1, step * 10)
+			p.root.CFrame = CFrame.new(p.x, p.gy + p.y, p.z) * CFrame.Angles(0, p.yaw, 0)
 		end
 		PedClient.Count = #peds
 	end)

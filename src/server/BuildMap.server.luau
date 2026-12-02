@@ -39,6 +39,13 @@ for material, variant in MapConfig.MaterialVariants do
 	end
 end
 
+-- 지형 재질 색도 매번 다시 맞춤 (맵을 구워 저장한 플레이스는 아래에서 바로 끝나서 예전 진한 색이 남으므로)
+for name, color in MapConfig.TerrainColors do
+	pcall(function()
+		Workspace.Terrain:SetMaterialColor((Enum.Material :: any)[name], color)
+	end)
+end
+
 if Workspace:FindFirstChild("ParisMap") or not MapConfig.BuildOnServerStart then
 	return
 end

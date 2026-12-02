@@ -11,6 +11,42 @@
         "$path": "src/props"
       }
     },
+    "MaterialService": {
+      "$className": "MaterialService",
+      "$properties": {
+        "Use2022Materials": true,
+        "LimestoneName": "ParisPierre",
+        "PavementName": "ParisTrottoir",
+        "AsphaltName": "ParisAsphalte",
+        "CobblestoneName": "ParisPave",
+        "SlateName": "ParisZinc",
+        "MetalName": "ParisMetal"
+      },
+      "ParisPierre": {
+        "$className": "MaterialVariant",
+        "$properties": { "BaseMaterial": "Limestone", "ColorMap": "rbxassetid://138828394936194", "StudsPerTile": 8 }
+      },
+      "ParisTrottoir": {
+        "$className": "MaterialVariant",
+        "$properties": { "BaseMaterial": "Pavement", "ColorMap": "rbxassetid://129894759670395", "StudsPerTile": 12 }
+      },
+      "ParisAsphalte": {
+        "$className": "MaterialVariant",
+        "$properties": { "BaseMaterial": "Asphalt", "ColorMap": "rbxassetid://95238890913088", "StudsPerTile": 16 }
+      },
+      "ParisPave": {
+        "$className": "MaterialVariant",
+        "$properties": { "BaseMaterial": "Cobblestone", "ColorMap": "rbxassetid://120497526331316", "StudsPerTile": 8 }
+      },
+      "ParisZinc": {
+        "$className": "MaterialVariant",
+        "$properties": { "BaseMaterial": "Slate", "ColorMap": "rbxassetid://114039154883716", "StudsPerTile": 8 }
+      },
+      "ParisMetal": {
+        "$className": "MaterialVariant",
+        "$properties": { "BaseMaterial": "Metal", "ColorMap": "rbxassetid://108035260646190", "StudsPerTile": 6 }
+      }
+    },
     "ServerStorage": {
       "ParisMapData": {
         "$path": "src/data"
