@@ -23,6 +23,15 @@ return {
 		Slate = "ParisZinc", -- 아연 지붕
 		Metal = "ParisMetal", -- 1층 셔터·발코니 주철
 	},
+	-- 위 텍스처를 이미지 ID 로 자동 생성할 때 한 장이 덮는 크기(스터드)
+	MaterialTile = {
+		ParisPave = 8,
+		ParisTrottoir = 12,
+		ParisAsphalte = 16,
+		ParisPierre = 10,
+		ParisZinc = 6,
+		ParisMetal = 6,
+	},
 
 	Colors = {
 		Facades = {

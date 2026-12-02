@@ -1084,6 +1084,10 @@ function SprayClient.Start(GameConfig, BrushMath, CanvasMath, Remotes, Skate, Ui
 		heart.AutomaticSize = Enum.AutomaticSize.None
 		heart.Size = UDim2.new(1, 0, 0, 44)
 		UiKit.textStroke(heart, 3)
+		local heartImg = UiKit.glyph(heart, "ic_like", heart.TextColor3, 1)
+		if heartImg then
+			heartImg.Size = UDim2.fromOffset(44, 44)
+		end
 		local who = UiKit.label(bb, if kind == "tourist" then "관광객" else tostring(name), 16, UiKit.BODY, C.cream)
 		who.AutomaticSize = Enum.AutomaticSize.None
 		who.Size = UDim2.new(1, 0, 0, 20)
@@ -1093,6 +1097,9 @@ function SprayClient.Start(GameConfig, BrushMath, CanvasMath, Remotes, Skate, Ui
 		UiKit.tween(anchor, 1.6, { Position = pos + Vector3.new(0, 6, 0) })
 		task.delay(1.1, function()
 			UiKit.tween(heart, 0.5, { TextTransparency = 1 })
+			if heartImg then
+				UiKit.tween(heartImg, 0.5, { ImageTransparency = 1 })
+			end
 			UiKit.tween(who, 0.5, { TextTransparency = 1 })
 		end)
 		task.delay(1.7, anchor.Destroy, anchor)

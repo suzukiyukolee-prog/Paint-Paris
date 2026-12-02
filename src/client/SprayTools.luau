@@ -43,6 +43,7 @@ function SprayTools.Start(GameConfig, BrushMath, SprayClient, Skate, UiKit)
 	end)
 	precBtn.Size = UDim2.fromOffset(62, 44)
 	precBtn.LayoutOrder = 1
+	local precIcon = UiKit.glyph(precBtn, "ic_precision", C.navy, 0.75)
 	sep(2)
 
 	-- 색
@@ -94,15 +95,20 @@ function SprayTools.Start(GameConfig, BrushMath, SprayClient, Skate, UiKit)
 		d.BackgroundColor3 = C.navy
 		d.Parent = b
 		UiKit.round(d)
+		-- 노즐 아이콘이 있으면 점 대신 아이콘 (지금 색으로 칠함)
+		local icon = UiKit.glyph(b, "ic_nozzle_" .. nz.id, C.navy, 0.8)
+		if icon then
+			d.Visible = false
+		end
 		b.Activated:Connect(function()
 			SprayClient.SetNozzle(i)
 		end)
-		nozzles[i] = { button = b, stroke = st, dot = d, name = nz.name }
+		nozzles[i] = { button = b, stroke = st, dot = d, icon = icon, name = nz.name }
 	end
 	sep(50)
 
 	-- 번짐·농도 (− 값 +)
-	local function stepper(order: number, title: string, get: () -> number, set: (number) -> ())
+	local function stepper(order: number, title: string, iconId: string, get: () -> number, set: (number) -> ())
 		local f = Instance.new("Frame")
 		f.BackgroundTransparency = 1
 		f.Size = UDim2.fromOffset(92, 48)
@@ -110,6 +116,7 @@ function SprayTools.Start(GameConfig, BrushMath, SprayClient, Skate, UiKit)
 		f.Parent = bar
 		local t = UiKit.label(f, title, 12, UiKit.BODY, C.navy)
 		t.Position = UDim2.fromOffset(0, -2)
+		UiKit.leadIcon(t, iconId, 14)
 		local minus = UiKit.button(f, "−", C.yellow, function()
 			set(get() - 0.1)
 		end)
@@ -126,12 +133,12 @@ function SprayTools.Start(GameConfig, BrushMath, SprayClient, Skate, UiKit)
 		plus.Position = UDim2.fromOffset(68, 20)
 		return value
 	end
-	local spreadValue = stepper(60, "번짐 [ ]", function()
+	local spreadValue = stepper(60, "번짐 [ ]", "ic_distance", function()
 		return SprayClient.spread
 	end, function(v)
 		SprayClient.spread = math.clamp(v, 0, 1)
 	end)
-	local opacityValue = stepper(61, "농도 - =", function()
+	local opacityValue = stepper(61, "농도 - =", "ic_opacity", function()
 		return SprayClient.opacity
 	end, function(v)
 		SprayClient.opacity = math.clamp(v, 0.1, 1)
@@ -143,6 +150,7 @@ function SprayTools.Start(GameConfig, BrushMath, SprayClient, Skate, UiKit)
 	undo.Size = UDim2.fromOffset(44, 44)
 	undo.TextSize = 24
 	undo.LayoutOrder = 71
+	UiKit.glyph(undo, "ic_undo", C.navy, 0.7)
 
 	------------------------------------------------------------ 색 고르기 (채도·명도 네모 + 색상 막대)
 	local picker, pickerHolder = UiKit.sticker(gui, "Picker", C.cream, -2)
@@ -153,6 +161,7 @@ function SprayTools.Start(GameConfig, BrushMath, SprayClient, Skate, UiKit)
 	UiKit.pad(picker, 12)
 	local title = UiKit.label(picker, "내 색 만들기", 18, UiKit.BODY, C.navy)
 	title.Position = UDim2.fromOffset(0, -2)
+	UiKit.leadIcon(title, "ic_color", 18)
 	local h, s, v = SprayClient.custom:ToHSV()
 	local sv = Instance.new("TextButton")
 	sv.Text = ""
@@ -279,6 +288,8 @@ function SprayTools.Start(GameConfig, BrushMath, SprayClient, Skate, UiKit)
 	local artist = UiKit.label(card, "", 18, UiKit.BODY, C.navy)
 	artist.Position = UDim2.fromOffset(4, 0)
 	local likes = UiKit.label(card, "", 22, UiKit.TITLE, C.pink)
+	local likePrefix = if UiKit.leadIcon(likes, "ic_like", 20) then "" else "♥ "
+	local artPrefix = if UiKit.leadIcon(artist, "ic_artwork", 18) then "" else "🎨 "
 	likes.AnchorPoint = Vector2.new(1, 0)
 	likes.Position = UDim2.new(1, -4, 0, -2)
 	UiKit.textStroke(likes, 2)
@@ -312,11 +323,17 @@ function SprayTools.Start(GameConfig, BrushMath, SprayClient, Skate, UiKit)
 			nz.button.BackgroundColor3 = if on then C.yellow else C.white
 			nz.stroke.Thickness = if on then 4 else 2
 			nz.dot.BackgroundColor3 = SprayClient.CurrentColor()
+			if nz.icon then
+				nz.icon.ImageColor3 = if on then C.navy else SprayClient.CurrentColor()
+			end
 		end
 		spreadValue.Text = ("%d%%"):format(math.floor(SprayClient.spread * 100 + 0.5))
 		opacityValue.Text = ("%d%%"):format(math.floor(SprayClient.opacity * 100 + 0.5))
 		precBtn.BackgroundColor3 = if SprayClient.precision then C.pink else C.cyan
-		precBtn.Text = if SprayClient.precision then "나가기" else "정밀"
+		precBtn.Text = if SprayClient.precision then "나가기" elseif precIcon then "" else "정밀"
+		if precIcon then
+			precIcon.Visible = not SprayClient.precision
+		end
 		precHelp.Visible = SprayClient.precision
 		hint.Text = SprayClient.hint
 
@@ -327,8 +344,8 @@ function SprayTools.Start(GameConfig, BrushMath, SprayClient, Skate, UiKit)
 			if look.key ~= lastKey then
 				UiKit.pop(cardHolder, 0.7)
 			end
-			artist.Text = if info.artistName ~= "" then ("🎨 %s의 작품"):format(info.artistName) else "🎨 거리 작품"
-			likes.Text = ("♥ %s"):format(UiKit.comma(info.likes or 0))
+			artist.Text = artPrefix .. (if info.artistName ~= "" then ("%s의 작품"):format(info.artistName) else "거리 작품")
+			likes.Text = likePrefix .. UiKit.comma(info.likes or 0)
 			action.Text = if look.mine then "내 작품 — 지나가는 사람들이 좋아요를 눌러 줘" elseif look.liked then "좋아요 보냄 ✓" elseif mobile then "♥ 버튼으로 좋아요" else "[L] 좋아요 보내기"
 		else
 			cardHolder.Visible = false

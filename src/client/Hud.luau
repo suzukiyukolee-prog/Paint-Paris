@@ -23,20 +23,25 @@ function Hud.Start(GameConfig, Skate, SprayClient, MapInfo, UiKit)
 	UiKit.pad(board, 10)
 	local scoreText = UiKit.label(board, "0", 40, UiKit.TITLE, C.pink)
 	UiKit.textStroke(scoreText, 3)
+	UiKit.leadIcon(scoreText, "ic_star", 30, C.yellow)
 	local scoreUnit = UiKit.label(board, "점", 18, UiKit.BODY, C.navy)
 	scoreUnit.AnchorPoint = Vector2.new(1, 0)
 	scoreUnit.Position = UDim2.new(1, 0, 0, 14)
 	local likesText = UiKit.label(board, "♥ 0", 20, UiKit.BODY, C.pink)
 	likesText.Position = UDim2.fromOffset(0, 50)
+	local likePrefix = if UiKit.leadIcon(likesText, "ic_like", 20) then "" else "♥ "
 	local styleText = UiKit.label(board, "🛹 0", 20, UiKit.BODY, C.navy)
 	styleText.Position = UDim2.fromOffset(110, 50)
-	-- 수배 별
+	local stylePrefix = if UiKit.leadIcon(styleText, "ic_trick", 20) then "" else "🛹 "
+	-- 수배 표시 (ic_heat 경찰 모자, 없으면 ★)
 	local stars = {}
+	local starImgs = {}
 	for i = 1, 5 do
 		local s = UiKit.label(board, "★", 22, UiKit.TITLE, C.navy)
 		s.Position = UDim2.fromOffset((i - 1) * 26, 74)
 		s.TextTransparency = 0.75
 		stars[i] = s
+		starImgs[i] = UiKit.glyph(s, "ic_heat", C.navy, 1, 24)
 	end
 	local status = UiKit.label(board, "", 13, UiKit.BODY, C.navy)
 	status.Position = UDim2.fromOffset(136, 80)
@@ -210,6 +215,13 @@ function Hud.Start(GameConfig, Skate, SprayClient, MapInfo, UiKit)
 	UiKit.pad(special, 6)
 	local spTitle = UiKit.label(special, "SPECIAL", 14, UiKit.TITLE, C.navy)
 	spTitle.Position = UDim2.fromOffset(2, 0)
+	local spIcon = UiKit.image(specialHolder, "ic_boost", UDim2.fromOffset(30, 30), C.violet)
+	if spIcon then
+		spIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+		spIcon.Position = UDim2.fromScale(0, 0.1)
+		spIcon.Rotation = -10
+		spIcon.ZIndex = 3
+	end
 	local spBar = Instance.new("Frame")
 	spBar.Position = UDim2.fromOffset(78, 4)
 	spBar.Size = UDim2.new(1, -80, 0, 16)
@@ -266,6 +278,12 @@ function Hud.Start(GameConfig, Skate, SprayClient, MapInfo, UiKit)
 	local bText = UiKit.label(bFace, "", 22, UiKit.BODY, C.navy)
 	bText.AnchorPoint = Vector2.new(0.5, 0)
 	bText.Position = UDim2.new(0.5, 0, 0, 104)
+	local bMascot = UiKit.mascot(busted, "startled", 190)
+	if bMascot then
+		bMascot.AnchorPoint = Vector2.new(0, 0.5)
+		bMascot.Position = UDim2.new(0.5, 200, 0.45, 0)
+		bMascot.ZIndex = 22
+	end
 	function Hud.Busted(lost: number)
 		bText.Text = if lost > 0 then ("체포! 벌금 −%s점"):format(UiKit.comma(lost)) else "체포! 첫 경고야, 다음엔 조심해"
 		busted.Visible = true
@@ -287,6 +305,11 @@ function Hud.Start(GameConfig, Skate, SprayClient, MapInfo, UiKit)
 	help.TextXAlignment = Enum.TextXAlignment.Left
 	UiKit.textStroke(help, 2)
 	help.Visible = not mobile
+	local helpMascot = UiKit.image(help, "mascot_tip", UDim2.fromOffset(84, 84))
+	if helpMascot then
+		helpMascot.AnchorPoint = Vector2.new(0, 1)
+		helpMascot.Position = UDim2.new(0, 0, 0, -4)
+	end
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and input.KeyCode == Enum.KeyCode.H then
 			help.Visible = not help.Visible
@@ -308,11 +331,25 @@ function Hud.Start(GameConfig, Skate, SprayClient, MapInfo, UiKit)
 	sg.Rotation = 90
 	sg.Transparency = NumberSequence.new(0.6, 0)
 	sg.Parent = shade
-	local logo = UiKit.label(start, "PAINT PARIS", if mobile then 64 else 104, UiKit.TITLE, C.pink)
+	local logo: GuiObject
+	local logoImg = UiKit.image(start, "logo", UDim2.fromOffset(if mobile then 340 else 620, if mobile then 170 else 310))
+	if logoImg then
+		logo = logoImg
+		logo.Position = UDim2.fromScale(0.5, 0.2)
+	else
+		local logoText = UiKit.label(start, "PAINT PARIS", if mobile then 64 else 104, UiKit.TITLE, C.pink)
+		logoText.Rotation = -4
+		UiKit.textStroke(logoText, 7)
+		logo = logoText
+		logo.Position = UDim2.fromScale(0.5, 0.24)
+	end
 	logo.AnchorPoint = Vector2.new(0.5, 0.5)
-	logo.Position = UDim2.fromScale(0.5, 0.24)
-	logo.Rotation = -4
-	UiKit.textStroke(logo, 7)
+	local startMascot = UiKit.mascot(start, "wave", if mobile then 150 else 260)
+	if startMascot then
+		startMascot.AnchorPoint = Vector2.new(0, 1)
+		startMascot.Position = UDim2.new(0, 24, 1, -10)
+		task.delay(0.5, UiKit.pop, startMascot, 0.4)
+	end
 	local sub = UiKit.label(start, "파리 거리에 그리고, 타고, 사랑받아라", if mobile then 18 else 26, UiKit.BODY, C.cream)
 	sub.AnchorPoint = Vector2.new(0.5, 0.5)
 	sub.Position = UDim2.fromScale(0.5, 0.36)
@@ -325,10 +362,10 @@ function Hud.Start(GameConfig, Skate, SprayClient, MapInfo, UiKit)
 	cards.Parent = start
 	UiKit.list(cards, true, 18, Enum.HorizontalAlignment.Center)
 	local cardSpec = {
-		{ "🎨 그리기", "벽 어디든 스프레이로 그림을 그려.\n가는 선부터 큰 면까지, T 로 정밀 모드", C.yellow },
-		{ "♥ 좋아요", "지나가는 사람들이 내 그림에 좋아요를 누르면\n큰 점수! 남의 그림엔 L 로 좋아요", C.pink },
-		{ "🛹 스케이트", "오리·플립·그라인드·매뉴얼을 이어서\n콤보를 쌓고 착지해서 점수 확정", C.cyan },
-		{ "🚨 경찰", "보이는 데서 그리면 수배! 시야를 끊고\n따돌리면 보너스, 잡히면 벌금", C.orange },
+		{ "🎨 그리기", "벽 어디든 스프레이로 그림을 그려.\n가는 선부터 큰 면까지, T 로 정밀 모드", C.yellow, "ic_spray" },
+		{ "♥ 좋아요", "지나가는 사람들이 내 그림에 좋아요를 누르면\n큰 점수! 남의 그림엔 L 로 좋아요", C.pink, "ic_like" },
+		{ "🛹 스케이트", "오리·플립·그라인드·매뉴얼을 이어서\n콤보를 쌓고 착지해서 점수 확정", C.cyan, "ic_trick" },
+		{ "🚨 경찰", "보이는 데서 그리면 수배! 시야를 끊고\n따돌리면 보너스, 잡히면 벌금", C.orange, "ic_heat" },
 	}
 	for i, spec in cardSpec do
 		local face, h = UiKit.sticker(cards, "Card" .. i, spec[3], (i % 2 == 0) and 2 or -2)
@@ -337,6 +374,9 @@ function Hud.Start(GameConfig, Skate, SprayClient, MapInfo, UiKit)
 		UiKit.pad(face, 10)
 		local t = UiKit.label(face, spec[1], if mobile then 18 else 24, UiKit.BODY, C.navy)
 		t.Position = UDim2.fromOffset(0, 0)
+		if UiKit.leadIcon(t, spec[4], if mobile then 18 else 24) then
+			t.Text = string.match(spec[1], "%s(.+)$") or spec[1] -- 앞 이모지 지움
+		end
 		local d = UiKit.label(face, spec[2], if mobile then 11 else 14, UiKit.BODY, C.navy)
 		d.AutomaticSize = Enum.AutomaticSize.Y
 		d.Size = UDim2.fromScale(1, 0)
@@ -383,7 +423,7 @@ function Hud.Start(GameConfig, Skate, SprayClient, MapInfo, UiKit)
 		Skate.cameraOverride = nil
 		Skate.enabled = true
 		UiKit.tween(shade, 0.3, { BackgroundTransparency = 1 })
-		UiKit.tween(logo, 0.3, { TextTransparency = 1, Position = UDim2.fromScale(0.5, 0.1) })
+		UiKit.tween(logo, 0.3, { [if logo:IsA("ImageLabel") then "ImageTransparency" else "TextTransparency"] = 1, Position = UDim2.fromScale(0.5, 0.1) })
 		task.delay(0.32, function()
 			start.Visible = false
 		end)
@@ -418,16 +458,23 @@ function Hud.Start(GameConfig, Skate, SprayClient, MapInfo, UiKit)
 			shown = target
 		end
 		scoreText.Text = UiKit.comma(shown)
-		likesText.Text = "♥ " .. UiKit.comma(player:GetAttribute("Likes") or 0)
-		styleText.Text = "🛹 " .. UiKit.comma(player:GetAttribute("Style") or 0)
+		likesText.Text = likePrefix .. UiKit.comma(player:GetAttribute("Likes") or 0)
+		styleText.Text = stylePrefix .. UiKit.comma(player:GetAttribute("Style") or 0)
 
 		local heat = player:GetAttribute("Heat") or 0
 		local st = player:GetAttribute("CopState") or "quiet"
 		local blink = st == "chase" and t % 0.4 < 0.2
 		for i = 1, 5 do
 			local on = heat >= i - 0.5
-			stars[i].TextTransparency = if on then 0 else 0.75
-			stars[i].TextColor3 = if on then (if blink then C.cyan else C.red) else C.navy
+			local col = if on then (if blink then C.cyan else C.red) else C.navy
+			local img = starImgs[i]
+			if img then
+				img.ImageTransparency = if on then 0 else 0.75
+				img.ImageColor3 = col
+			else
+				stars[i].TextTransparency = if on then 0 else 0.75
+				stars[i].TextColor3 = col
+			end
 		end
 		status.Text = STATUS[st] or ""
 		local siren = st == "chase" and hudOn

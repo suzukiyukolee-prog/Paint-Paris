@@ -128,7 +128,34 @@ Creator Store에서 고른 소리 ID(`rbxassetid://…`)를 넣으면 반복 재
 | `Cop` | 경찰 | `ServerStorage/ParisAssets` | Humanoid + HumanoidRootPart 가 있는 R15 모델 (Avatar Setup) |
 | `Skateboard` | 스케이트보드 | `ServerStorage/ParisAssets` | 가장 긴 변이 4.2스터드로, 길이 방향 = 앞뒤(Z) |
 | `SprayCan` | 스프레이 캔 | `ServerStorage/ParisAssets` | 가장 긴 변이 1.4스터드로, 오른손에 붙음 |
-| `ParisPave` 등 6개 | 재질 텍스처 | `MaterialService` (MaterialVariant) | `MapConfig.MaterialVariants` 이름과 같게 |
+| `ParisPave` 등 6개 | 재질 텍스처 | `MaterialService` (MaterialVariant) 또는 `src/shared/Images.luau` | 이름과 같게. 이미지 ID 만 넣으면 서버가 MaterialVariant 를 만들어 씌움 |
+
+---
+
+## 6-1. 2D 이미지 (아이콘·로고·지도 핀·포스터 등) — `src/shared/Images.luau`
+
+[PROMPTS.md](PROMPTS.md) 2D 48개는 **이미지 ID 하나만** 넣으면 연결돼요. 비어 있는 칸은 지금 모양(글자·이모지)을 그대로 써요.
+
+1. Studio → 보기(View) → **Asset Manager** → **Bulk Import** 로 PNG 를 한꺼번에 올림 (파일 이름 = id 로 해 두면 찾기 쉬워요)
+2. 이미지 오른쪽 클릭 → **Copy Asset ID** → `Images.luau` 의 같은 이름 옆에 붙여 넣기 (`"rbxassetid://123…"` 또는 숫자만)
+3. 코드를 안 고치고 싶으면 `ReplicatedStorage` 에 Folder `ParisImageAssets` 를 만들고 id 이름으로 StringValue(Value=ID) 또는 Decal(Texture=ID) 를 넣어도 돼요 (폴더가 우선)
+
+| id | 쓰이는 곳 |
+|---|---|
+| `logo` | 시작 화면 타이틀, 로딩 화면 |
+| `loading` | 로딩 화면 배경 (ReplicatedFirst) |
+| `mascot_sheet` | 시작 화면(손 흔들기), BUSTED(놀람) — 가로 6칸 순서 지키기 |
+| `mascot_tip` | 도움말 옆 (시트가 없으면 시작·BUSTED 에도) |
+| `ic_star` · `ic_like` · `ic_trick` · `ic_heat` | 점수판 (점수·좋아요·스타일·수배 5칸), 시작 카드 |
+| `ic_spray` · `ic_boost` · `ic_tag` · `ic_color` · `ic_undo` · `ic_precision` · `ic_map` · `ic_metro` | 모바일·패드 버튼, 도구 막대, 지도·지하철 안내 |
+| `ic_nozzle_fine/medium/fat/ultra` · `ic_opacity` · `ic_distance` | 스프레이 도구 막대 |
+| `ic_artwork` | 바라보는 작품 카드 |
+| `pin_metro` · `pin_spot` · `pin_art` · `pin_me` | 미니맵·전체 지도 |
+| `zone_<구역 id>` 6개 | 구역 배너, 전체 지도, 지하철 목적지 버튼 |
+| `poster_1~4` | 모리스 기둥(회색 박스) 앞뒤 |
+| `metro_sign` | 지하철 입구(회색 박스) 간판 |
+| `ParisPave` 등 6개 | 재질 텍스처 (위 표) |
+| `icon` · `thumb_1~3` | 게임 페이지(Creator Hub)에 직접 올림 — 코드에서 안 씀 |
 
 ---
 

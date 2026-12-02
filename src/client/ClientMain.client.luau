@@ -109,9 +109,32 @@ local buttons = {
 	{ "ParisMetro", "🚇", tap(function()
 		MapUI.Metro()
 	end), Enum.KeyCode.DPadDown, UDim2.new(1, -320, 1, -170) },
+	{ "ParisTag", "태그", tap(function()
+		if SprayClient.Tag then
+			SprayClient.Tag()
+		end
+	end), Enum.KeyCode.DPadRight, UDim2.new(1, -320, 1, -245) },
+}
+-- 버튼 아이콘 (src/shared/Images.luau). 아이콘이 있으면 글자 대신 그림
+local BUTTON_ICONS = {
+	ParisSpray = "ic_spray",
+	ParisBoost = "ic_boost",
+	ParisFlip = "ic_trick",
+	ParisPrecision = "ic_precision",
+	ParisLike = "ic_like",
+	ParisUndo = "ic_undo",
+	ParisColor = "ic_color",
+	ParisMapBtn = "ic_map",
+	ParisMetro = "ic_metro",
+	ParisTag = "ic_tag",
 }
 for _, b in buttons do
 	ContextActionService:BindAction(b[1], b[3], true, b[4])
-	ContextActionService:SetTitle(b[1], b[2])
 	ContextActionService:SetPosition(b[1], b[5])
+	local img = BUTTON_ICONS[b[1]] and UiKit.Images.get(BUTTON_ICONS[b[1]])
+	if img then
+		ContextActionService:SetImage(b[1], img)
+	else
+		ContextActionService:SetTitle(b[1], b[2])
+	end
 end

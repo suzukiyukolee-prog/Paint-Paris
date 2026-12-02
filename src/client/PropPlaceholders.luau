@@ -2,6 +2,18 @@
 	에셋이 아직 없을 때 쓰는 회색 박스 소품 모양. 1~6개 파트.
 	모두 바닥 가운데가 원점(0,0,0), 정면은 -Z(로블록스 LookVector), 단위 스터드.
 ]]
+-- 2D 이미지 (metro_sign, poster_1~4). 게임 밖(테스트)에서는 없음으로 처리
+local Images: any = nil
+local function image(id: string): string?
+	if Images == nil then
+		local ok, m = pcall(function()
+			return require((game :: any):GetService("ReplicatedStorage"):WaitForChild("ParisShared"):WaitForChild("Images"))
+		end)
+		Images = if ok then m else false
+	end
+	return Images and Images.get(id) or nil
+end
+
 local Placeholders = {}
 
 local GREEN = Color3.fromRGB(38, 66, 52) -- 파리 거리 시설물의 짙은 초록
@@ -71,14 +83,24 @@ local BUILD = {
 		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 		gui.PixelsPerStud = 30
 		gui.LightInfluence = 1
-		local t = Instance.new("TextLabel")
-		t.Size = UDim2.fromScale(1, 1)
-		t.BackgroundTransparency = 1
-		t.TextScaled = true
-		t.Font = Enum.Font.Fondamento
-		t.TextColor3 = GREEN
-		t.Text = "METROPOLITAIN"
-		t.Parent = gui
+		local signImg = image("metro_sign")
+		if signImg then
+			local i = Instance.new("ImageLabel")
+			i.Size = UDim2.fromScale(1, 1)
+			i.BackgroundTransparency = 1
+			i.ScaleType = Enum.ScaleType.Stretch
+			i.Image = signImg
+			i.Parent = gui
+		else
+			local t = Instance.new("TextLabel")
+			t.Size = UDim2.fromScale(1, 1)
+			t.BackgroundTransparency = 1
+			t.TextScaled = true
+			t.Font = Enum.Font.Fondamento
+			t.TextColor3 = GREEN
+			t.Text = "METROPOLITAIN"
+			t.Parent = gui
+		end
 		gui.Parent = sign
 	end,
 	morris = function(m, h)
@@ -86,6 +108,32 @@ local BUILD = {
 		add(m, "cyl", Vector3.new(0.4, 4.6, 4.6), CFrame.new(0, h * 0.8, 0) * UP, GREEN)
 		add(m, "ball", Vector3.new(4.4, 3, 4.4), CFrame.new(0, h * 0.85, 0), GREEN)
 		add(m, "ball", Vector3.new(0.8, 0.8, 0.8), CFrame.new(0, h - 0.4, 0), GREEN)
+		-- 포스터 (poster_1~4 중 있는 것) 앞뒤 두 장
+		local posters = {}
+		for n = 1, 4 do
+			local src = image("poster_" .. n)
+			if src then
+				table.insert(posters, src)
+			end
+		end
+		if #posters > 0 then
+			local ph = h * 0.5
+			local first = math.random(#posters)
+			for side = 0, 1 do
+				local board = add(
+					m,
+					"block",
+					Vector3.new(ph / 2, ph, 0.1),
+					CFrame.Angles(0, math.pi * side, 0) * CFrame.new(0, h * 0.4, -2.12),
+					Color3.fromRGB(214, 200, 168),
+					{ noShadow = true }
+				)
+				local d = Instance.new("Decal")
+				d.Face = Enum.NormalId.Front
+				d.Texture = posters[(first + side - 1) % #posters + 1]
+				d.Parent = board
+			end
+		end
 	end,
 	wallace = function(m, h)
 		add(m, "cyl", Vector3.new(h * 0.3, 2.2, 2.2), CFrame.new(0, h * 0.15, 0) * UP, GREEN)

@@ -33,6 +33,11 @@
           "$path": "src/client"
         }
       }
+    },
+    "ReplicatedFirst": {
+      "ParisLoading": {
+        "$path": "src/first/Loading.client.luau"
+      }
     }
   }
 }

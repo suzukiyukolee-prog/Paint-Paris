@@ -29,9 +29,26 @@ if not Lighting:FindFirstChildOfClass("Atmosphere") then
 end
 
 -- 2D 텍스처 교체: MaterialService 안에 아래 이름의 MaterialVariant 가 있으면 그 재질 전체(지형 포함)에 씌움
+-- 없더라도 src/shared/Images.luau 에 같은 이름의 이미지 ID 가 있으면 여기서 MaterialVariant 를 만들어 씀
 local MaterialService = game:GetService("MaterialService")
+local Images = require(game:GetService("ReplicatedStorage"):WaitForChild("ParisShared"):WaitForChild("Images"))
 for material, variant in MapConfig.MaterialVariants do
 	local v = MaterialService:FindFirstChild(variant, true)
+	local colorMap = Images.get(variant)
+	if not v and colorMap then
+		local ok, err = pcall(function()
+			local mv = Instance.new("MaterialVariant")
+			mv.Name = variant
+			mv.BaseMaterial = (Enum.Material :: any)[material]
+			mv.ColorMap = colorMap
+			mv.StudsPerTile = MapConfig.MaterialTile[variant] or 10
+			mv.Parent = MaterialService
+			v = mv
+		end)
+		if not ok then
+			warn(("[Map] %s 텍스처를 코드로 못 만들었어요. Studio MaterialService 에 직접 MaterialVariant 를 만들어 주세요: %s"):format(variant, tostring(err)))
+		end
+	end
 	if v and v:IsA("MaterialVariant") then
 		pcall(function()
 			MaterialService:SetBaseMaterialOverride((Enum.Material :: any)[material], variant)

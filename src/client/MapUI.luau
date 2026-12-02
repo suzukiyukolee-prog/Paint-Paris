@@ -138,6 +138,49 @@ function MapUI.Start(GameConfig, MapInfo, ZoneMath, PropData, Remotes, Skate, Sp
 		return d
 	end
 
+	-- 지도 핀 이미지 (pin_metro·pin_spot·pin_art). 있으면 동그라미·글자 대신 핀 그림, 없으면 원래 점
+	local function applyPin(d: TextLabel, pinId: string?, bg: Color3, text: string)
+		local src = pinId and UiKit.Images.get(pinId)
+		local img = d:FindFirstChild("Pin") :: ImageLabel?
+		local st = d:FindFirstChildOfClass("UIStroke")
+		if src then
+			if not img then
+				img = Instance.new("ImageLabel")
+				img.Name = "Pin"
+				img.BackgroundTransparency = 1
+				img.ScaleType = Enum.ScaleType.Fit
+				img.Size = UDim2.fromScale(1.3, 1.3)
+				img.AnchorPoint = Vector2.new(0.5, 0.5)
+				img.Position = UDim2.fromScale(0.5, 0.5)
+				img.Parent = d
+			end
+			img.Image = src
+			img.Visible = true
+			d.BackgroundTransparency = 1
+			d.Text = ""
+		else
+			if img then
+				img.Visible = false
+			end
+			d.BackgroundTransparency = 0
+			d.BackgroundColor3 = bg
+			d.Text = text
+		end
+		if st then
+			st.Enabled = src == nil
+		end
+	end
+	local function pinDot(parent: Instance, pinId: string, text: string, bg: Color3, size: number): TextLabel
+		local d = dotIcon(parent, text, bg, size)
+		applyPin(d, pinId, bg, text)
+		return d
+	end
+
+	-- 구역 엠블럼 (zone_<id>)
+	local function zoneEmblem(parent: Instance, zoneId: string, px: number): ImageLabel?
+		return UiKit.image(parent, "zone_" .. zoneId, UDim2.fromOffset(px, px))
+	end
+
 	------------------------------------------------------------ 미니맵
 	local gui = UiKit.screen("ParisMap", 4)
 	local S = GameConfig.Minimap.Size
@@ -181,6 +224,7 @@ function MapUI.Start(GameConfig, MapInfo, ZoneMath, PropData, Remotes, Skate, Sp
 	me.AnchorPoint = Vector2.new(0.5, 0.5)
 	me.Position = UDim2.fromScale(0.5, 0.5)
 	UiKit.textStroke(me, 2.5)
+	UiKit.glyph(me, "pin_me", C.white, 1, 26)
 	local north = dotIcon(holder, "N", C.yellow, 22)
 	local zoneTag = UiKit.label(holder, "", 15, UiKit.BODY, C.cream)
 	zoneTag.AnchorPoint = Vector2.new(0.5, 0)
@@ -190,6 +234,9 @@ function MapUI.Start(GameConfig, MapInfo, ZoneMath, PropData, Remotes, Skate, Sp
 	mHint.AnchorPoint = Vector2.new(0.5, 0)
 	mHint.Position = UDim2.new(0.5, 0, 1, 28)
 	UiKit.textStroke(mHint, 2)
+	if not mobile then
+		UiKit.leadIcon(mHint, "ic_map", 14)
+	end
 	if mobile then
 		local sc = Instance.new("UIScale")
 		sc.Scale = 0.7
@@ -199,7 +246,7 @@ function MapUI.Start(GameConfig, MapInfo, ZoneMath, PropData, Remotes, Skate, Sp
 	-- 미니맵 위 점 (매번 다시 만들지 않고 모아 둠)
 	local pool: { TextLabel } = {}
 	local used = 0
-	local function poolDot(text: string, bg: Color3, size: number, mx: number, my: number)
+	local function poolDot(text: string, bg: Color3, size: number, mx: number, my: number, pinId: string?)
 		used += 1
 		local d = pool[used]
 		if not d then
@@ -207,8 +254,7 @@ function MapUI.Start(GameConfig, MapInfo, ZoneMath, PropData, Remotes, Skate, Sp
 			pool[used] = d
 		end
 		d.Visible = true
-		d.Text = text
-		d.BackgroundColor3 = bg
+		applyPin(d, pinId, bg, text)
 		d.Size = UDim2.fromOffset(size, size)
 		d.TextSize = math.floor(size * 0.7)
 		d.Position = UDim2.fromOffset(mx * k, my * k)
@@ -222,6 +268,7 @@ function MapUI.Start(GameConfig, MapInfo, ZoneMath, PropData, Remotes, Skate, Sp
 	UiKit.pad(big, 12)
 	local bigTitle = UiKit.label(big, "PAINT PARIS 지도", 26, UiKit.TITLE, C.pink)
 	UiKit.textStroke(bigTitle, 2.5)
+	UiKit.leadIcon(bigTitle, "ic_map", 26)
 	local legend = UiKit.label(big, "🚇 지하철  🛹 스케이트 스팟  ♥ 인기 작품  ● 경찰  ▲ 나", 14, UiKit.BODY, C.navy)
 	legend.AnchorPoint = Vector2.new(1, 0)
 	legend.Position = UDim2.new(1, 0, 0, 8)
@@ -269,13 +316,19 @@ function MapUI.Start(GameConfig, MapInfo, ZoneMath, PropData, Remotes, Skate, Sp
 			t2.AnchorPoint = Vector2.new(0.5, 0)
 			t2.Position = UDim2.new(0.5, 0, 0, 24)
 			h.ZIndex = 3
+			local em = zoneEmblem(h, zn.id, 52)
+			if em then
+				em.AnchorPoint = Vector2.new(0.5, 1)
+				em.Position = UDim2.new(0.5, 0, 0, 6)
+				em.ZIndex = 4
+			end
 		end
 		for _, mp in metros do
-			local d = dotIcon(bigDots, "M", C.yellow, 16)
+			local d = pinDot(bigDots, "pin_metro", "M", C.yellow, 16)
 			d.Position = scalePos(mp.X, mp.Z)
 		end
 		for _, sp in MapInfo.spots or {} do
-			local d = dotIcon(bigDots, "🛹", C.cyan, 24)
+			local d = pinDot(bigDots, "pin_spot", "🛹", C.cyan, 24)
 			d.Position = scalePos(sp.x, sp.z)
 		end
 	end
@@ -293,7 +346,7 @@ function MapUI.Start(GameConfig, MapInfo, ZoneMath, PropData, Remotes, Skate, Sp
 		end)
 		for i = 1, math.min(15, #list) do
 			local info = list[i]
-			local d = dotIcon(dynamic, "♥", C.pink, 22)
+			local d = pinDot(dynamic, "pin_art", "♥", C.pink, 22)
 			d.Position = scalePos(info.x, info.z)
 			local n = UiKit.label(d, tostring(info.likes), 11, UiKit.BODY, C.cream)
 			n.AnchorPoint = Vector2.new(0.5, 0)
@@ -315,6 +368,7 @@ function MapUI.Start(GameConfig, MapInfo, ZoneMath, PropData, Remotes, Skate, Sp
 			if r then
 				if p == player then
 					local a = UiKit.label(dynamic, "▲", 22, UiKit.TITLE, C.pink)
+					UiKit.glyph(a, "pin_me", C.white, 1, 26)
 					a.AnchorPoint = Vector2.new(0.5, 0.5)
 					a.Position = scalePos(r.Position.X, r.Position.Z)
 					local lv = camera.CFrame.LookVector
@@ -358,6 +412,16 @@ function MapUI.Start(GameConfig, MapInfo, ZoneMath, PropData, Remotes, Skate, Sp
 	local bannerFr = UiKit.label(banner, "", 16, UiKit.BODY, C.navy)
 	bannerFr.AnchorPoint = Vector2.new(0.5, 0)
 	bannerFr.Position = UDim2.new(0.5, 0, 0, 50)
+	local bannerEmblem = Instance.new("ImageLabel")
+	bannerEmblem.BackgroundTransparency = 1
+	bannerEmblem.ScaleType = Enum.ScaleType.Fit
+	bannerEmblem.AnchorPoint = Vector2.new(0.5, 0.5)
+	bannerEmblem.Position = UDim2.new(0, 0, 0.5, 0)
+	bannerEmblem.Size = UDim2.fromOffset(96, 96)
+	bannerEmblem.Rotation = -8
+	bannerEmblem.ZIndex = 3
+	bannerEmblem.Visible = false
+	bannerEmblem.Parent = bannerHolder
 	local bannerSeq = 0
 	local function showBanner(zn)
 		bannerSeq += 1
@@ -365,6 +429,9 @@ function MapUI.Start(GameConfig, MapInfo, ZoneMath, PropData, Remotes, Skate, Sp
 		banner.BackgroundColor3 = hex(zn.color)
 		bannerKo.Text = zn.ko
 		bannerFr.Text = zn.name
+		local em = UiKit.Images.get("zone_" .. zn.id)
+		bannerEmblem.Visible = em ~= nil
+		bannerEmblem.Image = em or ""
 		bannerHolder.Position = UDim2.new(0.5, 0, 0, -120)
 		UiKit.tween(bannerHolder, 0.45, { Position = UDim2.new(0.5, 0, 0, 90) }, Enum.EasingStyle.Back)
 		task.delay(2.6, function()
@@ -375,7 +442,10 @@ function MapUI.Start(GameConfig, MapInfo, ZoneMath, PropData, Remotes, Skate, Sp
 	end
 
 	------------------------------------------------------------ 지하철 (G)
-	local metroPrompt = UiKit.label(gui, if mobile then "🚇 지하철 버튼으로 이동" else "🚇 [G] 지하철 타기", 20, UiKit.BODY, C.cream)
+	local metroIcon = UiKit.Images.has("ic_metro")
+	local metroEmoji = if metroIcon then "" else "🚇 "
+	local metroPrompt = UiKit.label(gui, metroEmoji .. (if mobile then "지하철 버튼으로 이동" else "[G] 지하철 타기"), 20, UiKit.BODY, C.cream)
+	UiKit.leadIcon(metroPrompt, "ic_metro", 22)
 	metroPrompt.AnchorPoint = Vector2.new(0.5, 1)
 	metroPrompt.Position = UDim2.new(0.5, 0, 1, -200)
 	metroPrompt.Visible = false
@@ -387,7 +457,8 @@ function MapUI.Start(GameConfig, MapInfo, ZoneMath, PropData, Remotes, Skate, Sp
 	pickerHolder.Visible = false
 	UiKit.pad(picker, 14)
 	UiKit.list(picker, false, 8, Enum.HorizontalAlignment.Center)
-	local pt = UiKit.label(picker, "🚇 어디로 갈까?", 24, UiKit.TITLE, C.navy)
+	local pt = UiKit.label(picker, metroEmoji .. "어디로 갈까?", 24, UiKit.TITLE, C.navy)
+	UiKit.leadIcon(pt, "ic_metro", 24)
 	pt.LayoutOrder = 0
 	local zoneButtons = {}
 	for i, zn in MapInfo.zones do
@@ -398,6 +469,11 @@ function MapUI.Start(GameConfig, MapInfo, ZoneMath, PropData, Remotes, Skate, Sp
 		b.Size = UDim2.fromOffset(300, 44)
 		b.LayoutOrder = i
 		zoneButtons[i] = b
+		local em = zoneEmblem(b, zn.id, 40)
+		if em then
+			em.AnchorPoint = Vector2.new(0, 0.5)
+			em.Position = UDim2.new(0, 2, 0.5, 0)
+		end
 	end
 	local cancel = UiKit.button(picker, "취소", C.white, function()
 		pickerHolder.Visible = false
@@ -466,7 +542,7 @@ function MapUI.Start(GameConfig, MapInfo, ZoneMath, PropData, Remotes, Skate, Sp
 			for _, mp in metros do
 				if near(mp.X, mp.Z) then
 					local qx, qy = toMap(mp.X, mp.Z)
-					poolDot("M", C.yellow, 14, qx, qy)
+					poolDot("M", C.yellow, 14, qx, qy, "pin_metro")
 					if (Vector3.new(pos.X, 0, pos.Z) - mp).Magnitude <= GameConfig.Travel.MetroRange then
 						MapUI.nearMetro = true
 					end
@@ -475,13 +551,13 @@ function MapUI.Start(GameConfig, MapInfo, ZoneMath, PropData, Remotes, Skate, Sp
 			for _, sp in MapInfo.spots or {} do
 				if near(sp.x, sp.z) then
 					local qx, qy = toMap(sp.x, sp.z)
-					poolDot("🛹", C.cyan, 18, qx, qy)
+					poolDot("🛹", C.cyan, 18, qx, qy, "pin_spot")
 				end
 			end
 			for _, info in SprayClient.arts do
 				if info.x and (info.likes or 0) > 0 and near(info.x, info.z) then
 					local qx, qy = toMap(info.x, info.z)
-					poolDot("♥", C.pink, 14, qx, qy)
+					poolDot("♥", C.pink, 14, qx, qy, "pin_art")
 				end
 			end
 			local cops = Workspace:FindFirstChild("ParisCops")

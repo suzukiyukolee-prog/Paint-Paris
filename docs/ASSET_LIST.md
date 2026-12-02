@@ -307,6 +307,6 @@ no shadows, no perspective, 1024x1024
 | 외벽 모듈 3 | ✅ | 셋 다 있어야 |
 | 경찰·보드·캔 | ✅ | 경찰은 R15 리그 |
 | 다리 14 · 랜드마크 18 | ✅ | 넣으면 서버가 맵을 새로 지음(조금 느려짐) |
-| 재질 텍스처 6 | ✅ | MaterialVariant 이름만 맞추면 |
+| 재질 텍스처 6 | ✅ | MaterialVariant 이름만 맞추거나 `Images.luau`에 ID |
 | 효과음 | ✅ | `GameConfig.Sounds`에 ID |
-| HUD 아이콘·포스터·로고 | ⏳ | 이미지 ID를 주시면 제가 HUD에 연결 |
+| 2D 이미지 48개 (아이콘·로고·핀·엠블럼·포스터·간판·로딩·마스코트) | ✅ | `src/shared/Images.luau`에 ID만 넣으면 ([ASSETS.md](ASSETS.md) 6-1) |

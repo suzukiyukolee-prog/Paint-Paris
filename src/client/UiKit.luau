@@ -3,9 +3,13 @@
 	제목 LuckiestGuy · 본문 FredokaOne (한글은 로블록스 기본 글꼴로 자동 대체)
 ]]
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local Images = require(ReplicatedStorage:WaitForChild("ParisShared"):WaitForChild("Images"))
+
 local UiKit = {}
+UiKit.Images = Images
 
 UiKit.C = {
 	pink = Color3.fromRGB(255, 61, 127),
@@ -172,6 +176,82 @@ function UiKit.comma(n: number): string
 		out = string.sub(out, 2)
 	end
 	return (if neg then "-" else "") .. out
+end
+
+------------------------------------------------------------ 2D 이미지 (src/shared/Images.luau). ID 가 없으면 nil → 원래 글자 모양 유지
+
+function UiKit.image(parent: Instance, id: string, size: UDim2?, color: Color3?): ImageLabel?
+	local src = Images.get(id)
+	if not src then
+		return nil
+	end
+	local i = Instance.new("ImageLabel")
+	i.Name = "Img_" .. id
+	i.BackgroundTransparency = 1
+	i.Image = src
+	i.ScaleType = Enum.ScaleType.Fit
+	i.Size = size or UDim2.fromScale(1, 1)
+	i.ImageColor3 = color or Color3.new(1, 1, 1)
+	i.Parent = parent
+	return i
+end
+
+--[[ 글자 대신 가운데 아이콘. px 를 주면 그 크기 정사각형으로 고정(AutomaticSize 끔).
+     아이콘이 있으면 글자를 비우고 ImageLabel 을 돌려줌 ]]
+function UiKit.glyph(obj: TextLabel | TextButton, id: string, color: Color3?, scale: number?, px: number?): ImageLabel?
+	local sc = scale or 0.72
+	local i = UiKit.image(obj, id, UDim2.fromScale(sc, sc), color or UiKit.C.navy)
+	if not i then
+		return nil
+	end
+	i.AnchorPoint = Vector2.new(0.5, 0.5)
+	i.Position = UDim2.fromScale(0.5, 0.5)
+	obj.Text = ""
+	if px then
+		obj.AutomaticSize = Enum.AutomaticSize.None
+		obj.Size = UDim2.fromOffset(px, px)
+	end
+	return i
+end
+
+--[[ 글자 왼쪽에 작은 아이콘을 붙임 (글자 앞 이모지는 부르는 쪽에서 지움). 붙였으면 아이콘 반환 ]]
+function UiKit.leadIcon(label: TextLabel | TextButton, id: string, px: number, color: Color3?): ImageLabel?
+	local i = UiKit.image(label, id, UDim2.fromOffset(px, px), color or label.TextColor3)
+	if not i then
+		return nil
+	end
+	i.AnchorPoint = Vector2.new(0, 0.5)
+	local pad = label:FindFirstChildOfClass("UIPadding") or Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, pad.PaddingLeft.Offset + px + 4)
+	pad.Parent = label
+	-- UIPadding 은 자식 위치에도 적용되므로 늘린 만큼 왼쪽으로 되돌림
+	i.Position = UDim2.new(0, -(px + 4), 0.5, 0)
+	return i
+end
+
+-- 마스코트 피조: mascot_sheet 의 한 포즈(가로 6칸). 시트가 없으면 mascot_tip, 그것도 없으면 nil
+function UiKit.mascot(parent: Instance, pose: string, px: number): ImageLabel?
+	local sheet = Images.get("mascot_sheet")
+	if sheet then
+		local n = Images.MascotPoses[pose] or 1
+		local W = Images.MascotSheetSize
+		local cell = Vector2.new(W.X / 6, W.Y)
+		local i = Instance.new("ImageLabel")
+		i.Name = "Mascot"
+		i.BackgroundTransparency = 1
+		i.Image = sheet
+		i.ImageRectOffset = Vector2.new(cell.X * (n - 1), 0)
+		i.ImageRectSize = cell
+		i.ScaleType = Enum.ScaleType.Fit
+		i.Size = UDim2.fromOffset(px * cell.X / cell.Y, px)
+		i.Parent = parent
+		return i
+	end
+	local i = UiKit.image(parent, "mascot_tip", UDim2.fromOffset(px, px))
+	if i then
+		i.Name = "Mascot"
+	end
+	return i
 end
 
 UiKit.isMobile = function(): boolean
